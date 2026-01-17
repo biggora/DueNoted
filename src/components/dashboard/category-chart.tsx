@@ -4,16 +4,18 @@ import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PieChart } from 'lucide-react';
 import { PieChart as RechartsPie, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
+import { useLocale } from '@/providers/locale-provider';
 
 interface CategoryStats {
   categoryId: string;
   categoryName: string;
   categoryColor: string;
   categoryIcon: string | null;
+  isSystem: boolean;
   monthlyTotal: number;
   yearlyTotal: number;
   count: number;
-  [key: string]: string | number | null;
+  [key: string]: string | number | boolean | null;
 }
 
 interface ApiResponse {
@@ -24,6 +26,7 @@ interface ApiResponse {
 export function CategoryChart() {
   const [data, setData] = useState<CategoryStats[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const { t } = useLocale();
 
   useEffect(() => {
     fetch('/api/stats/by-category')
@@ -49,12 +52,18 @@ export function CategoryChart() {
 
   const totalMonthly = data.reduce((sum, item) => sum + item.monthlyTotal, 0);
 
+  const getCategoryName = (item: CategoryStats) => {
+    return item.isSystem
+      ? t(`categories.names.${item.categoryName.toLowerCase()}`)
+      : item.categoryName;
+  };
+
   return (
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <PieChart className="h-5 w-5" />
-          Spending by Category
+          {t('dashboard.spending')}
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -83,7 +92,14 @@ export function CategoryChart() {
                     ))}
                   </Pie>
                   <Tooltip
-                    formatter={(value) => formatCurrency(Number(value))}
+                    formatter={(
+                      value: number | undefined,
+                      _name: string | undefined,
+                      props: { payload?: CategoryStats }
+                    ) => [
+                      formatCurrency(value || 0),
+                      getCategoryName(props.payload as CategoryStats),
+                    ]}
                     contentStyle={{
                       backgroundColor: 'hsl(var(--card))',
                       border: '1px solid hsl(var(--border))',
@@ -102,7 +118,7 @@ export function CategoryChart() {
                       className="w-3 h-3 rounded-full"
                       style={{ backgroundColor: item.categoryColor }}
                     />
-                    <span>{item.categoryName}</span>
+                    <span>{getCategoryName(item)}</span>
                     <span className="text-xs text-muted-foreground">({item.count})</span>
                   </div>
                   <div className="flex items-center gap-2">

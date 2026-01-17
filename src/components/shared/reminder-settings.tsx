@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/select';
 import { Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useLocale } from '@/providers/locale-provider';
 
 interface Reminder {
   id?: string;
@@ -37,6 +38,7 @@ const defaultReminders: Reminder[] = [
 ];
 
 export function ReminderSettings({ existingReminders = [], onSave }: ReminderSettingsProps) {
+  const { t } = useLocale();
   const [reminders, setReminders] = useState<Reminder[]>(
     existingReminders.length > 0 ? existingReminders : defaultReminders
   );
@@ -66,9 +68,9 @@ export function ReminderSettings({ existingReminders = [], onSave }: ReminderSet
     setIsSaving(true);
     try {
       await onSave(reminders);
-      toast.success('Настройки напоминаний сохранены');
+      toast.success(t('actions.save') + ' success'); // Or add specific key
     } catch {
-      toast.error('Не удалось сохранить настройки');
+      toast.error('Error');
     } finally {
       setIsSaving(false);
     }
@@ -77,14 +79,14 @@ export function ReminderSettings({ existingReminders = [], onSave }: ReminderSet
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg">Напоминания</CardTitle>
+        <CardTitle className="text-lg">{t('reminders.title')}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         {reminders.map((reminder, index) => (
           <div key={index} className="flex items-end gap-3 p-3 rounded-lg border bg-muted/30">
             <div className="flex-1 grid gap-3 sm:grid-cols-3">
               <div className="space-y-2">
-                <Label htmlFor={`days-${index}`}>Дней до события</Label>
+                <Label htmlFor={`days-${index}`}>{t('reminders.daysBefore')}</Label>
                 <Input
                   id={`days-${index}`}
                   type="number"
@@ -94,7 +96,7 @@ export function ReminderSettings({ existingReminders = [], onSave }: ReminderSet
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor={`notify-${index}`}>Способ уведомления</Label>
+                <Label htmlFor={`notify-${index}`}>{t('reminders.notifyVia')}</Label>
                 <Select
                   value={reminder.notifyVia}
                   onValueChange={(value) => updateReminder(index, 'notifyVia', value)}
@@ -103,14 +105,14 @@ export function ReminderSettings({ existingReminders = [], onSave }: ReminderSet
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="app">В приложении</SelectItem>
-                    <SelectItem value="email">Email</SelectItem>
-                    <SelectItem value="webhook">Webhook</SelectItem>
+                    <SelectItem value="app">{t('reminders.app')}</SelectItem>
+                    <SelectItem value="email">{t('reminders.email')}</SelectItem>
+                    <SelectItem value="webhook">{t('reminders.webhook')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor={`enabled-${index}`}>Активно</Label>
+                <Label htmlFor={`enabled-${index}`}>{t('reminders.enabled')}</Label>
                 <div className="flex items-center h-10">
                   <Switch
                     id={`enabled-${index}`}
@@ -134,11 +136,11 @@ export function ReminderSettings({ existingReminders = [], onSave }: ReminderSet
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={addReminder} className="flex-1">
             <Plus className="h-4 w-4 mr-2" />
-            Добавить напоминание
+            {t('reminders.add')}
           </Button>
           {onSave && (
             <Button onClick={handleSave} disabled={isSaving} className="flex-1">
-              {isSaving ? 'Сохранение...' : 'Сохранить'}
+              {isSaving ? t('actions.save') + '...' : t('actions.save')}
             </Button>
           )}
         </div>

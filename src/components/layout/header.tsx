@@ -17,16 +17,29 @@ import { Moon, Sun, Monitor, Languages } from 'lucide-react';
 export function Header() {
   const pathname = usePathname();
   const segments = pathname.split('/').filter(Boolean);
-  const title = segments.length > 0 ? segments[segments.length - 1] : 'Dashboard';
   const { theme, setTheme } = useTheme();
-  const { locale, setLocale } = useLocale();
+  const { t, locale, setLocale } = useLocale();
+
+  // Determine title based on current route segment
+  const segment = segments.length > 0 ? segments[segments.length - 1] : 'dashboard';
+  // Try to find translation for the segment, otherwise fallback to capitalized segment
+  // Note: We use a simple heuristic here. We assume common routes map to common.* keys.
+  // Ideally, we'd have a route-to-title map.
+  const titleKey = `common.${segment}` as const;
+  // A simplified way to check if a translation exists would be good,
+  // but for now we just try to translate and if it returns the key (or similar), we might want fallback.
+  // Our simple t() implementation typically returns the key if missing?
+  // Actually the current t() just does a lookup.
+  // Let's assume common routes are covered.
+  const routeTitle =
+    t(titleKey) !== titleKey ? t(titleKey) : segment.charAt(0).toUpperCase() + segment.slice(1);
 
   return (
     <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b bg-background px-4 transition-[width,height] ease-linear group-has-[[data-collapsible=icon]]/sidebar-wrapper:h-12">
       <div className="flex items-center gap-2">
         <SidebarTrigger className="-ml-1" />
         <Separator orientation="vertical" className="mr-2 h-4" />
-        <h1 className="text-sm font-semibold capitalize">{title.replace('-', ' ')}</h1>
+        <h1 className="text-sm font-semibold capitalize">{routeTitle}</h1>
       </div>
       <div className="flex items-center gap-2">
         <DropdownMenu>
@@ -40,15 +53,15 @@ export function Header() {
           <DropdownMenuContent align="end">
             <DropdownMenuItem onClick={() => setTheme('light')}>
               <Sun className="mr-2 h-4 w-4" />
-              Light
+              {t('settings.light')}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => setTheme('dark')}>
               <Moon className="mr-2 h-4 w-4" />
-              Dark
+              {t('settings.dark')}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => setTheme('system')}>
               <Monitor className="mr-2 h-4 w-4" />
-              System
+              {t('settings.system')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

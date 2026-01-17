@@ -20,7 +20,7 @@ const loadTranslations = async (locale: Locale) => {
 
 export function LocaleProvider({
   children,
-  defaultLocale = 'ru',
+  defaultLocale = 'en',
 }: {
   children: ReactNode;
   defaultLocale?: Locale;

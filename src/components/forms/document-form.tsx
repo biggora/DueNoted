@@ -26,14 +26,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
 import { CalendarIcon, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-
-const defaultDocumentTypes = [
-  { value: 'passport', label: 'Passport' },
-  { value: 'visa', label: 'Visa' },
-  { value: 'driver_license', label: 'Driver License' },
-  { value: 'insurance', label: 'Insurance' },
-  { value: 'certificate', label: 'Certificate' },
-] as const;
+import { useLocale } from '@/providers/locale-provider';
 
 const formSchema = z.object({
   name: z.string().min(1, 'Name is required'),
@@ -56,6 +49,7 @@ interface DocumentFormProps {
 }
 
 export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: DocumentFormProps) {
+  const { t } = useLocale();
   const form = useForm<DocumentFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -70,30 +64,44 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
     },
   });
 
-  const [availableTypes, setAvailableTypes] = useState<{ value: string; label: string }[]>([
-    ...defaultDocumentTypes,
-  ]);
+  const [customTypes, setCustomTypes] = useState<{ value: string; label: string }[]>([]);
   const selectedType = useWatch({ control: form.control, name: 'type' });
 
+  // Default types derived from translations
+  const defaultTypes = [
+    { value: 'passport', label: t('documents.passport') },
+    { value: 'visa', label: t('documents.visa') },
+    { value: 'driver_license', label: t('documents.driverLicense') },
+    { value: 'insurance', label: t('documents.insurance') },
+    { value: 'certificate', label: t('documents.certificate') },
+  ];
+
+  // Fetch custom types only once
   useEffect(() => {
     fetch('/api/document-types')
       .then((res) => res.json())
       .then((data) => {
         if (data.success) {
+          // We assume API returns raw names, we used them as value and label
+          // We filter out any that conflict with defaults (by value)
+          // But since defaults are now translated in UI, value is what matters.
+          // The default values are 'passport', etc.
+          const builtInValues = ['passport', 'visa', 'driver_license', 'insurance', 'certificate'];
+
           const userTypes = data.data
             .map((t: { name: string }) => ({
               value: t.name,
               label: t.name,
             }))
-            .filter(
-              (t: { value: string }) => !defaultDocumentTypes.some((dt) => dt.value === t.value)
-            );
+            .filter((t: { value: string }) => !builtInValues.includes(t.value));
 
-          setAvailableTypes([...defaultDocumentTypes, ...userTypes]);
+          setCustomTypes(userTypes);
         }
       })
       .catch((err: unknown) => console.error('Failed to fetch types', err));
   }, []);
+
+  const availableTypes = [...defaultTypes, ...customTypes];
 
   return (
     <Form {...form}>
@@ -104,7 +112,7 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
             name="name"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Document Name</FormLabel>
+                <FormLabel>{t('documents.name')}</FormLabel>
                 <FormControl>
                   <Input placeholder="e.g. Passport, Driver License" {...field} />
                 </FormControl>
@@ -118,11 +126,11 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
             name="type"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Type</FormLabel>
+                <FormLabel>{t('documents.type')}</FormLabel>
                 <Select onValueChange={field.onChange} defaultValue={field.value}>
                   <FormControl>
                     <SelectTrigger>
-                      <SelectValue placeholder="Select type" />
+                      <SelectValue placeholder={t('documents.type')} />
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
@@ -131,7 +139,7 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
                         {type.label}
                       </SelectItem>
                     ))}
-                    <SelectItem value="custom">Other (Custom)</SelectItem>
+                    <SelectItem value="custom">{t('documents.custom')}</SelectItem>
                   </SelectContent>
                 </Select>
                 <FormMessage />
@@ -146,7 +154,7 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
             name="customType"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Custom Type Name</FormLabel>
+                <FormLabel>{t('documents.custom')}</FormLabel>
                 <FormControl>
                   <Input placeholder="Enter document type" {...field} />
                 </FormControl>
@@ -162,7 +170,7 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
             name="documentNumber"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Document Number</FormLabel>
+                <FormLabel>{t('documents.documentNumber')}</FormLabel>
                 <FormControl>
                   <Input placeholder="ID, No., etc." {...field} />
                 </FormControl>
@@ -176,7 +184,7 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
             name="issuingAuthority"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Issuing Authority</FormLabel>
+                <FormLabel>{t('documents.issuingAuthority')}</FormLabel>
                 <FormControl>
                   <Input placeholder="Who issued this?" {...field} />
                 </FormControl>
@@ -192,7 +200,7 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
             name="issueDate"
             render={({ field }) => (
               <FormItem className="flex flex-col">
-                <FormLabel>Issue Date (Optional)</FormLabel>
+                <FormLabel>{t('documents.issueDate')} (Optional)</FormLabel>
                 <Popover>
                   <PopoverTrigger asChild>
                     <FormControl>
@@ -228,7 +236,7 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
             name="expiryDate"
             render={({ field }) => (
               <FormItem className="flex flex-col">
-                <FormLabel>Expiry Date</FormLabel>
+                <FormLabel>{t('documents.expiryDate')}</FormLabel>
                 <Popover>
                   <PopoverTrigger asChild>
                     <FormControl>
@@ -265,7 +273,7 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
           name="notes"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Notes</FormLabel>
+              <FormLabel>{t('documents.notes')}</FormLabel>
               <FormControl>
                 <Input placeholder="Additional information..." {...field} />
               </FormControl>
@@ -277,12 +285,12 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
         <div className="flex justify-end gap-2 pt-4">
           {onCancel && (
             <Button type="button" variant="outline" onClick={onCancel} disabled={isLoading}>
-              Cancel
+              {t('actions.cancel')}
             </Button>
           )}
           <Button type="submit" disabled={isLoading}>
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {initialValues?.id ? 'Update' : 'Add'} Document
+            {initialValues?.id ? t('actions.edit') : t('actions.add')}
           </Button>
         </div>
       </form>

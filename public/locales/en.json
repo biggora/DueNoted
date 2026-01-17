@@ -12,6 +12,7 @@
   },
   "auth": {
     "login": "Login",
+    "logout": "Logout",
     "register": "Register",
     "email": "Email",
     "password": "Password",
@@ -79,7 +80,18 @@
     "color": "Color",
     "icon": "Icon",
     "system": "System",
-    "custom": "Custom"
+    "custom": "Custom",
+    "names": {
+      "entertainment": "Entertainment",
+      "software": "Software",
+      "cloud": "Cloud Services",
+      "insurance": "Insurance",
+      "healthcare": "Healthcare",
+      "education": "Education",
+      "transport": "Transport",
+      "communication": "Communication",
+      "other": "Other"
+    }
   },
   "reminders": {
     "title": "Reminders",
@@ -105,7 +117,8 @@
     "changePassword": "Change Password",
     "currentPassword": "Current Password",
     "newPassword": "New Password",
-    "confirmPassword": "Confirm Password"
+    "confirmPassword": "Confirm Password",
+    "manageDocTypes": "Manage validation presets for your documents."
   },
   "admin": {
     "title": "Administration",

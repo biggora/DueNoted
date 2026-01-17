@@ -27,6 +27,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
 import { CalendarIcon, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useLocale } from '@/providers/locale-provider';
 
 const formSchema = z.object({
   name: z.string().min(1, 'Name is required'),
@@ -50,14 +51,6 @@ interface SubscriptionFormProps {
   isLoading?: boolean;
 }
 
-const BILLING_CYCLES = [
-  { value: 'daily', label: 'Daily' },
-  { value: 'weekly', label: 'Weekly' },
-  { value: 'monthly', label: 'Monthly' },
-  { value: 'quarterly', label: 'Quarterly' },
-  { value: 'yearly', label: 'Yearly' },
-] as const;
-
 export function SubscriptionForm({
   initialValues,
   onSubmit,
@@ -65,6 +58,15 @@ export function SubscriptionForm({
   isLoading,
 }: SubscriptionFormProps) {
   const { categories } = useCategories();
+  const { t } = useLocale();
+
+  const billingCycles = [
+    { value: 'daily', label: t('subscriptions.daily') },
+    { value: 'weekly', label: t('subscriptions.weekly') },
+    { value: 'monthly', label: t('subscriptions.monthly') },
+    { value: 'quarterly', label: t('subscriptions.quarterly') },
+    { value: 'yearly', label: t('subscriptions.yearly') },
+  ];
 
   const form = useForm<SubscriptionFormValues>({
     resolver: zodResolver(formSchema),
@@ -99,7 +101,7 @@ export function SubscriptionForm({
             name="name"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Name</FormLabel>
+                <FormLabel>{t('subscriptions.name')}</FormLabel>
                 <FormControl>
                   <Input placeholder="e.g. Netflix" {...field} />
                 </FormControl>
@@ -113,14 +115,14 @@ export function SubscriptionForm({
             name="categoryId"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Category</FormLabel>
+                <FormLabel>{t('subscriptions.category')}</FormLabel>
                 <Select
                   onValueChange={(val) => field.onChange(val === 'none' ? null : val)}
                   defaultValue={field.value || undefined}
                 >
                   <FormControl>
                     <SelectTrigger>
-                      <SelectValue placeholder="Select a category" />
+                      <SelectValue placeholder={t('subscriptions.category')} />
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
@@ -132,7 +134,10 @@ export function SubscriptionForm({
                             className="w-2 h-2 rounded-full"
                             style={{ backgroundColor: cat.color }}
                           />
-                          {cat.icon} {cat.name}
+                          {cat.icon}{' '}
+                          {cat.isSystem
+                            ? t(`categories.names.${cat.name.toLowerCase()}`)
+                            : cat.name}
                         </span>
                       </SelectItem>
                     ))}
@@ -150,7 +155,7 @@ export function SubscriptionForm({
             name="amount"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Amount</FormLabel>
+                <FormLabel>{t('subscriptions.amount')}</FormLabel>
                 <FormControl>
                   <Input type="number" step="0.01" placeholder="0.00" {...field} />
                 </FormControl>
@@ -164,7 +169,7 @@ export function SubscriptionForm({
             name="currency"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Currency</FormLabel>
+                <FormLabel>{t('subscriptions.currency')}</FormLabel>
                 <FormControl>
                   <Input placeholder="RUB" {...field} />
                 </FormControl>
@@ -178,15 +183,15 @@ export function SubscriptionForm({
             name="billingCycle"
             render={({ field }) => (
               <FormItem className="col-span-2 md:col-span-1">
-                <FormLabel>Period</FormLabel>
+                <FormLabel>{t('subscriptions.period')}</FormLabel>
                 <Select onValueChange={field.onChange} defaultValue={field.value}>
                   <FormControl>
                     <SelectTrigger>
-                      <SelectValue placeholder="Select period" />
+                      <SelectValue placeholder={t('subscriptions.period')} />
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    {BILLING_CYCLES.map((cycle) => (
+                    {billingCycles.map((cycle) => (
                       <SelectItem key={cycle.value} value={cycle.value}>
                         {cycle.label}
                       </SelectItem>
@@ -204,7 +209,7 @@ export function SubscriptionForm({
           name="startDate"
           render={({ field }) => (
             <FormItem className="flex flex-col">
-              <FormLabel>Start Date / Next Payment</FormLabel>
+              <FormLabel>{t('subscriptions.nextPayment')}</FormLabel>
               <Popover>
                 <PopoverTrigger asChild>
                   <FormControl>
@@ -241,7 +246,7 @@ export function SubscriptionForm({
           name="url"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>URL (Optional)</FormLabel>
+              <FormLabel>{t('subscriptions.url')} (Optional)</FormLabel>
               <FormControl>
                 <Input placeholder="https://..." {...field} />
               </FormControl>
@@ -253,12 +258,12 @@ export function SubscriptionForm({
         <div className="flex justify-end gap-2 pt-4">
           {onCancel && (
             <Button type="button" variant="outline" onClick={onCancel} disabled={isLoading}>
-              Cancel
+              {t('actions.cancel')}
             </Button>
           )}
           <Button type="submit" disabled={isLoading}>
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {initialValues?.id ? 'Update' : 'Add'} Subscription
+            {initialValues?.id ? t('actions.save') : t('actions.add')}
           </Button>
         </div>
       </form>

@@ -12,6 +12,7 @@
   },
   "auth": {
     "login": "Вход",
+    "logout": "Выход",
     "register": "Регистрация",
     "email": "Email",
     "password": "Пароль",
@@ -79,7 +80,18 @@
     "color": "Цвет",
     "icon": "Иконка",
     "system": "Системные",
-    "custom": "Пользовательские"
+    "custom": "Пользовательские",
+    "names": {
+      "entertainment": "Развлечения",
+      "software": "Софт",
+      "cloud": "Облачные сервисы",
+      "insurance": "Страхование",
+      "healthcare": "Медицина",
+      "education": "Образование",
+      "transport": "Транспорт",
+      "communication": "Связь",
+      "other": "Другое"
+    }
   },
   "reminders": {
     "title": "Напоминания",
@@ -105,7 +117,8 @@
     "changePassword": "Изменить пароль",
     "currentPassword": "Текущий пароль",
     "newPassword": "Новый пароль",
-    "confirmPassword": "Подтвердите пароль"
+    "confirmPassword": "Подтвердите пароль",
+    "manageDocTypes": "Управление типами документов."
   },
   "admin": {
     "title": "Администрирование",

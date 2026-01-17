@@ -11,6 +11,7 @@ interface CategoryStats {
   categoryName: string;
   categoryColor: string;
   categoryIcon: string | null;
+  isSystem: boolean;
   monthlyTotal: number;
   yearlyTotal: number;
   count: number;
@@ -49,6 +50,7 @@ export const GET = apiHandler(async () => {
       categoryName: cat.name,
       categoryColor: cat.color,
       categoryIcon: cat.icon || null,
+      isSystem: cat.isSystem,
       monthlyTotal: 0,
       yearlyTotal: 0,
       count: 0,
@@ -85,6 +87,7 @@ export const GET = apiHandler(async () => {
         categoryName: 'Uncategorized',
         categoryColor: '#6B7280',
         categoryIcon: '📦',
+        isSystem: true,
         monthlyTotal: 0,
         yearlyTotal: 0,
         count: 0,

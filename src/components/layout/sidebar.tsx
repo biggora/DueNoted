@@ -27,24 +27,26 @@ import {
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/hooks/use-auth';
-
-const items = [
-  { title: 'Dashboard', url: '/', icon: Home },
-  { title: 'Subscriptions', url: '/subscriptions', icon: CreditCard },
-  { title: 'Documents', url: '/documents', icon: FileText },
-  { title: 'Categories', url: '/categories', icon: Folder },
-  { title: 'Settings', url: '/settings', icon: Settings },
-];
-
-const adminItems = [
-  { title: 'Users', url: '/admin/users', icon: Users },
-  { title: 'Categories', url: '/admin/categories', icon: Tags },
-  { title: 'Settings', url: '/admin/settings', icon: Cog },
-];
+import { useLocale } from '@/providers/locale-provider';
 
 export function AppSidebar() {
   const pathname = usePathname();
   const { user, logout } = useAuth();
+  const { t } = useLocale();
+
+  const items = [
+    { title: t('common.dashboard'), url: '/', icon: Home },
+    { title: t('common.subscriptions'), url: '/subscriptions', icon: CreditCard },
+    { title: t('common.documents'), url: '/documents', icon: FileText },
+    { title: t('common.categories'), url: '/categories', icon: Folder },
+    { title: t('common.settings'), url: '/settings', icon: Settings },
+  ];
+
+  const adminItems = [
+    { title: t('common.users'), url: '/admin/users', icon: Users },
+    { title: t('common.categories'), url: '/admin/categories', icon: Tags },
+    { title: t('common.settings'), url: '/admin/settings', icon: Cog },
+  ];
 
   return (
     <Sidebar collapsible="icon">
@@ -54,14 +56,14 @@ export function AppSidebar() {
             <span className="text-lg font-bold">N</span>
           </div>
           <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
-            <span className="truncate font-semibold">NoteMe</span>
+            <span className="truncate font-semibold">{t('common.appName')}</span>
             <span className="truncate text-xs">manage your life</span>
           </div>
         </div>
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Application</SidebarGroupLabel>
+          <SidebarGroupLabel>{t('common.appName')}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {items.map((item) => (
@@ -80,7 +82,7 @@ export function AppSidebar() {
 
         {user?.role === 'admin' && (
           <SidebarGroup>
-            <SidebarGroupLabel>Admin</SidebarGroupLabel>
+            <SidebarGroupLabel>{t('common.admin')}</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
                 {adminItems.map((item) => (
@@ -107,7 +109,7 @@ export function AppSidebar() {
           <SidebarMenuItem>
             <SidebarMenuButton onClick={logout} tooltip="Logout">
               <LogOut />
-              <span>Logout</span>
+              <span>{t('auth.logout')}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

@@ -9,15 +9,15 @@ export class DatabaseSeeder extends Seeder {
   async run(em: EntityManager): Promise<void> {
     // 1. System Categories
     const systemCategories = [
-      { name: 'Развлечения', color: '#8B5CF6', icon: '🎬' },
-      { name: 'Софт', color: '#3B82F6', icon: '💻' },
-      { name: 'Облачные сервисы', color: '#06B6D4', icon: '☁️' },
-      { name: 'Страхование', color: '#10B981', icon: '🛡️' },
-      { name: 'Медицина', color: '#EF4444', icon: '🏥' },
-      { name: 'Образование', color: '#F59E0B', icon: '📚' },
-      { name: 'Транспорт', color: '#6366F1', icon: '🚗' },
-      { name: 'Связь', color: '#EC4899', icon: '📱' },
-      { name: 'Другое', color: '#6B7280', icon: '📦' },
+      { name: 'entertainment', color: '#8B5CF6', icon: '🎬' },
+      { name: 'software', color: '#3B82F6', icon: '💻' },
+      { name: 'cloud', color: '#06B6D4', icon: '☁️' },
+      { name: 'insurance', color: '#10B981', icon: '🛡️' },
+      { name: 'healthcare', color: '#EF4444', icon: '🏥' },
+      { name: 'education', color: '#F59E0B', icon: '📚' },
+      { name: 'transport', color: '#6366F1', icon: '🚗' },
+      { name: 'communication', color: '#EC4899', icon: '📱' },
+      { name: 'other', color: '#6B7280', icon: '📦' },
     ];
 
     for (const data of systemCategories) {
@@ -40,7 +40,7 @@ export class DatabaseSeeder extends Seeder {
         passwordHash,
         name: 'Admin',
         role: UserRole.ADMIN,
-        locale: 'ru',
+        locale: 'en',
         theme: 'system',
         currency: 'RUB',
         createdAt: new Date(),

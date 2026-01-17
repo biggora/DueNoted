@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Loader2, Plus, Trash2, FileText } from 'lucide-react';
 import { toast } from 'sonner';
+import { useLocale } from '@/providers/locale-provider';
 
 interface DocumentType {
   id: string;
@@ -15,6 +16,7 @@ interface DocumentType {
 }
 
 export function DocumentTypesSettings() {
+  const { t } = useLocale();
   const [types, setTypes] = useState<DocumentType[]>([]);
   const [newType, setNewType] = useState('');
   const [loading, setLoading] = useState(true);
@@ -51,7 +53,7 @@ export function DocumentTypesSettings() {
       const data = await res.json();
 
       if (data.success) {
-        toast.success('Document type added');
+        toast.success(t('actions.save') + ' success');
         setNewType('');
         fetchTypes();
       } else {
@@ -65,7 +67,7 @@ export function DocumentTypesSettings() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure?')) return;
+    if (!confirm(t('actions.confirm'))) return;
 
     try {
       const res = await fetch(`/api/document-types/${id}`, {
@@ -74,7 +76,7 @@ export function DocumentTypesSettings() {
       const data = await res.json();
 
       if (data.success) {
-        toast.success('Document type deleted');
+        toast.success(t('actions.delete') + ' success');
         fetchTypes();
       } else {
         toast.error(data.message || 'Failed to delete');
@@ -89,21 +91,21 @@ export function DocumentTypesSettings() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <FileText className="h-5 w-5" />
-          Document Types
+          {t('documents.title')}
         </CardTitle>
-        <CardDescription>Manage validation presets for your documents.</CardDescription>
+        <CardDescription>{t('settings.manageDocTypes')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="flex gap-2">
           <Input
-            placeholder="New document type (e.g. Visa)"
+            placeholder={t('documents.type')}
             value={newType}
             onChange={(e) => setNewType(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
           />
           <Button onClick={handleAdd} disabled={adding || !newType.trim()}>
             {adding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-            Add
+            {t('actions.add')}
           </Button>
         </div>
 
@@ -119,7 +121,7 @@ export function DocumentTypesSettings() {
                 variant={type.isSystem ? 'secondary' : 'outline'}
                 className="pl-3 pr-1 py-1 text-sm flex items-center gap-2 h-8"
               >
-                {type.name}
+                {type.isSystem ? t(`documents.${type.name.toLowerCase()}`) : type.name}
                 {!type.isSystem && (
                   <Button
                     variant="ghost"

@@ -9,7 +9,11 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,mjs,json,md}\"",
-    "kill:hanging": "kill-app.cmd -p 3000"
+    "kill:hanging": "kill-app.cmd -p 3000",
+    "mikro-orm": "mikro-orm",
+    "db:migrate": "mikro-orm migration:up",
+    "db:seed": "mikro-orm seeder:run",
+    "db:reset": "mikro-orm schema:drop --run && mikro-orm migration:up && mikro-orm seeder:run"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

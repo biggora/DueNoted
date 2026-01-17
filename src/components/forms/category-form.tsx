@@ -20,6 +20,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Smile } from 'lucide-react';
 import EmojiPicker, { Theme as EmojiTheme } from 'emoji-picker-react';
 import { useEffect } from 'react';
+import { useLocale } from '@/providers/locale-provider';
+import { Loader2 } from 'lucide-react';
 
 const COLORS = [
   '#3b82f6', // Blue
@@ -43,6 +45,8 @@ interface CategoryFormProps {
 }
 
 export function CategoryForm({ initialValues, onSubmit, onCancel, isLoading }: CategoryFormProps) {
+  const { t } = useLocale();
+
   const form = useForm<CategoryFormValues>({
     resolver: zodResolver(createCategorySchema),
     defaultValues: {
@@ -70,7 +74,7 @@ export function CategoryForm({ initialValues, onSubmit, onCancel, isLoading }: C
           name="name"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Name</FormLabel>
+              <FormLabel>{t('categories.name')}</FormLabel>
               <FormControl>
                 <Input placeholder="e.g. Subscriptions" {...field} />
               </FormControl>
@@ -84,7 +88,7 @@ export function CategoryForm({ initialValues, onSubmit, onCancel, isLoading }: C
           name="icon"
           render={({ field }) => (
             <FormItem className="flex flex-col">
-              <FormLabel>Icon (Emoji)</FormLabel>
+              <FormLabel>{t('categories.icon')} (Emoji)</FormLabel>
               <Popover>
                 <PopoverTrigger asChild>
                   <FormControl>
@@ -99,10 +103,10 @@ export function CategoryForm({ initialValues, onSubmit, onCancel, isLoading }: C
                       {field.value ? (
                         <span className="flex items-center gap-2">
                           <span className="text-xl">{field.value}</span>
-                          <span>Value Selected</span>
+                          <span>{t('categories.icon')}</span>
                         </span>
                       ) : (
-                        <span>Select Icon</span>
+                        <span>{t('categories.icon')}</span>
                       )}
                       <Smile className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
@@ -127,7 +131,7 @@ export function CategoryForm({ initialValues, onSubmit, onCancel, isLoading }: C
           name="color"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Color</FormLabel>
+              <FormLabel>{t('categories.color')}</FormLabel>
               <FormControl>
                 <div className="flex flex-wrap gap-2">
                   {COLORS.map((color) => (
@@ -162,11 +166,11 @@ export function CategoryForm({ initialValues, onSubmit, onCancel, isLoading }: C
         <div className="flex justify-end gap-2 pt-4">
           {onCancel && (
             <Button type="button" variant="outline" onClick={onCancel}>
-              Cancel
+              {t('actions.cancel')}
             </Button>
           )}
           <Button type="submit" disabled={isLoading}>
-            {isLoading ? 'Saving...' : 'Save Category'}
+            {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : t('actions.save')}
           </Button>
         </div>
       </form>
