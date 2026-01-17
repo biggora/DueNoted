@@ -8,7 +8,14 @@
     "settings": "Settings",
     "admin": "Administration",
     "users": "Users",
-    "reminders": "Reminders"
+    "reminders": "Reminders",
+    "optional": "(Optional)",
+    "per": "per",
+    "next": "Next",
+    "auto": "Auto",
+    "subscription": "Subscription",
+    "document": "Document",
+    "appSlogan": "manage your life"
   },
   "auth": {
     "login": "Login",
@@ -45,7 +52,8 @@
     "noUpcomingEvents": "No upcoming events",
     "dueToday": "Due today",
     "overdue": "overdue",
-    "left": "left"
+    "left": "left",
+    "noCategoryData": "No category data"
   },
   "subscriptions": {
     "title": "Subscriptions",
@@ -90,7 +98,11 @@
     "quickActions": "Quick Actions",
     "viewHistory": "View History",
     "manageAlerts": "Manage Alerts",
-    "uncategorized": "Uncategorized"
+    "uncategorized": "Uncategorized",
+    "none": "None",
+    "nextPaymentDesc": "The next payment date for this subscription.",
+    "pickDate": "Pick a date",
+    "visitSite": "Visit Site"
   },
   "documents": {
     "title": "Documents",
@@ -128,7 +140,15 @@
     "noActiveDesc": "Keep track of your passports, licenses, and other important documents in one place.",
     "addFirst": "Add your first document",
     "addNew": "Add New Document",
-    "deleteConfirm": "Are you sure you want to delete this document? This action cannot be undone."
+    "deleteConfirm": "Are you sure you want to delete this document? This action cannot be undone.",
+    "noDocTypes": "No document types found.",
+    "toasts": {
+      "failedFetchTypes": "Failed to load document types",
+      "failedAddType": "Failed to add document type",
+      "failedDeleteType": "Failed to delete document type",
+      "typeAdded": "Document type added successfully",
+      "typeDeleted": "Document type deleted successfully"
+    }
   },
   "categories": {
     "title": "Categories",
@@ -140,6 +160,16 @@
     "icon": "Icon",
     "system": "System",
     "custom": "Custom",
+    "subtitle": "Manage your subscription and document categories.",
+    "addCategory": "Add Category",
+    "createCategory": "Create Category",
+    "editCategory": "Edit Category",
+    "standardDesc": "Standard category shared by all users.",
+    "privateDesc": "Private category created by you.",
+    "deleteQuestion": "Are you sure?",
+    "deleteConfirm": "This action cannot be undone. This category will be permanently deleted.",
+    "iconEmoji": "Icon (Emoji)",
+    "namePlaceholder": "e.g. Subscriptions",
     "names": {
       "entertainment": "Entertainment",
       "software": "Software",
@@ -200,6 +230,10 @@
     "theme": "Theme",
     "language": "Language",
     "currency": "Currency",
+    "currencyRUB": "RUB - Russian Ruble",
+    "currencyUSD": "USD - US Dollar",
+    "currencyEUR": "EUR - Euro",
+    "currencyGBP": "GBP - British Pound",
     "light": "Light",
     "dark": "Dark",
     "system": "System",
@@ -218,8 +252,11 @@
     "daysBefore": "Days before",
     "changePassword": "Change Password",
     "currentPassword": "Current Password",
+    "enterCurrentPassword": "Enter current password",
     "newPassword": "New Password",
+    "enterNewPassword": "Enter new password",
     "confirmPassword": "Confirm New Password",
+    "confirmNewPassword": "Confirm new password",
     "changing": "Changing...",
     "passwordMismatch": "Passwords do not match",
     "passwordLength": "Password must be at least 6 characters",
@@ -257,6 +294,8 @@
     "deleteCategory": "Delete Category",
     "role": "Role",
     "leavePasswordEmpty": "leave empty to keep current",
+    "namePlaceholder": "John Doe",
+    "emailPlaceholder": "name@example.com",
     "selectRole": "Select role",
     "selectCurrency": "Select currency",
     "selectTheme": "Select theme",
@@ -319,10 +358,10 @@
     "importDocs": "Documents (CSV)"
   },
   "urgency": {
-    "overdue": "Overdue",
+    "expired": "Expired",
     "urgent": "Urgent",
     "warning": "Warning",
-    "safe": "Safe"
+    "normal": "Normal"
   },
   "actions": {
     "save": "Save",
@@ -338,7 +377,10 @@
     "send": "Send",
     "sending": "Sending...",
     "import": "Import",
-    "importing": "Importing..."
+    "importing": "Importing...",
+    "loading": "Loading...",
+    "success": "Success",
+    "failed": "Failed"
   },
   "validation": {
     "required": "Required field",

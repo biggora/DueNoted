@@ -69,7 +69,7 @@ export function CategoryChart() {
       <CardContent>
         {isLoading ? (
           <div className="flex items-center justify-center h-64 text-muted-foreground">
-            Loading...
+            {t('dashboard.loading')}
           </div>
         ) : data.length > 0 ? (
           <div className="space-y-4">
@@ -136,7 +136,7 @@ export function CategoryChart() {
         ) : (
           <div className="flex flex-col items-center justify-center h-64 text-muted-foreground">
             <PieChart className="h-12 w-12 mb-2 opacity-50" />
-            <p>No category data</p>
+            <p>{t('dashboard.noCategoryData')}</p>
           </div>
         )}
       </CardContent>

@@ -42,7 +42,7 @@ export class DatabaseSeeder extends Seeder {
         role: UserRole.ADMIN,
         locale: 'en',
         theme: 'system',
-        currency: 'RUB',
+        currency: 'USD',
         createdAt: new Date(),
         updatedAt: new Date(),
       } as RequiredEntityData<User>);

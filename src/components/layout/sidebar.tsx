@@ -57,7 +57,7 @@ export function AppSidebar() {
           </div>
           <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
             <span className="truncate font-semibold">{t('common.appName')}</span>
-            <span className="truncate text-xs">manage your life</span>
+            <span className="truncate text-xs">{t('common.appSlogan')}</span>
           </div>
         </div>
       </SidebarHeader>
@@ -107,7 +107,7 @@ export function AppSidebar() {
       <SidebarFooter>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton onClick={logout} tooltip="Logout">
+            <SidebarMenuButton onClick={logout} tooltip={t('auth.logout')}>
               <LogOut />
               <span>{t('auth.logout')}</span>
             </SidebarMenuButton>

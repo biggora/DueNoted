@@ -2,6 +2,7 @@ import { Badge } from '@/components/ui/badge';
 import { UrgencyLevel } from '@/types';
 import { getUrgencyLevel, getUrgencyColorClass } from '@/lib/urgency';
 import { cn } from '@/lib/utils';
+import { useLocale } from '@/providers/locale-provider';
 
 interface StatusBadgeProps {
   status?: UrgencyLevel;
@@ -12,6 +13,7 @@ interface StatusBadgeProps {
 }
 
 export function StatusBadge({ status, date, daysUntil, className, label }: StatusBadgeProps) {
+  const { t } = useLocale();
   let level: UrgencyLevel = 'normal';
 
   if (status) {
@@ -22,7 +24,7 @@ export function StatusBadge({ status, date, daysUntil, className, label }: Statu
     level = getUrgencyLevel(date);
   }
 
-  const displayLabel = label || level.charAt(0).toUpperCase() + level.slice(1);
+  const displayLabel = label || t(`urgency.${level}`, level);
 
   return <Badge className={cn(getUrgencyColorClass(level), className)}>{displayLabel}</Badge>;
 }

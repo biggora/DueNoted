@@ -5,6 +5,7 @@ import { useCategories, Category } from '@/hooks/use-categories';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Plus, Pencil, Trash2, Lock, Loader2 } from 'lucide-react';
+import { useLocale } from '@/providers/locale-provider';
 import {
   Dialog,
   DialogContent,
@@ -26,6 +27,7 @@ import {
 } from '@/components/ui/alert-dialog';
 
 export default function CategoriesPage() {
+  const { t } = useLocale();
   const { categories, isLoading, createCategory, updateCategory, deleteCategory } = useCategories();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
@@ -63,20 +65,20 @@ export default function CategoriesPage() {
     <div className="p-6 space-y-8">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Categories</h1>
-          <p className="text-muted-foreground">Manage your subscription and document categories.</p>
+          <h1 className="text-3xl font-bold tracking-tight">{t('categories.title')}</h1>
+          <p className="text-muted-foreground">{t('categories.subtitle')}</p>
         </div>
 
         <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
           <DialogTrigger asChild>
             <Button className="w-full md:w-auto">
               <Plus className="w-4 h-4 mr-2" />
-              Add Category
+              {t('categories.addCategory')}
             </Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-[425px]">
             <DialogHeader>
-              <DialogTitle>Create Category</DialogTitle>
+              <DialogTitle>{t('categories.createCategory')}</DialogTitle>
             </DialogHeader>
             <CategoryForm onSubmit={handleCreate} onCancel={() => setIsCreateOpen(false)} />
           </DialogContent>
@@ -101,7 +103,9 @@ export default function CategoriesPage() {
                 >
                   {category.icon || category.name[0]}
                 </div>
-                <CardTitle className="text-lg font-semibold">{category.name}</CardTitle>
+                <CardTitle className="text-lg font-semibold">
+                  {t(`categories.names.${category.name.toLowerCase()}`, category.name)}
+                </CardTitle>
               </div>
 
               {!category.isSystem ? (
@@ -129,15 +133,13 @@ export default function CategoriesPage() {
                   className="font-normal text-[10px] uppercase tracking-wider h-5"
                 >
                   <Lock className="w-3 h-3 mr-1 opacity-60" />
-                  System
+                  {t('categories.system')}
                 </Badge>
               )}
             </CardHeader>
             <CardContent>
               <p className="text-xs text-muted-foreground">
-                {category.isSystem
-                  ? 'Standard category shared by all users.'
-                  : 'Private category created by you.'}
+                {category.isSystem ? t('categories.standardDesc') : t('categories.privateDesc')}
               </p>
             </CardContent>
           </Card>
@@ -148,7 +150,7 @@ export default function CategoriesPage() {
       <Dialog open={!!editingCategory} onOpenChange={(open) => !open && setEditingCategory(null)}>
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
-            <DialogTitle>Edit Category</DialogTitle>
+            <DialogTitle>{t('categories.editCategory')}</DialogTitle>
           </DialogHeader>
           <CategoryForm
             initialValues={editingCategory || {}}
@@ -162,18 +164,16 @@ export default function CategoriesPage() {
       <AlertDialog open={!!deletingId} onOpenChange={(open) => !open && setDeletingId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This action cannot be undone. This category will be permanently deleted.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{t('categories.deleteQuestion')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('categories.deleteConfirm')}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t('actions.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              Delete
+              {t('actions.delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

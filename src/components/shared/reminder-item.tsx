@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { format, isPast, isToday } from 'date-fns';
+import { useLocale } from '@/providers/locale-provider';
 
 interface ReminderItemProps {
   reminder: Reminder;
@@ -26,6 +27,7 @@ const PRIORITY_COLORS = {
 };
 
 export function ReminderItem({ reminder, onToggle, onEdit, onDelete }: ReminderItemProps) {
+  const { t } = useLocale();
   const isOverdue =
     isPast(new Date(reminder.dueDate)) &&
     !isToday(new Date(reminder.dueDate)) &&
@@ -84,7 +86,9 @@ export function ReminderItem({ reminder, onToggle, onEdit, onDelete }: ReminderI
             {reminder.entityType !== 'manual' && (
               <div className="flex items-center gap-1 bg-muted px-2 py-0.5 rounded-full capitalize">
                 <Clock size={12} />
-                <span>Auto: {reminder.entityType}</span>
+                <span>
+                  {t('common.auto')}: {t(`common.${reminder.entityType}`, reminder.entityType)}
+                </span>
               </div>
             )}
           </div>
@@ -111,7 +115,7 @@ export function ReminderItem({ reminder, onToggle, onEdit, onDelete }: ReminderI
               onClick={() => onDelete(reminder.id)}
               className="text-red-600 focus:text-red-600 focus:bg-red-50"
             >
-              <Trash2 size={14} className="mr-2" /> Delete
+              <Trash2 size={14} className="mr-2" /> {t('actions.delete')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

@@ -13,6 +13,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useLocale } from '@/providers/locale-provider';
 
 interface SubscriptionCardProps {
   subscription: Subscription;
@@ -21,6 +22,7 @@ interface SubscriptionCardProps {
 }
 
 export function SubscriptionCard({ subscription, onEdit, onDelete }: SubscriptionCardProps) {
+  const { t } = useLocale();
   const nextDate = new Date(subscription.nextBillingDate);
   const daysUntil = differenceInDays(nextDate, new Date());
 
@@ -46,7 +48,11 @@ export function SubscriptionCard({ subscription, onEdit, onDelete }: Subscriptio
           <div>
             <h3 className="font-semibold text-base leading-tight">{subscription.name}</h3>
             <p className="text-xs text-muted-foreground mt-0.5">
-              {subscription.category?.name || 'Uncategorized'}
+              {subscription.category
+                ? subscription.category.isSystem
+                  ? t(`categories.names.${subscription.category.name.toLowerCase()}`)
+                  : subscription.category.name
+                : t('subscriptions.uncategorized')}
             </p>
           </div>
         </div>
@@ -60,20 +66,20 @@ export function SubscriptionCard({ subscription, onEdit, onDelete }: Subscriptio
           <DropdownMenuContent align="end">
             <DropdownMenuItem onClick={() => onEdit(subscription)}>
               <Pencil className="w-4 h-4 mr-2" />
-              Edit
+              {t('actions.edit')}
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => onDelete(subscription.id)}
               className="text-destructive"
             >
               <Trash2 className="w-4 h-4 mr-2" />
-              Delete
+              {t('actions.delete')}
             </DropdownMenuItem>
             {subscription.url && (
               <DropdownMenuItem asChild>
                 <a href={subscription.url} target="_blank" rel="noopener noreferrer">
                   <ExternalLink className="w-4 h-4 mr-2" />
-                  Visit Site
+                  {t('subscriptions.visitSite')}
                 </a>
               </DropdownMenuItem>
             )}
@@ -88,7 +94,7 @@ export function SubscriptionCard({ subscription, onEdit, onDelete }: Subscriptio
               <CurrencyDisplay amount={subscription.amount} currency={subscription.currency} />
             </span>
             <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">
-              per {subscription.billingCycle}
+              {t('common.per')} {t(`subscriptions.${subscription.billingCycle}`)}
             </span>
           </div>
           <StatusBadge daysUntil={daysUntil} />
@@ -97,7 +103,7 @@ export function SubscriptionCard({ subscription, onEdit, onDelete }: Subscriptio
         <div className="flex items-center gap-2 text-sm text-muted-foreground bg-muted/30 p-2 rounded-lg">
           <Calendar className="w-4 h-4" />
           <span>
-            Next: <b>{format(nextDate, 'MMM d, yyyy')}</b>
+            {t('common.next')}: <b>{format(nextDate, 'MMM d, yyyy')}</b>
           </span>
         </div>
       </CardContent>

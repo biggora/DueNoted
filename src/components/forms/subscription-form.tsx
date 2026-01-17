@@ -126,7 +126,7 @@ export function SubscriptionForm({
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    <SelectItem value="none">None</SelectItem>
+                    <SelectItem value="none">{t('subscriptions.none')}</SelectItem>
                     {categories.map((cat: Category) => (
                       <SelectItem key={cat.id} value={cat.id}>
                         <span className="flex items-center gap-2">
@@ -220,7 +220,11 @@ export function SubscriptionForm({
                         !field.value && 'text-muted-foreground'
                       )}
                     >
-                      {field.value ? format(field.value, 'PPP') : <span>Pick a date</span>}
+                      {field.value ? (
+                        format(field.value, 'PPP')
+                      ) : (
+                        <span>{t('subscriptions.pickDate')}</span>
+                      )}
                       <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                     </Button>
                   </FormControl>
@@ -235,7 +239,7 @@ export function SubscriptionForm({
                   />
                 </PopoverContent>
               </Popover>
-              <FormDescription>The next payment date for this subscription.</FormDescription>
+              <FormDescription>{t('subscriptions.nextPaymentDesc')}</FormDescription>
               <FormMessage />
             </FormItem>
           )}
@@ -246,7 +250,9 @@ export function SubscriptionForm({
           name="url"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>{t('subscriptions.url')} (Optional)</FormLabel>
+              <FormLabel>
+                {t('subscriptions.url')} {t('actions.optional')}
+              </FormLabel>
               <FormControl>
                 <Input placeholder="https://..." {...field} />
               </FormControl>

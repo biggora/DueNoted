@@ -267,10 +267,10 @@ export default function SettingsPage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="RUB">RUB - Russian Ruble</SelectItem>
-                <SelectItem value="USD">USD - US Dollar</SelectItem>
-                <SelectItem value="EUR">EUR - Euro</SelectItem>
-                <SelectItem value="GBP">GBP - British Pound</SelectItem>
+                <SelectItem value="RUB">{t('settings.currencyRUB')}</SelectItem>
+                <SelectItem value="USD">{t('settings.currencyUSD')}</SelectItem>
+                <SelectItem value="EUR">{t('settings.currencyEUR')}</SelectItem>
+                <SelectItem value="GBP">{t('settings.currencyGBP')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -365,7 +365,7 @@ export default function SettingsPage() {
               onChange={(e) =>
                 setPasswordChange({ ...passwordChange, currentPassword: e.target.value })
               }
-              placeholder={t('settings.currentPassword', 'Enter current password')} // I will overwrite this placeholder if I want translations for placeholders too, but reuse currentPassword key is OK for now if key is just "Current Password". Actually I should probably have placeholder specific. I'll use same key or hardcoded fallback.
+              placeholder={t('settings.enterCurrentPassword')}
             />
           </div>
 
@@ -378,7 +378,7 @@ export default function SettingsPage() {
               onChange={(e) =>
                 setPasswordChange({ ...passwordChange, newPassword: e.target.value })
               }
-              placeholder={t('settings.newPassword', 'Enter new password')}
+              placeholder={t('settings.enterNewPassword')}
             />
           </div>
 
@@ -393,7 +393,7 @@ export default function SettingsPage() {
               onChange={(e) =>
                 setPasswordChange({ ...passwordChange, confirmPassword: e.target.value })
               }
-              placeholder={t('settings.confirmPassword', 'Confirm new password')}
+              placeholder={t('settings.confirmNewPassword')}
             />
           </div>
 

@@ -96,7 +96,7 @@ export function UserForm({ initialValues, onSubmit, onCancel, isLoading, isEdit 
             <FormItem>
               <FormLabel>{t('auth.email', 'Email')}</FormLabel>
               <FormControl>
-                <Input type="email" placeholder="name@example.com" {...field} />
+                <Input type="email" placeholder={t('admin.emailPlaceholder')} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -110,7 +110,7 @@ export function UserForm({ initialValues, onSubmit, onCancel, isLoading, isEdit 
             <FormItem>
               <FormLabel>{t('auth.name', 'Name')}</FormLabel>
               <FormControl>
-                <Input placeholder="John Doe" {...field} />
+                <Input placeholder={t('admin.namePlaceholder')} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -124,7 +124,7 @@ export function UserForm({ initialValues, onSubmit, onCancel, isLoading, isEdit 
             <FormItem>
               <FormLabel>
                 {t('auth.password', 'Password')}
-                {isEdit ? ` (${t('admin.leavePasswordEmpty', 'leave empty to keep current')})` : ''}
+                {isEdit ? ` (${t('admin.leavePasswordEmpty')})` : ''}
               </FormLabel>
               <FormControl>
                 <Input type="password" placeholder={'••••••••'} {...field} />

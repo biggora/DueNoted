@@ -225,7 +225,9 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
             name="issueDate"
             render={({ field }) => (
               <FormItem className="flex flex-col">
-                <FormLabel>{t('documents.issueDate')} (Optional)</FormLabel>
+                <FormLabel>
+                  {t('documents.issueDate')} {t('common.optional')}
+                </FormLabel>
                 <Popover>
                   <PopoverTrigger asChild>
                     <FormControl>
@@ -239,7 +241,7 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
                         {field.value ? (
                           format(field.value, 'PPP')
                         ) : (
-                          <span>{t('documents.pickDate', 'Pick a date')}</span>
+                          <span>{t('subscriptions.pickDate')}</span>
                         )}
                         <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                       </Button>
@@ -279,7 +281,7 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
                         {field.value ? (
                           format(field.value, 'PPP')
                         ) : (
-                          <span>{t('documents.pickDate', 'Pick a date')}</span>
+                          <span>{t('subscriptions.pickDate')}</span>
                         )}
                         <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                       </Button>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -22,11 +22,7 @@ export function DocumentTypesSettings() {
   const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
 
-  useEffect(() => {
-    fetchTypes();
-  }, []);
-
-  const fetchTypes = async () => {
+  const fetchTypes = useCallback(async () => {
     try {
       const res = await fetch('/api/document-types');
       const data = await res.json();
@@ -34,11 +30,15 @@ export function DocumentTypesSettings() {
         setTypes(data.data);
       }
     } catch {
-      toast.error('Failed to load document types');
+      toast.error(t('documents.toasts.failedFetchTypes'));
     } finally {
       setLoading(false);
     }
-  };
+  }, [t]);
+
+  useEffect(() => {
+    fetchTypes();
+  }, [fetchTypes]);
 
   const handleAdd = async () => {
     if (!newType.trim()) return;
@@ -53,14 +53,14 @@ export function DocumentTypesSettings() {
       const data = await res.json();
 
       if (data.success) {
-        toast.success(t('actions.save') + ' success');
+        toast.success(t('documents.toasts.typeAdded'));
         setNewType('');
         fetchTypes();
       } else {
-        toast.error(data.message || 'Failed to add type');
+        toast.error(data.message || t('documents.toasts.failedAddType'));
       }
     } catch {
-      toast.error('Failed to add document type');
+      toast.error(t('documents.toasts.failedAddType'));
     } finally {
       setAdding(false);
     }
@@ -76,13 +76,13 @@ export function DocumentTypesSettings() {
       const data = await res.json();
 
       if (data.success) {
-        toast.success(t('actions.delete') + ' success');
+        toast.success(t('documents.toasts.typeDeleted'));
         fetchTypes();
       } else {
-        toast.error(data.message || 'Failed to delete');
+        toast.error(data.message || t('documents.toasts.failedDeleteType'));
       }
     } catch {
-      toast.error('Failed to delete document type');
+      toast.error(t('documents.toasts.failedDeleteType'));
     }
   };
 
@@ -135,7 +135,7 @@ export function DocumentTypesSettings() {
               </Badge>
             ))}
             {types.length === 0 && (
-              <span className="text-muted-foreground text-sm">No document types found.</span>
+              <span className="text-muted-foreground text-sm">{t('documents.noDocTypes')}</span>
             )}
           </div>
         )}

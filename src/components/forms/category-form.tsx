@@ -90,7 +90,7 @@ export function CategoryForm({ initialValues, onSubmit, onCancel, isLoading }: C
             <FormItem>
               <FormLabel>{t('categories.name', 'Name')}</FormLabel>
               <FormControl>
-                <Input placeholder="e.g. Subscriptions" {...field} />
+                <Input placeholder={t('categories.namePlaceholder')} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -102,7 +102,7 @@ export function CategoryForm({ initialValues, onSubmit, onCancel, isLoading }: C
           name="icon"
           render={({ field }) => (
             <FormItem className="flex flex-col">
-              <FormLabel>{t('categories.icon', 'Icon')} (Emoji)</FormLabel>
+              <FormLabel>{t('categories.icon')} (Emoji)</FormLabel>
               <Popover>
                 <PopoverTrigger asChild>
                   <FormControl>

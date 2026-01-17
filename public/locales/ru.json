@@ -8,7 +8,14 @@
     "settings": "Настройки",
     "admin": "Администрирование",
     "users": "Пользователи",
-    "reminders": "Напоминания"
+    "reminders": "Напоминания",
+    "optional": "(опционально)",
+    "per": "в",
+    "next": "След.",
+    "auto": "Авто",
+    "subscription": "Подписка",
+    "document": "Документ",
+    "appSlogan": "управляй своей жизнью"
   },
   "auth": {
     "login": "Вход",
@@ -45,7 +52,8 @@
     "noUpcomingEvents": "Нет ближайших событий",
     "dueToday": "Сегодня",
     "overdue": "просрочено",
-    "left": "осталось"
+    "left": "осталось",
+    "noCategoryData": "Нет данных по категориям"
   },
   "subscriptions": {
     "title": "Подписки",
@@ -90,7 +98,11 @@
     "quickActions": "Быстрые действия",
     "viewHistory": "История",
     "manageAlerts": "Управление уведомлениями",
-    "uncategorized": "Без категории"
+    "uncategorized": "Без категории",
+    "none": "Нет",
+    "nextPaymentDesc": "Дата следующего платежа по этой подписке.",
+    "pickDate": "Выберите дату",
+    "visitSite": "Перейти на сайт"
   },
   "documents": {
     "title": "Документы",
@@ -128,7 +140,15 @@
     "noActiveDesc": "Храните данные о паспортах, правах и других документах в одном месте.",
     "addFirst": "Добавьте ваш первый документ",
     "addNew": "Добавить новый документ",
-    "deleteConfirm": "Вы уверены, что хотите удалить этот документ? Это действие нельзя отменить."
+    "deleteConfirm": "Вы уверены, что хотите удалить этот документ? Это действие нельзя отменить.",
+    "noDocTypes": "Типы документов не найдены.",
+    "toasts": {
+      "failedFetchTypes": "Не удалось загрузить типы документов",
+      "failedAddType": "Не удалось добавить тип документа",
+      "failedDeleteType": "Не удалось удалить тип документа",
+      "typeAdded": "Тип документа успешно добавлен",
+      "typeDeleted": "Тип документа успешно удален"
+    }
   },
   "categories": {
     "title": "Категории",
@@ -140,6 +160,16 @@
     "icon": "Иконка",
     "system": "Системные",
     "custom": "Пользовательские",
+    "subtitle": "Управление категориями ваших подписок и документов.",
+    "addCategory": "Добавить категорию",
+    "createCategory": "Создать категорию",
+    "editCategory": "Редактировать категорию",
+    "standardDesc": "Стандартная категория, доступная всем пользователям.",
+    "privateDesc": "Личная категория, созданная вами.",
+    "deleteQuestion": "Вы уверены?",
+    "deleteConfirm": "Это действие нельзя отменить. Категория будет удалена навсегда.",
+    "iconEmoji": "Иконка (Emoji)",
+    "namePlaceholder": "Напр. Подписки",
     "names": {
       "entertainment": "Развлечения",
       "software": "Софт",
@@ -200,6 +230,10 @@
     "theme": "Тема",
     "language": "Язык",
     "currency": "Валюта",
+    "currencyRUB": "RUB - Российский рубль",
+    "currencyUSD": "USD - Доллар США",
+    "currencyEUR": "EUR - Евро",
+    "currencyGBP": "GBP - Британский фунт",
     "light": "Светлая",
     "dark": "Тёмная",
     "system": "Системная",
@@ -218,8 +252,11 @@
     "daysBefore": "Дней до",
     "changePassword": "Сменить пароль",
     "currentPassword": "Текущий пароль",
+    "enterCurrentPassword": "Введите текущий пароль",
     "newPassword": "Новый пароль",
+    "enterNewPassword": "Введите новый пароль",
     "confirmPassword": "Подтвердите новый пароль",
+    "confirmNewPassword": "Подтвердите новый пароль",
     "changing": "Изменение...",
     "passwordMismatch": "Пароли не совпадают",
     "passwordLength": "Пароль должен быть не менее 6 символов",
@@ -257,6 +294,8 @@
     "deleteCategory": "Удалить категорию",
     "role": "Роль",
     "leavePasswordEmpty": "оставьте пустым чтобы не менять",
+    "namePlaceholder": "Иван Иванов",
+    "emailPlaceholder": "name@example.com",
     "selectRole": "Выберите роль",
     "selectCurrency": "Выберите валюту",
     "selectTheme": "Выберите тему",
@@ -319,10 +358,10 @@
     "importDocs": "Документы (CSV)"
   },
   "urgency": {
-    "overdue": "Просрочено",
+    "expired": "Истек",
     "urgent": "Срочно",
     "warning": "Внимание",
-    "safe": "В норме"
+    "normal": "Нормально"
   },
   "actions": {
     "save": "Сохранить",
@@ -338,7 +377,10 @@
     "send": "Отправить",
     "sending": "Отправка...",
     "import": "Импорт",
-    "importing": "Импорт..."
+    "importing": "Импорт...",
+    "loading": "Загрузка...",
+    "success": "Успешно",
+    "failed": "Ошибка"
   },
   "validation": {
     "required": "Обязательное поле",
