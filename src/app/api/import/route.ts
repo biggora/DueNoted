@@ -52,7 +52,7 @@ export const POST = apiHandler(async (req: Request) => {
         if (data.categories && Array.isArray(data.categories)) {
           for (const catData of data.categories) {
             // Perform destructuring to remove ID and timestamps
-            // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
             const {
               id: _id,
               createdAt: _createdAt,
@@ -84,7 +84,6 @@ export const POST = apiHandler(async (req: Request) => {
               category = categoryMap.get(subData.category);
             }
 
-            // eslint-disable-next-line @typescript-eslint/no-unused-vars
             const {
               id: _id,
               createdAt: _createdAt,
@@ -107,7 +106,6 @@ export const POST = apiHandler(async (req: Request) => {
 
         if (data.documents && Array.isArray(data.documents)) {
           for (const docData of data.documents) {
-            // eslint-disable-next-line @typescript-eslint/no-unused-vars
             const {
               id: _id,
               createdAt: _createdAt,

@@ -6,6 +6,53 @@ import { signAccessToken, signRefreshToken } from '@/lib/jwt';
 import { validateBody, loginSchema } from '@/lib/validation';
 import { cookies } from 'next/headers';
 
+/**
+ * @swagger
+ * /api/auth/login:
+ *   post:
+ *     tags:
+ *       - Auth
+ *     summary: User login
+ *     description: Authenticates a user and returns tokens
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - email
+ *               - password
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 format: email
+ *               password:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Login successful
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 user:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: string
+ *                     email:
+ *                       type: string
+ *                     name:
+ *                       type: string
+ *                     role:
+ *                       type: string
+ *                 accessToken:
+ *                   type: string
+ *       401:
+ *         description: Invalid credentials
+ */
 export async function POST(request: Request) {
   try {
     const body = await request.json();
@@ -44,7 +91,6 @@ export async function POST(request: Request) {
       path: '/',
     });
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { passwordHash: _, ...userWithoutPassword } = user;
 
     return NextResponse.json(

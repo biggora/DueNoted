@@ -12,8 +12,108 @@ import { QueryOrder, FilterQuery } from '@mikro-orm/core';
 import { subDays } from 'date-fns';
 
 /**
- * GET /api/subscriptions
- * List subscriptions with filters and pagination
+ * @swagger
+ * /api/subscriptions:
+ *   get:
+ *     tags:
+ *       - Subscriptions
+ *     summary: List subscriptions
+ *     description: Retrieve a list of subscriptions with pagination and filtering
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *         description: Page number
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 10
+ *         description: Items per page
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *         description: Search by name
+ *       - in: query
+ *         name: categoryId
+ *         schema:
+ *           type: string
+ *         description: Filter by category ID
+ *       - in: query
+ *         name: status
+ *         schema:
+ *           type: string
+ *           enum: [active, inactive, all]
+ *         description: Filter by status
+ *       - in: query
+ *         name: archived
+ *         schema:
+ *           type: string
+ *           enum: [true, false, all]
+ *         description: Filter by archive status
+ *     responses:
+ *       200:
+ *         description: List of subscriptions
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                 pagination:
+ *                   type: object
+ *   post:
+ *     tags:
+ *       - Subscriptions
+ *     summary: Create subscription
+ *     description: Create a new subscription
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - name
+ *               - amount
+ *               - currency
+ *               - billingCycle
+ *               - startDate
+ *             properties:
+ *               name:
+ *                 type: string
+ *               amount:
+ *                 type: number
+ *               currency:
+ *                 type: string
+ *               billingCycle:
+ *                 type: string
+ *                 enum: [daily, weekly, monthly, quarterly, yearly]
+ *               startDate:
+ *                 type: string
+ *                 format: date-time
+ *               categoryId:
+ *                 type: string
+ *     responses:
+ *       201:
+ *         description: Subscription created
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: object
  */
 export const GET = apiHandler(async (req: Request) => {
   const headersList = await headers();

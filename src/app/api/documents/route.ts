@@ -11,8 +11,96 @@ import { FilterQuery, QueryOrder } from '@mikro-orm/core';
 import { subDays } from 'date-fns';
 
 /**
- * GET /api/documents
- * List documents with pagination and filters
+ * @swagger
+ * /api/documents:
+ *   get:
+ *     tags:
+ *       - Documents
+ *     summary: List documents
+ *     description: Retrieve a list of documents with pagination and filtering
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *         description: Page number
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 10
+ *         description: Items per page
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *         description: Search by name
+ *       - in: query
+ *         name: type
+ *         schema:
+ *           type: string
+ *         description: Filter by document type
+ *     responses:
+ *       200:
+ *         description: List of documents
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                 pagination:
+ *                   type: object
+ *   post:
+ *     tags:
+ *       - Documents
+ *     summary: Create document
+ *     description: Create a new document
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - name
+ *               - type
+ *               - expiryDate
+ *             properties:
+ *               name:
+ *                 type: string
+ *               type:
+ *                 type: string
+ *               expiryDate:
+ *                 type: string
+ *                 format: date-time
+ *               documentNumber:
+ *                 type: string
+ *               issuingAuthority:
+ *                 type: string
+ *               issueDate:
+ *                 type: string
+ *                 format: date-time
+ *               notes:
+ *                 type: string
+ *     responses:
+ *       201:
+ *         description: Document created
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: object
  */
 export const GET = apiHandler(async (req: Request) => {
   const headersList = await headers();
