@@ -3,47 +3,64 @@ import { BaseEntity } from './BaseEntity';
 import type { User } from './User';
 import type { Category } from './Category';
 
+/**
+ * Subscription entity for tracking recurring payments
+ */
 @Entity()
 export class Subscription extends BaseEntity {
+  /** Owner of the subscription */
   @ManyToOne('User')
   user!: User;
 
+  /** Optional category for organizing subscriptions */
   @ManyToOne('Category', { nullable: true })
   category?: Category;
 
+  /** Name of the subscription service (e.g., 'Netflix', 'Spotify') */
   @Property()
   name!: string;
 
+  /** Optional description or notes about the subscription */
   @Property({ nullable: true })
   description?: string;
 
+  /** Billing amount per cycle */
   @Property({ type: 'decimal', precision: 10, scale: 2 })
   amount!: number;
 
+  /** Currency code (e.g., 'USD', 'EUR') */
   @Property()
   currency!: string;
 
+  /** How often the subscription renews */
   @Property()
   billingCycle!: 'daily' | 'weekly' | 'monthly' | 'quarterly' | 'yearly';
 
+  /** When the subscription first started */
   @Property()
   startDate!: Date;
 
+  /** When the next billing date is scheduled */
   @Property()
-  nextBillingDate!: Date; // Should be calculated but stored
+  nextBillingDate!: Date;
 
+  /** Whether the subscription is currently active */
   @Property()
   isActive: boolean = true;
 
+  /** Whether the subscription has been archived */
   @Property()
   isArchived: boolean = false;
 
+  /** When the subscription was archived (if applicable) */
   @Property({ nullable: true })
   archivedAt?: Date;
 
+  /** URL to the subscription management page */
   @Property({ nullable: true })
   url?: string;
 
+  /** Additional notes about the subscription */
   @Property({ nullable: true })
   notes?: string;
 }

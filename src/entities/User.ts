@@ -8,49 +8,71 @@ import type { Notification } from './Notification';
 import { DEFAULT_CURRENCY, DEFAULT_LOCALE } from '@/lib/constants';
 import { UserThemes } from '@/config';
 
+/**
+ * User role enumeration
+ */
 export enum UserRole {
   USER = 'user',
   ADMIN = 'admin',
 }
 
+/**
+ * User entity representing application users
+ */
 @Entity()
 export class User extends BaseEntity {
+  /** Unique email address for authentication */
   @Property({ unique: true })
   email!: string;
 
+  /** Hashed password using bcrypt */
   @Property()
   passwordHash!: string;
 
+  /** User's display name */
   @Property()
   name!: string;
 
+  /** User role determining access permissions */
   @Enum(() => UserRole)
   role: UserRole = UserRole.USER;
 
+  /** User's preferred locale for localization (e.g., 'en-US', 'fr-FR') */
   @Property({ default: DEFAULT_LOCALE })
   locale: string = DEFAULT_LOCALE;
 
+  /** User's theme preference (light, dark, or system) */
   @Property({ default: UserThemes.SYSTEM })
   theme: string = UserThemes.SYSTEM;
 
+  /** Default currency for displaying amounts (e.g., 'USD', 'EUR') */
   @Property({ default: DEFAULT_CURRENCY })
   currency: string = DEFAULT_CURRENCY;
 
+  /**
+   * Default days before expiry to send reminders
+   * @example [30, 7, 1] means send reminders 30, 7, and 1 day before
+   */
   @Property({ type: 'json', nullable: true })
-  defaultReminderDays?: number[]; // e.g., [30, 7, 1] means 30, 7, and 1 day before
+  defaultReminderDays?: number[];
 
+  /** User's categories */
   @OneToMany('Category', 'user')
   categories = new Collection<Category>(this);
 
+  /** User's subscriptions */
   @OneToMany('Subscription', 'user')
   subscriptions = new Collection<Subscription>(this);
 
+  /** User's documents */
   @OneToMany('Document', 'user')
   documents = new Collection<Document>(this);
 
+  /** User's reminders */
   @OneToMany('Reminder', 'user')
   reminders = new Collection<Reminder>(this);
 
+  /** User's notifications */
   @OneToMany('Notification', 'user')
   notifications = new Collection<Notification>(this);
 }
