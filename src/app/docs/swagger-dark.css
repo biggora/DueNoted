@@ -1,0 +1,112 @@
+/* Dark mode overrides for swagger-ui-react */
+.dark .swagger-ui {
+  --bg-color: #0b0f19;
+  --text-color: #f9fafb;
+  --border-color: #1f2937;
+  --item-bg: #111827;
+}
+
+.dark .swagger-ui {
+  background-color: transparent !important;
+  color: var(--text-color) !important;
+}
+
+.dark .swagger-ui .info .title,
+.dark .swagger-ui .info p,
+.dark .swagger-ui .info li,
+.dark .swagger-ui .info table,
+.dark .swagger-ui .opblock-tag,
+.dark .swagger-ui .opblock-summary-path,
+.dark .swagger-ui .opblock-summary-description,
+.dark .swagger-ui .opblock-description-wrapper p,
+.dark .swagger-ui .opblock-external-docs-wrapper p,
+.dark .swagger-ui .opblock-title_normal,
+.dark .swagger-ui .tab li button.tablinks,
+.dark .swagger-ui .opblock .opblock-section-header h4,
+.dark .swagger-ui .opblock-section-header > label,
+.dark .swagger-ui .parameter__name,
+.dark .swagger-ui .parameter__type,
+.dark .swagger-ui .parameter__deprecated,
+.dark .swagger-ui .parameter__in,
+.dark .swagger-ui .execute-wrapper .btn,
+.dark .swagger-ui .btn-group .btn,
+.dark .swagger-ui .responses-inner h4,
+.dark .swagger-ui .responses-inner h5,
+.dark .swagger-ui .response-col_status,
+.dark .swagger-ui .response-col_links,
+.dark .swagger-ui .model-title,
+.dark .swagger-ui .model,
+.dark .swagger-ui section.models h4,
+.dark .swagger-ui section.models h4 svg,
+.dark .swagger-ui .model-hide-btn,
+.dark .swagger-ui .prop-type,
+.dark .swagger-ui .prop-enum,
+.dark .swagger-ui .prop-format {
+  color: var(--text-color) !important;
+}
+
+.dark .swagger-ui .scheme-container {
+  background: var(--item-bg) !important;
+  box-shadow: 0 1px 2px 0 rgba(0,0,0,0.15) !important;
+  border-bottom: 1px solid var(--border-color) !important;
+}
+
+.dark .swagger-ui .opblock .opblock-section-header {
+  background: var(--item-bg) !important;
+}
+
+.dark .swagger-ui select {
+  background: var(--item-bg) !important;
+  color: var(--text-color) !important;
+  border: 1px solid var(--border-color) !important;
+}
+
+.dark .swagger-ui input[type=text],
+.dark .swagger-ui textarea {
+  background: var(--item-bg) !important;
+  color: var(--text-color) !important;
+  border: 1px solid var(--border-color) !important;
+}
+
+.dark .swagger-ui .dialog-ux .modal-ux {
+  background: var(--bg-color) !important;
+  border: 1px solid var(--border-color) !important;
+}
+
+.dark .swagger-ui .dialog-ux .modal-ux-header h3 {
+  color: var(--text-color) !important;
+}
+
+.dark .swagger-ui .model-entity {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.dark .swagger-ui .opblock-summary-operation-id, 
+.dark .swagger-ui .opblock-summary-path, 
+.dark .swagger-ui .opblock-summary-path__deprecated {
+    color: var(--text-color) !important;
+}
+
+.dark .swagger-ui .opblock-summary-description {
+    color: #9ca3af !important;
+}
+
+.dark .swagger-ui .opblock-control-arrow {
+    fill: var(--text-color) !important;
+}
+
+/* Operation blocks backgrounds for better contrast */
+.dark .swagger-ui .opblock.opblock-get { background: rgba(97, 175, 254, 0.1) !important; border-color: #61affe !important; }
+.dark .swagger-ui .opblock.opblock-post { background: rgba(73, 204, 144, 0.1) !important; border-color: #49cc90 !important; }
+.dark .swagger-ui .opblock.opblock-put { background: rgba(252, 161, 48, 0.1) !important; border-color: #fca130 !important; }
+.dark .swagger-ui .opblock.opblock-delete { background: rgba(249, 62, 62, 0.1) !important; border-color: #f93e3e !important; }
+.dark .swagger-ui .opblock.opblock-patch { background: rgba(80, 227, 194, 0.1) !important; border-color: #50e3c2 !important; }
+
+.dark .swagger-ui .btn.authorize {
+    color: #10b981 !important;
+    border-color: #10b981 !important;
+}
+
+.dark .swagger-ui .btn.authorize svg {
+    fill: #10b981 !important;
+}
