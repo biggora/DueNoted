@@ -1,7 +1,7 @@
 {
   "common": {
     "appName": "NoteMe",
-    "dashboard": "Дашборд",
+    "dashboard": "Панель управления",
     "subscriptions": "Подписки",
     "documents": "Документы",
     "categories": "Категории",

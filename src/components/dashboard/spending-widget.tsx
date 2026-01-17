@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { TrendingUp, Wallet } from 'lucide-react';
 import { useLocale } from '@/providers/locale-provider';
+import { DEFAULT_CURRENCY } from '@/lib/constants';
 
 interface SummaryStats {
   monthlyTotal: number;
@@ -36,7 +37,7 @@ export function SpendingWidget() {
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
-      currency: 'USD',
+      currency: DEFAULT_CURRENCY,
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     }).format(amount);

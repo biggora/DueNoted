@@ -26,6 +26,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
 import { CalendarIcon, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { DOCUMENT_TYPE_OPTIONS, DocumentTypes } from '@/config';
 import { useLocale } from '@/providers/locale-provider';
 
 // Define type based on a static schema for export
@@ -67,7 +68,7 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: initialValues?.name || '',
-      type: initialValues?.type || 'passport',
+      type: initialValues?.type || DocumentTypes.PASSPORT,
       customType: initialValues?.customType || '',
       documentNumber: initialValues?.documentNumber || '',
       issueDate: initialValues?.issueDate ? new Date(initialValues.issueDate) : undefined,
@@ -81,13 +82,12 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
   const selectedType = useWatch({ control: form.control, name: 'type' });
 
   // Default types derived from translations
-  const defaultTypes = [
-    { value: 'passport', label: t('documents.passport') },
-    { value: 'visa', label: t('documents.visa') },
-    { value: 'driver_license', label: t('documents.driverLicense') },
-    { value: 'insurance', label: t('documents.insurance') },
-    { value: 'certificate', label: t('documents.certificate') },
-  ];
+  const defaultTypes = DOCUMENT_TYPE_OPTIONS.filter((t) => t.value !== DocumentTypes.CUSTOM).map(
+    (opt) => ({
+      value: opt.value,
+      label: t(opt.labelKey),
+    })
+  );
 
   // Fetch custom types only once
   useEffect(() => {
@@ -99,7 +99,7 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
           // We filter out any that conflict with defaults (by value)
           // But since defaults are now translated in UI, value is what matters.
           // The default values are 'passport', etc.
-          const builtInValues = ['passport', 'visa', 'driver_license', 'insurance', 'certificate'];
+          const builtInValues: string[] = DOCUMENT_TYPE_OPTIONS.map((t) => t.value);
 
           const userTypes = data.data
             .map((t: { name: string }) => ({
@@ -155,7 +155,7 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
                         {type.label}
                       </SelectItem>
                     ))}
-                    <SelectItem value="custom">{t('documents.custom')}</SelectItem>
+                    <SelectItem value={DocumentTypes.CUSTOM}>{t('documents.custom')}</SelectItem>
                   </SelectContent>
                 </Select>
                 <FormMessage />
@@ -164,7 +164,7 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
           />
         </div>
 
-        {selectedType === 'custom' && (
+        {selectedType === DocumentTypes.CUSTOM && (
           <FormField
             control={form.control}
             name="customType"

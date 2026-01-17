@@ -1,6 +1,16 @@
 import { z } from 'zod';
 import { DEFAULT_CURRENCY } from '@/lib/constants';
 
+import {
+  BillingCycles,
+  DocumentTypes,
+  ReminderPriorities,
+  NotificationMethods,
+  UserRoles,
+  SUPPORTED_LOCALES,
+  UserThemes,
+} from '@/config';
+
 export const idSchema = z.string().uuid();
 export const emailSchema = z.string().email();
 
@@ -64,7 +74,13 @@ export const createSubscriptionSchema = z.object({
   categoryId: z.string().uuid().optional().nullable(),
   amount: z.coerce.number().positive('Amount must be positive'),
   currency: z.string().min(1, 'Currency is required').default(DEFAULT_CURRENCY),
-  billingCycle: z.enum(['daily', 'weekly', 'monthly', 'quarterly', 'yearly']),
+  billingCycle: z.enum([
+    BillingCycles.DAILY,
+    BillingCycles.WEEKLY,
+    BillingCycles.MONTHLY,
+    BillingCycles.QUARTERLY,
+    BillingCycles.YEARLY,
+  ]),
   startDate: z.preprocess((arg) => {
     if (typeof arg === 'string' || arg instanceof Date) return new Date(arg);
     return arg;
@@ -78,7 +94,14 @@ export const updateSubscriptionSchema = createSubscriptionSchema.partial();
 
 export const createDocumentSchema = z.object({
   name: z.string().min(1, 'Name is required'),
-  type: z.enum(['passport', 'visa', 'driver_license', 'insurance', 'certificate', 'custom']),
+  type: z.enum([
+    DocumentTypes.PASSPORT,
+    DocumentTypes.VISA,
+    DocumentTypes.DRIVER_LICENSE,
+    DocumentTypes.INSURANCE,
+    DocumentTypes.CERTIFICATE,
+    DocumentTypes.CUSTOM,
+  ]),
   customType: z.string().optional(),
   documentNumber: z.string().optional(),
   issueDate: z
@@ -104,11 +127,15 @@ export const createReminderSchema = z.object({
     if (typeof arg === 'string' || arg instanceof Date) return new Date(arg);
     return arg;
   }, z.date()),
-  priority: z.enum(['low', 'medium', 'high']).default('medium'),
+  priority: z
+    .enum([ReminderPriorities.LOW, ReminderPriorities.MEDIUM, ReminderPriorities.HIGH])
+    .default(ReminderPriorities.MEDIUM),
   isCompleted: z.boolean().default(false),
   entityType: z.enum(['subscription', 'document', 'manual']).optional().default('manual'),
   entityId: z.string().uuid().optional(),
-  notifyVia: z.enum(['app', 'email', 'webhook']).default('app'),
+  notifyVia: z
+    .enum([NotificationMethods.APP, NotificationMethods.EMAIL, NotificationMethods.WEBHOOK])
+    .default(NotificationMethods.APP),
   webhookUrl: z.string().url().optional().or(z.literal('')),
   isEnabled: z.boolean().default(true),
   daysBefore: z.coerce.number().int().min(0).optional(),
@@ -127,9 +154,9 @@ export const createUserSchema = z.object({
   email: z.string().email('Invalid email address'),
   password: z.string().min(8, 'Password must be at least 8 characters'),
   name: z.string().min(2, 'Name must be at least 2 characters'),
-  role: z.enum(['user', 'admin']).default('user'),
-  locale: z.enum(['ru', 'en']).default('ru'),
-  theme: z.enum(['light', 'dark', 'system']).default('system'),
+  role: z.enum([UserRoles.USER, UserRoles.ADMIN]).default(UserRoles.USER),
+  locale: z.enum(SUPPORTED_LOCALES as unknown as [string, ...string[]]).default('ru'),
+  theme: z.enum([UserThemes.LIGHT, UserThemes.DARK, UserThemes.SYSTEM]).default(UserThemes.SYSTEM),
   currency: z.string().min(1, 'Currency is required').default(DEFAULT_CURRENCY),
 });
 

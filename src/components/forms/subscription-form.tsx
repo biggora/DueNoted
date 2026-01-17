@@ -28,7 +28,7 @@ import { format } from 'date-fns';
 import { CalendarIcon, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useLocale } from '@/providers/locale-provider';
-import { Currencies } from '@/config/currency';
+import { CURRENCY_OPTIONS, BILLING_CYCLE_OPTIONS, BillingCycles } from '@/config';
 import { DEFAULT_CURRENCY } from '@/lib/constants';
 
 const formSchema = z.object({
@@ -37,7 +37,13 @@ const formSchema = z.object({
   categoryId: z.string().uuid().optional().nullable(),
   amount: z.string().min(1, 'Amount is required'),
   currency: z.string().min(1, 'Currency is required'),
-  billingCycle: z.enum(['daily', 'weekly', 'monthly', 'quarterly', 'yearly']),
+  billingCycle: z.enum([
+    BillingCycles.DAILY,
+    BillingCycles.WEEKLY,
+    BillingCycles.MONTHLY,
+    BillingCycles.QUARTERLY,
+    BillingCycles.YEARLY,
+  ]),
   startDate: z.date(),
   isActive: z.boolean(),
   url: z.string().url('Invalid URL').optional().or(z.literal('')),
@@ -61,24 +67,6 @@ export function SubscriptionForm({
 }: SubscriptionFormProps) {
   const { categories } = useCategories();
   const { t } = useLocale();
-
-  const billingCycles = [
-    { value: 'daily', label: t('subscriptions.daily') },
-    { value: 'weekly', label: t('subscriptions.weekly') },
-    { value: 'monthly', label: t('subscriptions.monthly') },
-    { value: 'quarterly', label: t('subscriptions.quarterly') },
-    { value: 'yearly', label: t('subscriptions.yearly') },
-  ];
-
-  const currencies = [
-    { value: Currencies.RUB, label: t('currencies.RUB') },
-    { value: 'USD', label: t('currencies.USD') },
-    { value: 'EUR', label: t('currencies.EUR') },
-    { value: 'GBP', label: t('currencies.GBP') },
-    { value: 'TRY', label: t('currencies.TRY') },
-    { value: 'KZT', label: t('currencies.KZT') },
-    { value: 'GEL', label: t('currencies.GEL') },
-  ];
 
   const form = useForm<SubscriptionFormValues>({
     resolver: zodResolver(formSchema),
@@ -193,9 +181,9 @@ export function SubscriptionForm({
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    {currencies.map((curr) => (
+                    {CURRENCY_OPTIONS.map((curr) => (
                       <SelectItem key={curr.value} value={curr.value}>
-                        {curr.label}
+                        {t(curr.labelKey)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -218,9 +206,9 @@ export function SubscriptionForm({
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    {billingCycles.map((cycle) => (
+                    {BILLING_CYCLE_OPTIONS.map((cycle) => (
                       <SelectItem key={cycle.value} value={cycle.value}>
-                        {cycle.label}
+                        {t(cycle.labelKey)}
                       </SelectItem>
                     ))}
                   </SelectContent>

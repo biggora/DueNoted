@@ -5,7 +5,8 @@ import { hashPassword } from '@/lib/password';
 import { signAccessToken, signRefreshToken } from '@/lib/jwt';
 import { validateBody, registerSchema } from '@/lib/validation';
 import { cookies } from 'next/headers';
-import { Currencies } from '@/config/currency';
+import { UserThemes } from '@/config';
+import { DEFAULT_CURRENCY, DEFAULT_LOCALE } from '@/lib/constants';
 
 /**
  * @swagger
@@ -78,9 +79,9 @@ export async function POST(request: Request) {
       passwordHash,
       name,
       role: UserRole.USER,
-      locale: 'ru',
-      theme: 'system',
-      currency: Currencies.USD,
+      locale: DEFAULT_LOCALE,
+      theme: UserThemes.SYSTEM,
+      currency: DEFAULT_CURRENCY,
       createdAt: new Date(),
       updatedAt: new Date(),
     });

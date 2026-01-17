@@ -6,6 +6,7 @@ import { PieChart } from 'lucide-react';
 import { PieChart as RechartsPie, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { useLocale } from '@/providers/locale-provider';
 import { useAuth } from '@/providers/auth-provider';
+import { DEFAULT_CURRENCY } from '@/lib/constants';
 
 interface CategoryStats {
   categoryId: string;
@@ -46,7 +47,7 @@ export function CategoryChart() {
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat(locale === 'ru' ? 'ru-RU' : 'en-US', {
       style: 'currency',
-      currency: user?.currency || 'USD',
+      currency: user?.currency || DEFAULT_CURRENCY,
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
     }).format(value);

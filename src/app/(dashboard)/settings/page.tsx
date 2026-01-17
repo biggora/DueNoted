@@ -30,7 +30,8 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { DocumentTypesSettings } from '@/components/settings/document-types-settings';
 import { useLocale } from '@/providers/locale-provider';
-import { Currencies } from '@/config/currency';
+import { CURRENCY_OPTIONS, LOCALE_OPTIONS, THEME_OPTIONS, UserThemes } from '@/config';
+import { DEFAULT_CURRENCY } from '@/lib/constants';
 
 interface UserSettings {
   name: string;
@@ -51,8 +52,8 @@ export default function SettingsPage() {
   const [settings, setSettings] = useState<UserSettings>({
     name: '',
     locale: 'ru',
-    theme: 'system',
-    currency: Currencies.USD,
+    theme: UserThemes.SYSTEM,
+    currency: DEFAULT_CURRENCY,
     defaultReminderDays: [30, 7, 1],
   });
   const [newReminderDay, setNewReminderDay] = useState('');
@@ -214,8 +215,11 @@ export default function SettingsPage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="ru">Русский</SelectItem>
-                <SelectItem value="en">English</SelectItem>
+                {LOCALE_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -233,24 +237,16 @@ export default function SettingsPage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="light">
-                  <div className="flex items-center gap-2">
-                    <Sun className="h-4 w-4" />
-                    {t('settings.light', 'Light')}
-                  </div>
-                </SelectItem>
-                <SelectItem value="dark">
-                  <div className="flex items-center gap-2">
-                    <Moon className="h-4 w-4" />
-                    {t('settings.dark', 'Dark')}
-                  </div>
-                </SelectItem>
-                <SelectItem value="system">
-                  <div className="flex items-center gap-2">
-                    <Monitor className="h-4 w-4" />
-                    {t('settings.system', 'System')}
-                  </div>
-                </SelectItem>
+                {THEME_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    <div className="flex items-center gap-2">
+                      {option.value === UserThemes.LIGHT && <Sun className="h-4 w-4" />}
+                      {option.value === UserThemes.DARK && <Moon className="h-4 w-4" />}
+                      {option.value === UserThemes.SYSTEM && <Monitor className="h-4 w-4" />}
+                      {t(option.labelKey)}
+                    </div>
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -268,13 +264,11 @@ export default function SettingsPage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={Currencies.RUB}>{t('currencies.RUB')}</SelectItem>
-                <SelectItem value="USD">{t('currencies.USD')}</SelectItem>
-                <SelectItem value="EUR">{t('currencies.EUR')}</SelectItem>
-                <SelectItem value="GBP">{t('currencies.GBP')}</SelectItem>
-                <SelectItem value="TRY">{t('currencies.TRY')}</SelectItem>
-                <SelectItem value="KZT">{t('currencies.KZT')}</SelectItem>
-                <SelectItem value="GEL">{t('currencies.GEL')}</SelectItem>
+                {CURRENCY_OPTIONS.map((currency) => (
+                  <SelectItem key={currency.value} value={currency.value}>
+                    {t(currency.labelKey)}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>

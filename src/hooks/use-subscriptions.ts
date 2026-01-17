@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { toast } from 'sonner';
+import { BillingCycle } from '@/config';
 
 export interface Subscription {
   id: string;
@@ -9,7 +10,8 @@ export interface Subscription {
   description?: string;
   amount: number;
   currency: string;
-  billingCycle: 'daily' | 'weekly' | 'monthly' | 'quarterly' | 'yearly';
+  billingCycle: BillingCycle;
+
   startDate: string;
   nextBillingDate: string;
   isActive: boolean;

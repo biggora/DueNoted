@@ -1,32 +1,31 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-
-type Theme = 'light' | 'dark' | 'system';
+import { UserTheme, UserThemes } from '@/config';
 
 interface ThemeContextType {
-  theme: Theme;
-  setTheme: (theme: Theme) => void;
+  theme: UserTheme;
+  setTheme: (theme: UserTheme) => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export function ThemeProvider({
   children,
-  defaultTheme = 'system',
+  defaultTheme = UserThemes.SYSTEM,
 }: {
   children: ReactNode;
-  defaultTheme?: Theme;
+  defaultTheme?: UserTheme;
 }) {
-  const [theme, setThemeState] = useState<Theme>(defaultTheme);
-  const applyTheme = (themeToApply: Theme) => {
+  const [theme, setThemeState] = useState<UserTheme>(defaultTheme);
+  const applyTheme = (themeToApply: UserTheme) => {
     const root = document.documentElement;
-    root.classList.remove('light', 'dark');
+    root.classList.remove(UserThemes.LIGHT, UserThemes.DARK);
 
-    if (themeToApply === 'system') {
+    if (themeToApply === UserThemes.SYSTEM) {
       const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches
-        ? 'dark'
-        : 'light';
+        ? UserThemes.DARK
+        : UserThemes.LIGHT;
       root.classList.add(systemTheme);
     } else {
       root.classList.add(themeToApply);
@@ -35,7 +34,7 @@ export function ThemeProvider({
 
   useEffect(() => {
     // Load theme from localStorage
-    const savedTheme = localStorage.getItem('theme') as Theme | null;
+    const savedTheme = localStorage.getItem('theme') as UserTheme | null;
     if (savedTheme && savedTheme !== theme) {
       setThemeState(savedTheme);
       applyTheme(savedTheme);
@@ -49,7 +48,7 @@ export function ThemeProvider({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const setTheme = (newTheme: Theme) => {
+  const setTheme = (newTheme: UserTheme) => {
     setThemeState(newTheme);
     localStorage.setItem('theme', newTheme);
     applyTheme(newTheme);
@@ -57,11 +56,11 @@ export function ThemeProvider({
 
   // Listen for system theme changes
   useEffect(() => {
-    if (theme === 'system') {
+    if (theme === UserThemes.SYSTEM) {
       const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
       const handleChange = () => {
-        const systemTheme = mediaQuery.matches ? 'dark' : 'light';
-        document.documentElement.classList.remove('light', 'dark');
+        const systemTheme = mediaQuery.matches ? UserThemes.DARK : UserThemes.LIGHT;
+        document.documentElement.classList.remove(UserThemes.LIGHT, UserThemes.DARK);
         document.documentElement.classList.add(systemTheme);
       };
 

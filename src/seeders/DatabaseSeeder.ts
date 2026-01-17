@@ -4,9 +4,9 @@ import { FilterQuery, RequiredEntityData } from '@mikro-orm/core';
 import { Category } from '@/entities/Category';
 import { User, UserRole } from '@/entities/User';
 import * as bcrypt from 'bcrypt';
-import { Currencies } from '@/config/currency';
 import { SystemCategories } from '@/config/category';
-import { SystemLocales } from '@/config/locale';
+import { UserThemes } from '@/config';
+import { DEFAULT_CURRENCY, DEFAULT_LOCALE } from '@/lib/constants';
 
 export class DatabaseSeeder extends Seeder {
   async run(em: EntityManager): Promise<void> {
@@ -30,9 +30,9 @@ export class DatabaseSeeder extends Seeder {
         passwordHash,
         name: 'Admin',
         role: UserRole.ADMIN,
-        locale: SystemLocales.EN.CODE,
-        theme: 'system',
-        currency: Currencies.USD,
+        locale: DEFAULT_LOCALE,
+        theme: UserThemes.SYSTEM,
+        currency: DEFAULT_CURRENCY,
         createdAt: new Date(),
         updatedAt: new Date(),
       } as RequiredEntityData<User>);

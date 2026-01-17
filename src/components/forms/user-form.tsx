@@ -22,16 +22,27 @@ import {
 } from '@/components/ui/select';
 import { Loader2 } from 'lucide-react';
 import { useLocale } from '@/providers/locale-provider';
-import { Currencies } from '@/config/currency';
-import { DEFAULT_CURRENCY } from '@/lib/constants';
+import {
+  CURRENCY_OPTIONS,
+  LOCALE_OPTIONS,
+  ROLE_OPTIONS,
+  THEME_OPTIONS,
+  UserRole,
+  UserTheme,
+  LocaleCode,
+  UserAvailableThemes,
+  UserAvailableLocaleCodes,
+  UserAvailableRoles,
+} from '@/config';
+import { DEFAULT_CURRENCY, DEFAULT_LOCALE, DEFAULT_THEME } from '@/lib/constants';
 
 export interface UserFormValues {
   email: string;
   password?: string;
   name: string;
-  role: 'user' | 'admin';
-  locale: 'ru' | 'en';
-  theme: 'light' | 'dark' | 'system';
+  role: UserRole;
+  locale: LocaleCode;
+  theme: UserTheme;
   currency: string;
 }
 
@@ -46,16 +57,6 @@ interface UserFormProps {
 export function UserForm({ initialValues, onSubmit, onCancel, isLoading, isEdit }: UserFormProps) {
   const { t } = useLocale();
 
-  const currencies = [
-    { value: Currencies.RUB, label: t('currencies.RUB') },
-    { value: 'USD', label: t('currencies.USD') },
-    { value: 'EUR', label: t('currencies.EUR') },
-    { value: 'GBP', label: t('currencies.GBP') },
-    { value: 'TRY', label: t('currencies.TRY') },
-    { value: 'KZT', label: t('currencies.KZT') },
-    { value: 'GEL', label: t('currencies.GEL') },
-  ];
-
   const formSchema = z.object({
     email: z.string().email(t('validation.emailInvalid', 'Invalid email address')),
     password: z
@@ -64,9 +65,9 @@ export function UserForm({ initialValues, onSubmit, onCancel, isLoading, isEdit 
       .optional()
       .or(z.literal('')),
     name: z.string().min(2, t('validation.nameMin', 'Name must be at least 2 characters')),
-    role: z.enum(['user', 'admin']),
-    locale: z.enum(['ru', 'en']),
-    theme: z.enum(['light', 'dark', 'system']),
+    role: z.enum(UserAvailableRoles),
+    locale: z.enum(UserAvailableLocaleCodes),
+    theme: z.enum(UserAvailableThemes),
     currency: z.string().min(1, t('validation.currencyRequired', 'Currency is required')),
   });
 
@@ -77,8 +78,8 @@ export function UserForm({ initialValues, onSubmit, onCancel, isLoading, isEdit 
       password: '',
       name: initialValues?.name || '',
       role: initialValues?.role || 'user',
-      locale: initialValues?.locale || 'ru',
-      theme: initialValues?.theme || 'system',
+      locale: initialValues?.locale || DEFAULT_LOCALE,
+      theme: initialValues?.theme || DEFAULT_THEME,
       currency: initialValues?.currency || DEFAULT_CURRENCY,
     },
   });
@@ -154,8 +155,11 @@ export function UserForm({ initialValues, onSubmit, onCancel, isLoading, isEdit 
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    <SelectItem value="user">{t('admin.user', 'User')}</SelectItem>
-                    <SelectItem value="admin">{t('admin.adminRole', 'Administrator')}</SelectItem>
+                    {ROLE_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {t(option.labelKey)}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
                 <FormMessage />
@@ -176,9 +180,9 @@ export function UserForm({ initialValues, onSubmit, onCancel, isLoading, isEdit 
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    {currencies.map((currency) => (
+                    {CURRENCY_OPTIONS.map((currency) => (
                       <SelectItem key={currency.value} value={currency.value}>
-                        {currency.label}
+                        {t(currency.labelKey)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -203,8 +207,11 @@ export function UserForm({ initialValues, onSubmit, onCancel, isLoading, isEdit 
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    <SelectItem value="ru">Русский</SelectItem>
-                    <SelectItem value="en">English</SelectItem>
+                    {LOCALE_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
                 <FormMessage />
@@ -225,9 +232,11 @@ export function UserForm({ initialValues, onSubmit, onCancel, isLoading, isEdit 
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    <SelectItem value="light">{t('settings.light', 'Light')}</SelectItem>
-                    <SelectItem value="dark">{t('settings.dark', 'Dark')}</SelectItem>
-                    <SelectItem value="system">{t('settings.system', 'System')}</SelectItem>
+                    {THEME_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {t(option.labelKey)}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
                 <FormMessage />

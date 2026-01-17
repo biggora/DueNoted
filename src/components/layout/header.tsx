@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Moon, Sun, Monitor, Languages } from 'lucide-react';
+import { UserThemes } from '@/config';
 
 export function Header() {
   const pathname = usePathname();
@@ -45,9 +46,9 @@ export function Header() {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon">
-              {theme === 'light' && <Sun className="h-5 w-5" />}
-              {theme === 'dark' && <Moon className="h-5 w-5" />}
-              {theme === 'system' && <Monitor className="h-5 w-5" />}
+              {theme === UserThemes.LIGHT && <Sun className="h-5 w-5" />}
+              {theme === UserThemes.DARK && <Moon className="h-5 w-5" />}
+              {theme === UserThemes.SYSTEM && <Monitor className="h-5 w-5" />}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
@@ -59,7 +60,7 @@ export function Header() {
               <Moon className="mr-2 h-4 w-4" />
               {t('settings.dark')}
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setTheme('system')}>
+            <DropdownMenuItem onClick={() => setTheme(UserThemes.SYSTEM)}>
               <Monitor className="mr-2 h-4 w-4" />
               {t('settings.system')}
             </DropdownMenuItem>

@@ -26,6 +26,12 @@ import { format } from 'date-fns';
 import { CalendarIcon, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useLocale } from '@/providers/locale-provider';
+import {
+  PRIORITY_OPTIONS,
+  NOTIFICATION_METHOD_OPTIONS,
+  ReminderPriorities,
+  NotificationMethods,
+} from '@/config';
 
 interface ReminderFormProps {
   initialValues?: Record<string, any> | null; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -42,8 +48,16 @@ export function ReminderForm({ initialValues, onSubmit, onCancel, isLoading }: R
       title: z.string().min(1, t('validation.titleRequired', 'Title is required')),
       description: z.string().optional(),
       dueDate: z.date(),
-      priority: z.enum(['low', 'medium', 'high']),
-      notifyVia: z.enum(['app', 'email', 'webhook']),
+      priority: z.enum([
+        ReminderPriorities.LOW,
+        ReminderPriorities.MEDIUM,
+        ReminderPriorities.HIGH,
+      ]),
+      notifyVia: z.enum([
+        NotificationMethods.APP,
+        NotificationMethods.EMAIL,
+        NotificationMethods.WEBHOOK,
+      ]),
       webhookUrl: z
         .string()
         .url(t('validation.urlInvalid', 'Invalid URL'))
@@ -172,11 +186,11 @@ export function ReminderForm({ initialValues, onSubmit, onCancel, isLoading }: R
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    <SelectItem value="low">{t('reminders.priorities.low', 'Low')}</SelectItem>
-                    <SelectItem value="medium">
-                      {t('reminders.priorities.medium', 'Medium')}
-                    </SelectItem>
-                    <SelectItem value="high">{t('reminders.priorities.high', 'High')}</SelectItem>
+                    {PRIORITY_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {t(option.labelKey)}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
                 <FormMessage />
@@ -199,9 +213,11 @@ export function ReminderForm({ initialValues, onSubmit, onCancel, isLoading }: R
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    <SelectItem value="app">{t('reminders.app', 'In-App')}</SelectItem>
-                    <SelectItem value="email">{t('reminders.email', 'Email')}</SelectItem>
-                    <SelectItem value="webhook">{t('reminders.webhook', 'Webhook')}</SelectItem>
+                    {NOTIFICATION_METHOD_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {t(option.labelKey)}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
                 <FormMessage />

@@ -31,6 +31,7 @@ import { format } from 'date-fns';
 import { UserForm, UserFormValues } from '@/components/forms/user-form';
 import { toast } from 'sonner';
 import { useLocale } from '@/providers/locale-provider';
+import { LocaleCode, UserTheme } from '@/config';
 
 interface User {
   id: string;
@@ -282,8 +283,8 @@ export default function AdminUsersPage() {
                     email: selectedUser.email,
                     name: selectedUser.name,
                     role: selectedUser.role,
-                    locale: selectedUser.locale as 'ru' | 'en',
-                    theme: selectedUser.theme as 'light' | 'dark' | 'system',
+                    locale: selectedUser.locale as LocaleCode,
+                    theme: selectedUser.theme as UserTheme,
                     currency: selectedUser.currency,
                   }
                 : undefined
