@@ -5,7 +5,8 @@ import { Document } from '@/entities/Document';
 import { Notification, NotificationType } from '@/entities/Notification';
 import { User } from '@/entities/User';
 import { differenceInDays, format } from 'date-fns';
-import { sendEmail, getReminderEmailTemplate, isEmailConfigured } from '@/lib/email';
+import { sendEmail, isEmailConfigured } from '@/lib/email';
+import { getReminderEmailTemplate } from '@/app/email-templates/reminder';
 
 /**
  * Check if a reminder should be sent

@@ -4,7 +4,8 @@ import { User } from '@/entities/User';
 import { PasswordResetToken } from '@/entities/PasswordResetToken';
 import { generateResetToken } from '@/lib/token';
 import { validateBody, forgotPasswordSchema } from '@/lib/validation';
-import { sendEmail, getPasswordResetEmailTemplate, isEmailConfigured } from '@/lib/email';
+import { sendEmail, isEmailConfigured } from '@/lib/email';
+import { getPasswordResetEmailTemplate } from '@/app/email-templates/password-reset';
 
 export async function POST(request: Request) {
   try {
