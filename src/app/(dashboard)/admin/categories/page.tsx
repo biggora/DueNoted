@@ -26,12 +26,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { CategoryForm } from '@/components/forms/category-form';
-import { createCategorySchema } from '@/lib/validation';
+import { CategoryForm, CategoryFormValues } from '@/components/forms/category-form';
 import { toast } from 'sonner';
-import { z } from 'zod';
-
-type CategoryFormValues = z.infer<typeof createCategorySchema>;
 
 interface Category {
   id: string;
@@ -43,7 +39,10 @@ interface Category {
   updatedAt: string;
 }
 
+import { useLocale } from '@/providers/locale-provider';
+
 export default function AdminCategoriesPage() {
+  const { t } = useLocale();
   const [categories, setCategories] = useState<Category[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -71,7 +70,11 @@ export default function AdminCategoriesPage() {
   }, [fetchCategories]);
 
   const handleDelete = async (categoryId: string) => {
-    if (!confirm('Are you sure you want to delete this system category?')) {
+    if (
+      !confirm(
+        t('admin.deleteCategoryConfirm', 'Are you sure you want to delete this system category?')
+      )
+    ) {
       return;
     }
 
@@ -81,14 +84,16 @@ export default function AdminCategoriesPage() {
       });
       const data = await response.json();
       if (data.success) {
-        toast.success('Category deleted successfully');
+        toast.success(t('admin.toasts.categoryDeleted', 'Category deleted successfully'));
         fetchCategories();
       } else {
-        toast.error(data.message || 'Failed to delete category');
+        toast.error(
+          data.message || t('admin.toasts.failedDeleteCategory', 'Failed to delete category')
+        );
       }
     } catch (error) {
       console.error('Failed to delete category:', error);
-      toast.error('Failed to delete category');
+      toast.error(t('admin.toasts.failedDeleteCategory', 'Failed to delete category'));
     }
   };
 
@@ -102,15 +107,17 @@ export default function AdminCategoriesPage() {
       });
       const data = await response.json();
       if (data.success) {
-        toast.success('System category created successfully');
+        toast.success(t('admin.toasts.categoryCreated', 'System category created successfully'));
         setIsDialogOpen(false);
         fetchCategories();
       } else {
-        toast.error(data.message || 'Failed to create category');
+        toast.error(
+          data.message || t('admin.toasts.failedCreateCategory', 'Failed to create category')
+        );
       }
     } catch (error) {
       console.error('Failed to create category:', error);
-      toast.error('Failed to create category');
+      toast.error(t('admin.toasts.failedCreateCategory', 'Failed to create category'));
     } finally {
       setIsSubmitting(false);
     }
@@ -127,16 +134,18 @@ export default function AdminCategoriesPage() {
       });
       const data = await response.json();
       if (data.success) {
-        toast.success('Category updated successfully');
+        toast.success(t('admin.toasts.categoryUpdated', 'Category updated successfully'));
         setIsDialogOpen(false);
         setSelectedCategory(null);
         fetchCategories();
       } else {
-        toast.error(data.message || 'Failed to update category');
+        toast.error(
+          data.message || t('admin.toasts.failedUpdateCategory', 'Failed to update category')
+        );
       }
     } catch (error) {
       console.error('Failed to update category:', error);
-      toast.error('Failed to update category');
+      toast.error(t('admin.toasts.failedUpdateCategory', 'Failed to update category'));
     } finally {
       setIsSubmitting(false);
     }
@@ -164,17 +173,19 @@ export default function AdminCategoriesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Admin - System Categories</h1>
-        <p className="text-muted-foreground">Manage global system categories</p>
+        <h1 className="text-2xl font-bold">{t('admin.categories', 'Admin - System Categories')}</h1>
+        <p className="text-muted-foreground">
+          {t('admin.manageCategories', 'Manage global system categories')}
+        </p>
       </div>
 
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
-            <CardTitle>System Categories</CardTitle>
+            <CardTitle>{t('admin.categoriesTitle', 'System Categories')}</CardTitle>
             <Button onClick={handleAddClick}>
               <Plus className="h-4 w-4 mr-2" />
-              Add Category
+              {t('admin.addCategory', 'Add Category')}
             </Button>
           </div>
         </CardHeader>
@@ -183,7 +194,7 @@ export default function AdminCategoriesPage() {
             <div className="relative">
               <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Search categories..."
+                placeholder={t('admin.searchCategories', 'Search categories...')}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="pl-10"
@@ -196,25 +207,29 @@ export default function AdminCategoriesPage() {
               </div>
             ) : filteredCategories.length === 0 ? (
               <div className="text-center py-12 text-muted-foreground">
-                No system categories found
+                {t('admin.noCategories', 'No system categories found')}
               </div>
             ) : (
               <div className="rounded-md border">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Icon</TableHead>
-                      <TableHead>Name</TableHead>
-                      <TableHead>Color</TableHead>
-                      <TableHead>Created</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
+                      <TableHead>{t('admin.table.icon', 'Icon')}</TableHead>
+                      <TableHead>{t('admin.table.name', 'Name')}</TableHead>
+                      <TableHead>{t('admin.table.color', 'Color')}</TableHead>
+                      <TableHead>{t('admin.table.created', 'Created')}</TableHead>
+                      <TableHead className="text-right">
+                        {t('admin.table.actions', 'Actions')}
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {filteredCategories.map((category) => (
                       <TableRow key={category.id}>
                         <TableCell className="text-2xl">{category.icon || '📁'}</TableCell>
-                        <TableCell className="font-medium">{category.name}</TableCell>
+                        <TableCell className="font-medium">
+                          {t(`categories.names.${category.name.toLowerCase()}`, category.name)}
+                        </TableCell>
                         <TableCell>
                           <div className="flex items-center gap-2">
                             <span
@@ -235,14 +250,14 @@ export default function AdminCategoriesPage() {
                             <DropdownMenuContent align="end">
                               <DropdownMenuItem onClick={() => handleEditClick(category)}>
                                 <Edit className="h-4 w-4 mr-2" />
-                                Edit
+                                {t('actions.edit', 'Edit')}
                               </DropdownMenuItem>
                               <DropdownMenuItem
                                 className="text-destructive"
                                 onClick={() => handleDelete(category.id)}
                               >
                                 <Trash2 className="h-4 w-4 mr-2" />
-                                Delete
+                                {t('actions.delete', 'Delete')}
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
@@ -260,11 +275,15 @@ export default function AdminCategoriesPage() {
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>{selectedCategory ? 'Edit Category' : 'Create Category'}</DialogTitle>
+            <DialogTitle>
+              {selectedCategory
+                ? t('admin.editCategory', 'Edit Category')
+                : t('admin.createCategory', 'Create Category')}
+            </DialogTitle>
             <DialogDescription>
               {selectedCategory
-                ? 'Update system category information.'
-                : 'Create a new system category.'}
+                ? t('admin.editCategoryDesc', 'Update system category information.')
+                : t('admin.createCategoryDesc', 'Create a new system category.')}
             </DialogDescription>
           </DialogHeader>
           <CategoryForm

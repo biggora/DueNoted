@@ -7,7 +7,7 @@ type Locale = 'ru' | 'en';
 interface LocaleContextType {
   locale: Locale;
   setLocale: (locale: Locale) => void;
-  t: (key: string) => string;
+  t: (key: string, defaultValue?: string) => string;
 }
 
 const LocaleContext = createContext<LocaleContextType | undefined>(undefined);
@@ -53,14 +53,14 @@ export function LocaleProvider({
     setTranslations(trans);
   };
 
-  const t = (key: string): string => {
+  const t = (key: string, defaultValue?: string): string => {
     const keys = key.split('.');
     let value: unknown = translations;
     for (const k of keys) {
       value = (value as Record<string, unknown>)?.[k];
-      if (value === undefined) return key;
+      if (value === undefined) return defaultValue || key;
     }
-    return (value as string) || key;
+    return (value as string) || defaultValue || key;
   };
 
   return (

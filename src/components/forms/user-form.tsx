@@ -21,22 +21,17 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Loader2 } from 'lucide-react';
+import { useLocale } from '@/providers/locale-provider';
 
-const formSchema = z.object({
-  email: z.string().email('Invalid email address'),
-  password: z
-    .string()
-    .min(8, 'Password must be at least 8 characters')
-    .optional()
-    .or(z.literal('')),
-  name: z.string().min(2, 'Name must be at least 2 characters'),
-  role: z.enum(['user', 'admin']),
-  locale: z.enum(['ru', 'en']),
-  theme: z.enum(['light', 'dark', 'system']),
-  currency: z.string().min(1, 'Currency is required'),
-});
-
-export type UserFormValues = z.infer<typeof formSchema>;
+export interface UserFormValues {
+  email: string;
+  password?: string;
+  name: string;
+  role: 'user' | 'admin';
+  locale: 'ru' | 'en';
+  theme: 'light' | 'dark' | 'system';
+  currency: string;
+}
 
 interface UserFormProps {
   initialValues?: Partial<UserFormValues>;
@@ -45,23 +40,6 @@ interface UserFormProps {
   isLoading?: boolean;
   isEdit?: boolean;
 }
-
-const ROLES = [
-  { value: 'user', label: 'User' },
-  { value: 'admin', label: 'Admin' },
-] as const;
-
-const LOCALES = [
-  { value: 'ru', label: 'Russian' },
-  { value: 'en', label: 'English' },
-] as const;
-
-const THEMES = [
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
-  { value: 'system', label: 'System' },
-] as const;
-
 const CURRENCIES = [
   { value: 'RUB', label: 'RUB (₽)' },
   { value: 'USD', label: 'USD ($)' },
@@ -70,6 +48,22 @@ const CURRENCIES = [
 ] as const;
 
 export function UserForm({ initialValues, onSubmit, onCancel, isLoading, isEdit }: UserFormProps) {
+  const { t } = useLocale();
+
+  const formSchema = z.object({
+    email: z.string().email(t('validation.emailInvalid', 'Invalid email address')),
+    password: z
+      .string()
+      .min(8, t('validation.passwordMin', 'Password must be at least 8 characters'))
+      .optional()
+      .or(z.literal('')),
+    name: z.string().min(2, t('validation.nameMin', 'Name must be at least 2 characters')),
+    role: z.enum(['user', 'admin']),
+    locale: z.enum(['ru', 'en']),
+    theme: z.enum(['light', 'dark', 'system']),
+    currency: z.string().min(1, t('validation.currencyRequired', 'Currency is required')),
+  });
+
   const form = useForm<UserFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -100,7 +94,7 @@ export function UserForm({ initialValues, onSubmit, onCancel, isLoading, isEdit 
           name="email"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Email</FormLabel>
+              <FormLabel>{t('auth.email', 'Email')}</FormLabel>
               <FormControl>
                 <Input type="email" placeholder="name@example.com" {...field} />
               </FormControl>
@@ -114,7 +108,7 @@ export function UserForm({ initialValues, onSubmit, onCancel, isLoading, isEdit 
           name="name"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Name</FormLabel>
+              <FormLabel>{t('auth.name', 'Name')}</FormLabel>
               <FormControl>
                 <Input placeholder="John Doe" {...field} />
               </FormControl>
@@ -128,9 +122,12 @@ export function UserForm({ initialValues, onSubmit, onCancel, isLoading, isEdit 
           name="password"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Password{isEdit ? ' (leave empty to keep current)' : ''}</FormLabel>
+              <FormLabel>
+                {t('auth.password', 'Password')}
+                {isEdit ? ` (${t('admin.leavePasswordEmpty', 'leave empty to keep current')})` : ''}
+              </FormLabel>
               <FormControl>
-                <Input type="password" placeholder={isEdit ? '••••••••' : '••••••••'} {...field} />
+                <Input type="password" placeholder={'••••••••'} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -143,19 +140,16 @@ export function UserForm({ initialValues, onSubmit, onCancel, isLoading, isEdit 
             name="role"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Role</FormLabel>
+                <FormLabel>{t('admin.role', 'Role')}</FormLabel>
                 <Select onValueChange={field.onChange} defaultValue={field.value}>
                   <FormControl>
                     <SelectTrigger>
-                      <SelectValue placeholder="Select role" />
+                      <SelectValue placeholder={t('admin.selectRole', 'Select role')} />
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    {ROLES.map((role) => (
-                      <SelectItem key={role.value} value={role.value}>
-                        {role.label}
-                      </SelectItem>
-                    ))}
+                    <SelectItem value="user">{t('admin.user', 'User')}</SelectItem>
+                    <SelectItem value="admin">{t('admin.adminRole', 'Administrator')}</SelectItem>
                   </SelectContent>
                 </Select>
                 <FormMessage />
@@ -168,11 +162,11 @@ export function UserForm({ initialValues, onSubmit, onCancel, isLoading, isEdit 
             name="currency"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Currency</FormLabel>
+                <FormLabel>{t('settings.currency', 'Currency')}</FormLabel>
                 <Select onValueChange={field.onChange} defaultValue={field.value}>
                   <FormControl>
                     <SelectTrigger>
-                      <SelectValue placeholder="Select currency" />
+                      <SelectValue placeholder={t('admin.selectCurrency', 'Select currency')} />
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
@@ -195,19 +189,16 @@ export function UserForm({ initialValues, onSubmit, onCancel, isLoading, isEdit 
             name="locale"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Locale</FormLabel>
+                <FormLabel>{t('settings.language', 'Language')}</FormLabel>
                 <Select onValueChange={field.onChange} defaultValue={field.value}>
                   <FormControl>
                     <SelectTrigger>
-                      <SelectValue placeholder="Select locale" />
+                      <SelectValue placeholder={t('admin.selectLocale', 'Select locale')} />
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    {LOCALES.map((locale) => (
-                      <SelectItem key={locale.value} value={locale.value}>
-                        {locale.label}
-                      </SelectItem>
-                    ))}
+                    <SelectItem value="ru">Русский</SelectItem>
+                    <SelectItem value="en">English</SelectItem>
                   </SelectContent>
                 </Select>
                 <FormMessage />
@@ -220,19 +211,17 @@ export function UserForm({ initialValues, onSubmit, onCancel, isLoading, isEdit 
             name="theme"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Theme</FormLabel>
+                <FormLabel>{t('settings.theme', 'Theme')}</FormLabel>
                 <Select onValueChange={field.onChange} defaultValue={field.value}>
                   <FormControl>
                     <SelectTrigger>
-                      <SelectValue placeholder="Select theme" />
+                      <SelectValue placeholder={t('admin.selectTheme', 'Select theme')} />
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    {THEMES.map((theme) => (
-                      <SelectItem key={theme.value} value={theme.value}>
-                        {theme.label}
-                      </SelectItem>
-                    ))}
+                    <SelectItem value="light">{t('settings.light', 'Light')}</SelectItem>
+                    <SelectItem value="dark">{t('settings.dark', 'Dark')}</SelectItem>
+                    <SelectItem value="system">{t('settings.system', 'System')}</SelectItem>
                   </SelectContent>
                 </Select>
                 <FormMessage />
@@ -244,12 +233,12 @@ export function UserForm({ initialValues, onSubmit, onCancel, isLoading, isEdit 
         <div className="flex justify-end gap-2 pt-4">
           {onCancel && (
             <Button type="button" variant="outline" onClick={onCancel} disabled={isLoading}>
-              Cancel
+              {t('actions.cancel', 'Cancel')}
             </Button>
           )}
           <Button type="submit" disabled={isLoading}>
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {isEdit ? 'Update' : 'Create'} User
+            {isEdit ? t('admin.editUser', 'Edit User') : t('admin.addUser', 'Add User')}
           </Button>
         </div>
       </form>

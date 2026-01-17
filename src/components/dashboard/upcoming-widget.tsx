@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Calendar, Clock, DollarSign, FileText } from 'lucide-react';
 import { format } from 'date-fns';
+import { useLocale } from '@/providers/locale-provider';
 
 interface UpcomingEvent {
   id: string;
@@ -30,6 +31,7 @@ interface ApiResponse {
 export function UpcomingWidget() {
   const [events, setEvents] = useState<UpcomingEvent[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const { t } = useLocale();
 
   useEffect(() => {
     fetch('/api/stats/upcoming')
@@ -57,9 +59,10 @@ export function UpcomingWidget() {
   };
 
   const getUrgencyLabel = (daysUntil: number) => {
-    if (daysUntil < 0) return `${Math.abs(daysUntil)}d overdue`;
-    if (daysUntil === 0) return 'Due today';
-    return `${daysUntil}d left`;
+    if (daysUntil < 0) return `${Math.abs(daysUntil)}${t('dashboard.overdue', ' overdue')}`;
+    if (daysUntil === 0) return t('dashboard.dueToday', 'Due today');
+    // Using string concatenation for simplicity, but interpolation is better
+    return `${daysUntil}d ${t('dashboard.left', 'left')}`;
   };
 
   return (
@@ -67,18 +70,18 @@ export function UpcomingWidget() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Calendar className="h-5 w-5" />
-          Upcoming Events
+          {t('dashboard.upcoming', 'Upcoming Events')}
         </CardTitle>
       </CardHeader>
       <CardContent>
         {isLoading ? (
           <div className="flex items-center justify-center h-40 text-muted-foreground">
-            Loading...
+            {t('dashboard.loading', 'Loading...')}
           </div>
         ) : events.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-40 text-muted-foreground">
             <Clock className="h-12 w-12 mb-2 opacity-50" />
-            <p>No upcoming events</p>
+            <p>{t('dashboard.noUpcomingEvents', 'No upcoming events')}</p>
           </div>
         ) : (
           <div className="space-y-3">

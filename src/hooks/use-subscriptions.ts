@@ -20,6 +20,7 @@ export interface Subscription {
     name: string;
     color: string;
     icon?: string;
+    isSystem?: boolean;
   };
 }
 

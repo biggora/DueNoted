@@ -20,9 +20,11 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { ConfirmationDialog } from '@/components/shared/confirmation-dialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
+import { useLocale } from '@/providers/locale-provider';
 
 export default function DocumentsPage() {
   const router = useRouter();
+  const { t } = useLocale();
   const { documents, isLoading, createDocument, updateDocument, deleteDocument } = useDocuments();
 
   const [search, setSearch] = useState('');
@@ -71,13 +73,16 @@ export default function DocumentsPage() {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Documents</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{t('documents.title', 'Documents')}</h1>
           <p className="text-muted-foreground">
-            Manage your passports, licenses, visas, and other important documents.
+            {t(
+              'documents.subtitle',
+              'Manage your passports, licenses, visas, and other important documents.'
+            )}
           </p>
         </div>
         <Button onClick={handleOpenCreate} className="w-full md:w-auto">
-          <Plus size={18} className="mr-2" /> Add Document
+          <Plus size={18} className="mr-2" /> {t('documents.add', 'Add Document')}
         </Button>
       </div>
 
@@ -89,7 +94,7 @@ export default function DocumentsPage() {
             size={18}
           />
           <Input
-            placeholder="Search documents..."
+            placeholder={t('actions.search', 'Search') + '...'}
             className="pl-10"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -101,41 +106,43 @@ export default function DocumentsPage() {
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" className="h-10">
                 <Filter size={18} className="mr-2" />
-                {typeFilter === 'all' ? 'All Types' : typeFilter}
+                {typeFilter === 'all'
+                  ? t('documents.allTypes', 'All Types')
+                  : t(`documents.${typeFilter}`, typeFilter)}
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuLabel>Filter by Type</DropdownMenuLabel>
+              <DropdownMenuLabel>{t('documents.filterType', 'Filter by Type')}</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuCheckboxItem
                 checked={typeFilter === 'all'}
                 onCheckedChange={() => setTypeFilter('all')}
               >
-                All Documents
+                {t('documents.allDocuments', 'All Documents')}
               </DropdownMenuCheckboxItem>
               <DropdownMenuCheckboxItem
                 checked={typeFilter === 'passport'}
                 onCheckedChange={() => setTypeFilter('passport')}
               >
-                Passport
+                {t('documents.passport', 'Passport')}
               </DropdownMenuCheckboxItem>
               <DropdownMenuCheckboxItem
                 checked={typeFilter === 'driver_license'}
                 onCheckedChange={() => setTypeFilter('driver_license')}
               >
-                Driver License
+                {t('documents.driverLicense', 'Driver License')}
               </DropdownMenuCheckboxItem>
               <DropdownMenuCheckboxItem
                 checked={typeFilter === 'visa'}
                 onCheckedChange={() => setTypeFilter('visa')}
               >
-                Visa
+                {t('documents.visa', 'Visa')}
               </DropdownMenuCheckboxItem>
               <DropdownMenuCheckboxItem
                 checked={typeFilter === 'insurance'}
                 onCheckedChange={() => setTypeFilter('insurance')}
               >
-                Insurance
+                {t('documents.insurance', 'Insurance')}
               </DropdownMenuCheckboxItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -164,7 +171,9 @@ export default function DocumentsPage() {
       {isLoading && documents.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-24 gap-4">
           <Loader2 className="h-12 w-12 animate-spin text-primary" />
-          <p className="text-muted-foreground animate-pulse">Loading your documents...</p>
+          <p className="text-muted-foreground animate-pulse">
+            {t('documents.loading', 'Loading your documents...')}
+          </p>
         </div>
       ) : filteredDocuments.length > 0 ? (
         <div
@@ -188,15 +197,27 @@ export default function DocumentsPage() {
       ) : (
         <EmptyState
           icon={search || typeFilter !== 'all' ? Filter : FileText}
-          title={search || typeFilter !== 'all' ? 'No documents found' : 'No documents yet'}
+          title={
+            search || typeFilter !== 'all'
+              ? t('documents.noFound', 'No documents found')
+              : t('documents.noActive', 'No documents yet')
+          }
           description={
             search || typeFilter !== 'all'
-              ? "Try adjusting your filters or search query to find what you're looking for."
-              : 'Keep track of your passports, licenses, and other important documents in one place.'
+              ? t(
+                  'documents.noFoundDesc',
+                  "Try adjusting your filters or search query to find what you're looking for."
+                )
+              : t(
+                  'documents.noActiveDesc',
+                  'Keep track of your passports, licenses, and other important documents in one place.'
+                )
           }
           action={
             !(search || typeFilter !== 'all') ? (
-              <Button onClick={handleOpenCreate}>Add your first document</Button>
+              <Button onClick={handleOpenCreate}>
+                {t('documents.addFirst', 'Add your first document')}
+              </Button>
             ) : undefined
           }
         />
@@ -206,7 +227,11 @@ export default function DocumentsPage() {
       <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
         <DialogContent className="sm:max-w-[600px] overflow-y-auto max-h-[90vh]">
           <DialogHeader>
-            <DialogTitle>{editingDocument ? 'Edit Document' : 'Add New Document'}</DialogTitle>
+            <DialogTitle>
+              {editingDocument
+                ? t('documents.edit', 'Edit Document')
+                : t('documents.addNew', 'Add New Document')}
+            </DialogTitle>
           </DialogHeader>
           <DocumentForm
             initialValues={editingDocument}
@@ -221,8 +246,11 @@ export default function DocumentsPage() {
         open={!!deletingId}
         onOpenChange={(open) => !open && setDeletingId(null)}
         onConfirm={handleDelete}
-        title="Delete Document"
-        description="Are you sure you want to delete this document? This action cannot be undone."
+        title={t('documents.delete', 'Delete Document')}
+        description={t(
+          'documents.deleteConfirm',
+          'Are you sure you want to delete this document? This action cannot be undone.'
+        )}
       />
     </div>
   );

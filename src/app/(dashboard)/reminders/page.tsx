@@ -19,8 +19,10 @@ import { ReminderForm } from '@/components/forms/reminder-form';
 import { EmptyState } from '@/components/shared/empty-state';
 import { ConfirmationDialog } from '@/components/shared/confirmation-dialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { useLocale } from '@/providers/locale-provider';
 
 export default function RemindersPage() {
+  const { t } = useLocale();
   const [activeTab, setActiveTab] = useState<'pending' | 'completed' | 'all'>('pending');
   const { reminders, isLoading, createReminder, updateReminder, deleteReminder, toggleComplete } =
     useReminders({
@@ -65,11 +67,13 @@ export default function RemindersPage() {
     <div className="space-y-6 max-w-5xl mx-auto">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Reminders</h1>
-          <p className="text-muted-foreground">Keep track of your tasks and upcoming events.</p>
+          <h1 className="text-3xl font-bold tracking-tight">{t('reminders.title', 'Reminders')}</h1>
+          <p className="text-muted-foreground">
+            {t('reminders.subtitle', 'Keep track of your tasks and upcoming events.')}
+          </p>
         </div>
         <Button onClick={handleOpenCreate} className="w-full md:w-auto">
-          <Plus size={18} className="mr-2" /> Add Reminder
+          <Plus size={18} className="mr-2" /> {t('reminders.add', 'Add Reminder')}
         </Button>
       </div>
 
@@ -81,12 +85,12 @@ export default function RemindersPage() {
         >
           <TabsList className="grid w-full grid-cols-3 sm:w-[300px]">
             <TabsTrigger value="pending" className="flex items-center gap-2">
-              <Clock size={14} /> Active
+              <Clock size={14} /> {t('reminders.activeTab', 'Active')}
             </TabsTrigger>
             <TabsTrigger value="completed" className="flex items-center gap-2">
-              <CheckCircle2 size={14} /> Done
+              <CheckCircle2 size={14} /> {t('reminders.doneTab', 'Done')}
             </TabsTrigger>
-            <TabsTrigger value="all">All</TabsTrigger>
+            <TabsTrigger value="all">{t('reminders.allTab', 'All')}</TabsTrigger>
           </TabsList>
         </Tabs>
 
@@ -97,7 +101,7 @@ export default function RemindersPage() {
               size={16}
             />
             <Input
-              placeholder="Search..."
+              placeholder={t('actions.search', 'Search...')}
               className="pl-9 h-9"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -108,35 +112,37 @@ export default function RemindersPage() {
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" className="h-9">
                 <Filter size={16} className="mr-2" />
-                Priority
+                {t('reminders.priority', 'Priority')}
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
-              <DropdownMenuLabel>Filter Priority</DropdownMenuLabel>
+              <DropdownMenuLabel>
+                {t('reminders.filterPriority', 'Filter Priority')}
+              </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuCheckboxItem
                 checked={priorityFilter === 'all'}
                 onCheckedChange={() => setPriorityFilter('all')}
               >
-                All Priorities
+                {t('reminders.allPriorities', 'All Priorities')}
               </DropdownMenuCheckboxItem>
               <DropdownMenuCheckboxItem
                 checked={priorityFilter === 'low'}
                 onCheckedChange={() => setPriorityFilter('low')}
               >
-                Low
+                {t('reminders.priorities.low', 'Low')}
               </DropdownMenuCheckboxItem>
               <DropdownMenuCheckboxItem
                 checked={priorityFilter === 'medium'}
                 onCheckedChange={() => setPriorityFilter('medium')}
               >
-                Medium
+                {t('reminders.priorities.medium', 'Medium')}
               </DropdownMenuCheckboxItem>
               <DropdownMenuCheckboxItem
                 checked={priorityFilter === 'high'}
                 onCheckedChange={() => setPriorityFilter('high')}
               >
-                High
+                {t('reminders.priorities.high', 'High')}
               </DropdownMenuCheckboxItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -146,7 +152,7 @@ export default function RemindersPage() {
       {isLoading && reminders.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-24 gap-4">
           <Loader2 className="h-10 w-10 animate-spin text-primary" />
-          <p className="text-muted-foreground">Loading reminders...</p>
+          <p className="text-muted-foreground">{t('reminders.loading', 'Loading reminders...')}</p>
         </div>
       ) : filteredReminders.length > 0 ? (
         <div className="space-y-3">
@@ -163,17 +169,26 @@ export default function RemindersPage() {
       ) : (
         <EmptyState
           icon={search || priorityFilter !== 'all' ? Filter : Bell}
-          title={search || priorityFilter !== 'all' ? 'No reminders found' : 'All caught up!'}
+          title={
+            search || priorityFilter !== 'all'
+              ? t('reminders.noFound', 'No reminders found')
+              : t('reminders.caughtUp', 'All caught up!')
+          }
           description={
             search || priorityFilter !== 'all'
-              ? 'Try adjusting your filters to find the reminder.'
+              ? t('reminders.adjustFilters', 'Try adjusting your filters to find the reminder.')
               : activeTab === 'pending'
-                ? "You don't have any active reminders. Great job staying on top of things!"
-                : 'No completed reminders yet.'
+                ? t(
+                    'reminders.noActive',
+                    "You don't have any active reminders. Great job staying on top of things!"
+                  )
+                : t('reminders.noCompleted', 'No completed reminders yet.')
           }
           action={
             activeTab === 'pending' && !search && priorityFilter === 'all' ? (
-              <Button onClick={handleOpenCreate}>Add a reminder</Button>
+              <Button onClick={handleOpenCreate}>
+                {t('reminders.addLowercase', 'Add a reminder')}
+              </Button>
             ) : undefined
           }
         />
@@ -183,7 +198,11 @@ export default function RemindersPage() {
       <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
         <DialogContent className="sm:max-w-[500px]">
           <DialogHeader>
-            <DialogTitle>{editingReminder ? 'Edit Reminder' : 'Add New Reminder'}</DialogTitle>
+            <DialogTitle>
+              {editingReminder
+                ? t('reminders.edit', 'Edit Reminder')
+                : t('reminders.addNew', 'Add New Reminder')}
+            </DialogTitle>
           </DialogHeader>
           <ReminderForm
             initialValues={editingReminder}
@@ -203,8 +222,11 @@ export default function RemindersPage() {
             if (success) setDeletingId(null);
           }
         }}
-        title="Delete Reminder"
-        description="Are you sure you want to delete this reminder? This action cannot be undone."
+        title={t('reminders.delete', 'Delete Reminder')}
+        description={t(
+          'reminders.deleteConfirm',
+          'Are you sure you want to delete this reminder? This action cannot be undone.'
+        )}
       />
     </div>
   );

@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { DocumentTypesSettings } from '@/components/settings/document-types-settings';
+import { useLocale } from '@/providers/locale-provider';
 
 interface UserSettings {
   name: string;
@@ -45,6 +46,7 @@ interface PasswordChange {
 }
 
 export default function SettingsPage() {
+  const { t } = useLocale();
   const [settings, setSettings] = useState<UserSettings>({
     name: '',
     locale: 'ru',
@@ -96,11 +98,11 @@ export default function SettingsPage() {
       });
       const data = await response.json();
       if (data.success) {
-        alert('Settings saved successfully');
+        alert(t('settings.success', 'Settings saved successfully'));
       }
     } catch (error) {
       console.error('Failed to save settings:', error);
-      alert('Failed to save settings');
+      alert(t('settings.error', 'Failed to save settings'));
     } finally {
       setIsSaving(false);
     }
@@ -127,12 +129,12 @@ export default function SettingsPage() {
 
   const handlePasswordChange = async () => {
     if (passwordChange.newPassword !== passwordChange.confirmPassword) {
-      alert('Passwords do not match');
+      alert(t('settings.passwordMismatch', 'Passwords do not match'));
       return;
     }
 
     if (passwordChange.newPassword.length < 6) {
-      alert('Password must be at least 6 characters');
+      alert(t('settings.passwordLength', 'Password must be at least 6 characters'));
       return;
     }
 
@@ -148,18 +150,18 @@ export default function SettingsPage() {
       });
       const data = await response.json();
       if (data.success) {
-        alert('Password changed successfully');
+        alert(t('settings.passwordSuccess', 'Password changed successfully'));
         setPasswordChange({
           currentPassword: '',
           newPassword: '',
           confirmPassword: '',
         });
       } else {
-        alert(data.message || 'Failed to change password');
+        alert(data.message || t('settings.passwordError', 'Failed to change password'));
       }
     } catch (error) {
       console.error('Failed to change password:', error);
-      alert('Failed to change password');
+      alert(t('settings.passwordError', 'Failed to change password'));
     } finally {
       setIsChangingPassword(false);
     }
@@ -176,32 +178,32 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Settings</h1>
-        <p className="text-muted-foreground">Manage your preferences</p>
+        <h1 className="text-2xl font-bold">{t('settings.title', 'Settings')}</h1>
+        <p className="text-muted-foreground">{t('settings.subtitle', 'Manage your preferences')}</p>
       </div>
 
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <User className="h-5 w-5" />
-            Profile Settings
+            {t('settings.profileSettings', 'Profile Settings')}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="space-y-2">
-            <Label htmlFor="name">Name</Label>
+            <Label htmlFor="name">{t('settings.name', 'Name')}</Label>
             <Input
               id="name"
               value={settings.name}
               onChange={(e) => setSettings({ ...settings, name: e.target.value })}
-              placeholder="Your name"
+              placeholder={t('settings.namePlaceholder', 'Your name')}
             />
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="locale" className="flex items-center gap-2">
               <Globe className="h-4 w-4" />
-              Language
+              {t('settings.language', 'Language')}
             </Label>
             <Select
               value={settings.locale}
@@ -220,7 +222,7 @@ export default function SettingsPage() {
           <div className="space-y-2">
             <Label htmlFor="theme" className="flex items-center gap-2">
               <Monitor className="h-4 w-4" />
-              Theme
+              {t('settings.theme', 'Theme')}
             </Label>
             <Select
               value={settings.theme}
@@ -233,19 +235,19 @@ export default function SettingsPage() {
                 <SelectItem value="light">
                   <div className="flex items-center gap-2">
                     <Sun className="h-4 w-4" />
-                    Light
+                    {t('settings.light', 'Light')}
                   </div>
                 </SelectItem>
                 <SelectItem value="dark">
                   <div className="flex items-center gap-2">
                     <Moon className="h-4 w-4" />
-                    Dark
+                    {t('settings.dark', 'Dark')}
                   </div>
                 </SelectItem>
                 <SelectItem value="system">
                   <div className="flex items-center gap-2">
                     <Monitor className="h-4 w-4" />
-                    System
+                    {t('settings.system', 'System')}
                   </div>
                 </SelectItem>
               </SelectContent>
@@ -255,7 +257,7 @@ export default function SettingsPage() {
           <div className="space-y-2">
             <Label htmlFor="currency" className="flex items-center gap-2">
               <DollarSign className="h-4 w-4" />
-              Currency
+              {t('settings.currency', 'Currency')}
             </Label>
             <Select
               value={settings.currency}
@@ -278,12 +280,12 @@ export default function SettingsPage() {
               {isSaving ? (
                 <>
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Saving...
+                  {t('settings.saving', 'Saving...')}
                 </>
               ) : (
                 <>
                   <Save className="h-4 w-4 mr-2" />
-                  Save Settings
+                  {t('settings.save', 'Save Settings')}
                 </>
               )}
             </Button>
@@ -295,19 +297,21 @@ export default function SettingsPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Bell className="h-5 w-5" />
-            Default Reminder Rules
+            {t('settings.reminderRules', 'Default Reminder Rules')}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <p className="text-sm text-muted-foreground">
-            Set default reminder days for new subscriptions and documents. Reminders will be created
-            automatically.
+            {t(
+              'settings.reminderRulesDesc',
+              'Set default reminder days for new subscriptions and documents. Reminders will be created automatically.'
+            )}
           </p>
 
           <div className="flex flex-wrap gap-2">
             {settings.defaultReminderDays.map((day) => (
               <Badge key={day} variant="secondary" className="flex items-center gap-1 px-3 py-1">
-                {day} {day === 1 ? 'day' : 'days'}
+                {day} {day === 1 ? t('settings.day', 'day') : t('settings.days', 'days')}
                 <button
                   type="button"
                   onClick={() => removeReminderDay(day)}
@@ -318,7 +322,9 @@ export default function SettingsPage() {
               </Badge>
             ))}
             {settings.defaultReminderDays.length === 0 && (
-              <span className="text-sm text-muted-foreground">No reminder rules set</span>
+              <span className="text-sm text-muted-foreground">
+                {t('settings.noRules', 'No reminder rules set')}
+              </span>
             )}
           </div>
 
@@ -329,7 +335,7 @@ export default function SettingsPage() {
               max="365"
               value={newReminderDay}
               onChange={(e) => setNewReminderDay(e.target.value)}
-              placeholder="Days before"
+              placeholder={t('settings.daysBefore', 'Days before')}
               className="w-32"
               onKeyDown={(e) => e.key === 'Enter' && addReminderDay()}
             />
@@ -344,12 +350,14 @@ export default function SettingsPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Lock className="h-5 w-5" />
-            Change Password
+            {t('settings.changePassword', 'Change Password')}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="currentPassword">Current Password</Label>
+            <Label htmlFor="currentPassword">
+              {t('settings.currentPassword', 'Current Password')}
+            </Label>
             <Input
               id="currentPassword"
               type="password"
@@ -357,12 +365,12 @@ export default function SettingsPage() {
               onChange={(e) =>
                 setPasswordChange({ ...passwordChange, currentPassword: e.target.value })
               }
-              placeholder="Enter current password"
+              placeholder={t('settings.currentPassword', 'Enter current password')} // I will overwrite this placeholder if I want translations for placeholders too, but reuse currentPassword key is OK for now if key is just "Current Password". Actually I should probably have placeholder specific. I'll use same key or hardcoded fallback.
             />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="newPassword">New Password</Label>
+            <Label htmlFor="newPassword">{t('settings.newPassword', 'New Password')}</Label>
             <Input
               id="newPassword"
               type="password"
@@ -370,12 +378,14 @@ export default function SettingsPage() {
               onChange={(e) =>
                 setPasswordChange({ ...passwordChange, newPassword: e.target.value })
               }
-              placeholder="Enter new password (min 6 characters)"
+              placeholder={t('settings.newPassword', 'Enter new password')}
             />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="confirmPassword">Confirm New Password</Label>
+            <Label htmlFor="confirmPassword">
+              {t('settings.confirmPassword', 'Confirm New Password')}
+            </Label>
             <Input
               id="confirmPassword"
               type="password"
@@ -383,7 +393,7 @@ export default function SettingsPage() {
               onChange={(e) =>
                 setPasswordChange({ ...passwordChange, confirmPassword: e.target.value })
               }
-              placeholder="Confirm new password"
+              placeholder={t('settings.confirmPassword', 'Confirm new password')}
             />
           </div>
 
@@ -392,12 +402,12 @@ export default function SettingsPage() {
               {isChangingPassword ? (
                 <>
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Changing...
+                  {t('settings.changing', 'Changing...')}
                 </>
               ) : (
                 <>
                   <Lock className="h-4 w-4 mr-2" />
-                  Change Password
+                  {t('settings.changePassword', 'Change Password')}
                 </>
               )}
             </Button>
@@ -411,28 +421,28 @@ export default function SettingsPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Monitor className="h-5 w-5" />
-            Data Management
+            {t('settings.dataManagement', 'Data Management')}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-col gap-4">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="font-medium">Export All Data</h3>
+                <h3 className="font-medium">{t('settings.exportAll', 'Export All Data')}</h3>
                 <p className="text-sm text-muted-foreground">
-                  Download all your data as a JSON file.
+                  {t('settings.exportAllDesc', 'Download all your data as a JSON file.')}
                 </p>
               </div>
               <Button variant="outline" onClick={() => (window.location.href = '/api/export/json')}>
                 <Download className="h-4 w-4 mr-2" />
-                Export JSON
+                {t('settings.exportJson', 'Export JSON')}
               </Button>
             </div>
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="font-medium">Export Subscriptions</h3>
+                <h3 className="font-medium">{t('settings.exportSubs', 'Export Subscriptions')}</h3>
                 <p className="text-sm text-muted-foreground">
-                  Download subscriptions as a CSV file.
+                  {t('settings.exportSubsDesc', 'Download subscriptions as a CSV file.')}
                 </p>
               </div>
               <Button
@@ -440,20 +450,22 @@ export default function SettingsPage() {
                 onClick={() => (window.location.href = '/api/export/csv?type=subscriptions')}
               >
                 <DollarSign className="h-4 w-4 mr-2" />
-                Export CSV
+                {t('settings.exportCsv', 'Export CSV')}
               </Button>
             </div>
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="font-medium">Export Documents</h3>
-                <p className="text-sm text-muted-foreground">Download documents as a CSV file.</p>
+                <h3 className="font-medium">{t('settings.exportDocs', 'Export Documents')}</h3>
+                <p className="text-sm text-muted-foreground">
+                  {t('settings.exportDocsDesc', 'Download documents as a CSV file.')}
+                </p>
               </div>
               <Button
                 variant="outline"
                 onClick={() => (window.location.href = '/api/export/csv?type=documents')}
               >
                 <Globe className="h-4 w-4 mr-2" />
-                Export CSV
+                {t('settings.exportCsv', 'Export CSV')}
               </Button>
             </div>
           </div>

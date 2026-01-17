@@ -21,6 +21,7 @@ import {
 import { Document } from '@/hooks/use-documents';
 import { format, differenceInDays } from 'date-fns';
 import { StatusBadge } from './status-badge';
+import { useLocale } from '@/providers/locale-provider';
 
 interface DocumentCardProps {
   document: Document;
@@ -39,6 +40,7 @@ const TYPE_ICONS: Record<string, LucideIcon> = {
 };
 
 export function DocumentCard({ document, onEdit, onDelete, onClick }: DocumentCardProps) {
+  const { t } = useLocale();
   const daysUntil = differenceInDays(new Date(document.expiryDate), new Date());
   const Icon = TYPE_ICONS[document.type] || FileText;
 
@@ -51,6 +53,11 @@ export function DocumentCard({ document, onEdit, onDelete, onClick }: DocumentCa
     e.stopPropagation();
     onDelete(document.id);
   };
+
+  const displayType =
+    document.type === 'custom'
+      ? document.customType
+      : t(`documents.${document.type}`, document.type.replace('_', ' '));
 
   return (
     <Card
@@ -67,9 +74,7 @@ export function DocumentCard({ document, onEdit, onDelete, onClick }: DocumentCa
           </div>
           <div>
             <h3 className="font-semibold text-base line-clamp-1">{document.name}</h3>
-            <p className="text-xs text-muted-foreground capitalize">
-              {document.type === 'custom' ? document.customType : document.type.replace('_', ' ')}
-            </p>
+            <p className="text-xs text-muted-foreground capitalize">{displayType}</p>
           </div>
         </div>
 
@@ -81,10 +86,10 @@ export function DocumentCard({ document, onEdit, onDelete, onClick }: DocumentCa
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onClick={handleEdit}>
-              <Pencil size={14} className="mr-2" /> Edit
+              <Pencil size={14} className="mr-2" /> {t('actions.edit', 'Edit')}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={handleDelete} className="text-red-600">
-              <Trash2 size={14} className="mr-2" /> Delete
+              <Trash2 size={14} className="mr-2" /> {t('actions.delete', 'Delete')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -100,7 +105,10 @@ export function DocumentCard({ document, onEdit, onDelete, onClick }: DocumentCa
         <div className="flex items-center justify-between text-sm">
           <div className="flex items-center text-muted-foreground gap-1">
             <Calendar size={14} />
-            <span>Expires {format(new Date(document.expiryDate), 'MMM d, yyyy')}</span>
+            <span>
+              {t('documents.expires', 'Expires')}{' '}
+              {format(new Date(document.expiryDate), 'MMM d, yyyy')}
+            </span>
           </div>
           <StatusBadge daysUntil={daysUntil} />
         </div>

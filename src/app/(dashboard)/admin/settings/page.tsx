@@ -24,7 +24,10 @@ interface SmtpStatus {
   user?: string;
 }
 
+import { useLocale } from '@/providers/locale-provider';
+
 export default function AdminSettingsPage() {
+  const { t } = useLocale();
   const [smtpStatus, setSmtpStatus] = useState<SmtpStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [testEmail, setTestEmail] = useState('');
@@ -48,7 +51,7 @@ export default function AdminSettingsPage() {
 
   async function sendTestEmail() {
     if (!testEmail) {
-      toast.error('Please enter an email address');
+      toast.error(t('settings.toasts.emailRequired', 'Please enter an email address'));
       return;
     }
 
@@ -63,15 +66,17 @@ export default function AdminSettingsPage() {
       const data = await res.json();
 
       if (!res.ok) {
-        throw new Error(data.error || 'Failed to send test email');
+        throw new Error(
+          data.error || t('settings.toasts.failedSendEmail', 'Failed to send test email')
+        );
       }
 
-      toast.success('Test email sent successfully');
+      toast.success(t('settings.toasts.emailSent', 'Test email sent successfully'));
     } catch (error) {
       if (error instanceof Error) {
         toast.error(error.message);
       } else {
-        toast.error('Failed to send test email');
+        toast.error(t('settings.toasts.failedSendEmail', 'Failed to send test email'));
       }
     } finally {
       setSending(false);
@@ -81,8 +86,10 @@ export default function AdminSettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">System Settings</h1>
-        <p className="text-muted-foreground">Manage system configuration</p>
+        <h1 className="text-2xl font-bold">{t('admin.systemSettings', 'System Settings')}</h1>
+        <p className="text-muted-foreground">
+          {t('admin.manageSettings', 'Manage system configuration')}
+        </p>
       </div>
 
       <Card>
@@ -91,21 +98,23 @@ export default function AdminSettingsPage() {
             <div>
               <CardTitle className="flex items-center gap-2">
                 <Mail className="h-5 w-5" />
-                Email Configuration (SMTP)
+                {t('admin.smtpTitle', 'Email Configuration (SMTP)')}
               </CardTitle>
-              <CardDescription>SMTP settings for sending email notifications</CardDescription>
+              <CardDescription>
+                {t('admin.smtpDesc', 'SMTP settings for sending email notifications')}
+              </CardDescription>
             </div>
             {!loading && (
               <Badge variant={smtpStatus?.configured ? 'default' : 'secondary'}>
                 {smtpStatus?.configured ? (
                   <>
                     <CheckCircle2 className="mr-1 h-3 w-3" />
-                    Configured
+                    {t('admin.configured', 'Configured')}
                   </>
                 ) : (
                   <>
                     <XCircle className="mr-1 h-3 w-3" />
-                    Not Configured
+                    {t('admin.notConfigured', 'Not Configured')}
                   </>
                 )}
               </Badge>
@@ -114,26 +123,26 @@ export default function AdminSettingsPage() {
         </CardHeader>
         <CardContent className="space-y-4">
           {loading ? (
-            <div className="text-muted-foreground">Loading...</div>
+            <div className="text-muted-foreground">{t('common.loading', 'Loading...')}</div>
           ) : smtpStatus?.configured ? (
             <>
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div>
-                  <span className="text-muted-foreground">Host:</span>{' '}
+                  <span className="text-muted-foreground">{t('admin.host', 'Host')}:</span>{' '}
                   <span className="font-medium">{smtpStatus.host}</span>
                 </div>
                 <div>
-                  <span className="text-muted-foreground">Port:</span>{' '}
+                  <span className="text-muted-foreground">{t('admin.port', 'Port')}:</span>{' '}
                   <span className="font-medium">{smtpStatus.port}</span>
                 </div>
                 <div>
-                  <span className="text-muted-foreground">User:</span>{' '}
+                  <span className="text-muted-foreground">{t('admin.user', 'User')}:</span>{' '}
                   <span className="font-medium">{smtpStatus.user}</span>
                 </div>
               </div>
 
               <div className="border-t pt-4 mt-4">
-                <Label htmlFor="testEmail">Send Test Email</Label>
+                <Label htmlFor="testEmail">{t('admin.sendTest', 'Send Test Email')}</Label>
                 <div className="flex gap-2 mt-2">
                   <Input
                     id="testEmail"
@@ -144,7 +153,7 @@ export default function AdminSettingsPage() {
                   />
                   <Button onClick={sendTestEmail} disabled={sending}>
                     <Send className="mr-2 h-4 w-4" />
-                    {sending ? 'Sending...' : 'Send'}
+                    {sending ? t('actions.sending', 'Sending...') : t('actions.send', 'Send')}
                   </Button>
                 </div>
               </div>
@@ -152,8 +161,10 @@ export default function AdminSettingsPage() {
           ) : (
             <div className="text-sm text-muted-foreground space-y-2">
               <p>
-                SMTP is not configured. To enable email notifications, set the following environment
-                variables:
+                {t(
+                  'admin.smtpNotConfiguredDesc',
+                  'SMTP is not configured. To enable email notifications, set the following environment variables:'
+                )}
               </p>
               <ul className="list-disc list-inside space-y-1 font-mono text-xs bg-muted p-3 rounded">
                 <li>SMTP_HOST - SMTP server hostname</li>
@@ -171,10 +182,13 @@ export default function AdminSettingsPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Download className="h-5 w-5 transform rotate-180" />
-            Import Data
+            {t('admin.importData', 'Import Data')}
           </CardTitle>
           <CardDescription>
-            Import data from JSON or CSV files. Supported CSV formats: Subscriptions, Documents.
+            {t(
+              'admin.importDataDesc',
+              'Import data from JSON or CSV files. Supported CSV formats: Subscriptions, Documents.'
+            )}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -186,6 +200,7 @@ export default function AdminSettingsPage() {
 }
 
 function ImportDataForm() {
+  const { t } = useLocale();
   const [file, setFile] = useState<File | null>(null);
   const [importType, setImportType] = useState('json');
   const [loading, setLoading] = useState(false);
@@ -193,7 +208,7 @@ function ImportDataForm() {
 
   const handleImport = async () => {
     if (!file) {
-      toast.error('Please select a file');
+      toast.error(t('settings.toasts.selectFile', 'Please select a file'));
       return;
     }
 
@@ -210,15 +225,15 @@ function ImportDataForm() {
       const data = await res.json();
 
       if (data.success) {
-        toast.success('Data imported successfully');
+        toast.success(t('settings.toasts.dataImported', 'Data imported successfully'));
         setFile(null);
         if (fileInputRef.current) fileInputRef.current.value = '';
       } else {
-        toast.error(data.message || 'Import failed');
+        toast.error(data.message || t('settings.toasts.dataImportFailed', 'Import failed'));
       }
     } catch (error) {
       console.error('Import error:', error);
-      toast.error('Failed to import data');
+      toast.error(t('settings.toasts.dataImportFailed', 'Failed to import data'));
     } finally {
       setLoading(false);
     }
@@ -227,21 +242,25 @@ function ImportDataForm() {
   return (
     <div className="space-y-4">
       <div className="grid w-full max-w-sm items-center gap-1.5">
-        <Label htmlFor="import-type">Import Type</Label>
+        <Label htmlFor="import-type">{t('admin.importType', 'Import Type')}</Label>
         <Select value={importType} onValueChange={setImportType}>
           <SelectTrigger id="import-type">
-            <SelectValue placeholder="Select type" />
+            <SelectValue placeholder={t('actions.selectType', 'Select type')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="json">Full Backup (JSON)</SelectItem>
-            <SelectItem value="csv-subscriptions">Subscriptions (CSV)</SelectItem>
-            <SelectItem value="csv-documents">Documents (CSV)</SelectItem>
+            <SelectItem value="json">{t('admin.importBackup', 'Full Backup (JSON)')}</SelectItem>
+            <SelectItem value="csv-subscriptions">
+              {t('admin.importSubs', 'Subscriptions (CSV)')}
+            </SelectItem>
+            <SelectItem value="csv-documents">
+              {t('admin.importDocs', 'Documents (CSV)')}
+            </SelectItem>
           </SelectContent>
         </Select>
       </div>
 
       <div className="grid w-full max-w-sm items-center gap-1.5">
-        <Label htmlFor="file">File</Label>
+        <Label htmlFor="file">{t('admin.file', 'File')}</Label>
         <Input
           ref={fileInputRef}
           id="file"
@@ -255,12 +274,12 @@ function ImportDataForm() {
         {loading ? (
           <>
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            Importing...
+            {t('actions.importing', 'Importing...')}
           </>
         ) : (
           <>
             <Download className="mr-2 h-4 w-4 transform rotate-180" />
-            Import
+            {t('actions.import', 'Import')}
           </>
         )}
       </Button>

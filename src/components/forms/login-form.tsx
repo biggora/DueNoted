@@ -2,7 +2,7 @@
 
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { loginSchema } from '@/lib/validation';
+// import { loginSchema } from '@/lib/validation';
 import { z } from 'zod';
 import { useAuth } from '@/hooks/use-auth';
 import { Button } from '@/components/ui/button';
@@ -17,12 +17,20 @@ import {
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { useState } from 'react';
-
-type LoginFormValues = z.infer<typeof loginSchema>;
+import { useLocale } from '@/providers/locale-provider';
+import { Loader2 } from 'lucide-react';
 
 export function LoginForm() {
   const { login } = useAuth();
+  const { t } = useLocale();
   const [loading, setLoading] = useState(false);
+
+  const loginSchema = z.object({
+    email: z.string().email(t('validation.emailInvalid', 'Invalid email')),
+    password: z.string().min(1, t('validation.required', 'Required field')),
+  });
+
+  type LoginFormValues = z.infer<typeof loginSchema>;
 
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -36,12 +44,12 @@ export function LoginForm() {
     setLoading(true);
     try {
       await login(data);
-      toast.success('Logged in successfully');
+      toast.success(t('auth.loginSuccess', 'Logged in successfully'));
     } catch (error) {
       if (error instanceof Error) {
         toast.error(error.message);
       } else {
-        toast.error('Something went wrong');
+        toast.error(t('validation.genericError', 'Something went wrong'));
       }
     } finally {
       setLoading(false);
@@ -56,7 +64,7 @@ export function LoginForm() {
           name="email"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Email</FormLabel>
+              <FormLabel>{t('auth.email')}</FormLabel>
               <FormControl>
                 <Input placeholder="name@example.com" {...field} />
               </FormControl>
@@ -69,7 +77,7 @@ export function LoginForm() {
           name="password"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Password</FormLabel>
+              <FormLabel>{t('auth.password')}</FormLabel>
               <FormControl>
                 <Input type="password" placeholder="********" {...field} />
               </FormControl>
@@ -78,7 +86,8 @@ export function LoginForm() {
           )}
         />
         <Button className="w-full" type="submit" disabled={loading}>
-          {loading ? 'Signing in...' : 'Sign In'}
+          {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+          {loading ? t('auth.signingIn', 'Signing in...') : t('auth.loginButton')}
         </Button>
       </form>
     </Form>

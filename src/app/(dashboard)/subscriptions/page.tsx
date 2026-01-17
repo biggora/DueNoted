@@ -30,8 +30,10 @@ import {
 import { EmptyState } from '@/components/shared/empty-state';
 import { ConfirmationDialog } from '@/components/shared/confirmation-dialog';
 import { cn } from '@/lib/utils';
+import { useLocale } from '@/providers/locale-provider';
 
 export default function SubscriptionsPage() {
+  const { t } = useLocale();
   const {
     subscriptions,
     stats,
@@ -90,13 +92,17 @@ export default function SubscriptionsPage() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Subscriptions</h1>
-          <p className="text-muted-foreground">Keep track of your recurring expenses.</p>
+          <h1 className="text-3xl font-bold tracking-tight">
+            {t('subscriptions.title', 'Subscriptions')}
+          </h1>
+          <p className="text-muted-foreground">
+            {t('subscriptions.subtitle', 'Keep track of your recurring expenses.')}
+          </p>
         </div>
 
         <Button onClick={handleOpenCreate} className="w-full md:w-auto">
           <Plus className="w-4 h-4 mr-2" />
-          Add Subscription
+          {t('subscriptions.add', 'Add Subscription')}
         </Button>
       </div>
 
@@ -108,7 +114,9 @@ export default function SubscriptionsPage() {
               <CreditCard className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-sm font-medium opacity-80">Monthly Avg</p>
+              <p className="text-sm font-medium opacity-80">
+                {t('subscriptions.monthlyAvg', 'Monthly Avg')}
+              </p>
               <h3 className="text-2xl font-bold">
                 <CurrencyDisplay amount={stats?.monthlyTotal || 0} currency="RUB" />
               </h3>
@@ -122,7 +130,9 @@ export default function SubscriptionsPage() {
               <TrendingUp className="w-6 h-6 text-primary" />
             </div>
             <div>
-              <p className="text-sm font-medium text-muted-foreground">Yearly Projection</p>
+              <p className="text-sm font-medium text-muted-foreground">
+                {t('subscriptions.yearlyProjection', 'Yearly Projection')}
+              </p>
               <h3 className="text-2xl font-bold">
                 <CurrencyDisplay amount={stats?.yearlyTotal || 0} currency="RUB" />
               </h3>
@@ -136,7 +146,9 @@ export default function SubscriptionsPage() {
               <TrendingDown className="w-6 h-6 text-primary" />
             </div>
             <div>
-              <p className="text-sm font-medium text-muted-foreground">Active Services</p>
+              <p className="text-sm font-medium text-muted-foreground">
+                {t('subscriptions.activeServices', 'Active Services')}
+              </p>
               <h3 className="text-2xl font-bold">{stats?.activeCount || 0}</h3>
             </div>
           </CardContent>
@@ -149,7 +161,7 @@ export default function SubscriptionsPage() {
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
-              placeholder="Search subscriptions..."
+              placeholder={t('actions.search', 'Search...')}
               className="pl-10 bg-background border-none shadow-sm"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -159,13 +171,17 @@ export default function SubscriptionsPage() {
           <div className="flex flex-wrap gap-2">
             <Select value={categoryId} onValueChange={setCategoryId}>
               <SelectTrigger className="w-[160px] bg-background border-none shadow-sm">
-                <SelectValue placeholder="Category" />
+                <SelectValue placeholder={t('subscriptions.category', 'Category')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Categories</SelectItem>
+                <SelectItem value="all">
+                  {t('subscriptions.allCategories', 'All Categories')}
+                </SelectItem>
                 {categories.map((cat: Category) => (
                   <SelectItem key={cat.id} value={cat.id}>
-                    {cat.name}
+                    {cat.isSystem
+                      ? t(`categories.names.${cat.name.toLowerCase()}`, cat.name)
+                      : cat.name}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -173,12 +189,14 @@ export default function SubscriptionsPage() {
 
             <Select value={sortBy} onValueChange={setSortBy}>
               <SelectTrigger className="w-[180px] bg-background border-none shadow-sm">
-                <SelectValue placeholder="Sort by" />
+                <SelectValue placeholder={t('subscriptions.sortBy', 'Sort by')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="nextBillingDate">Due Date</SelectItem>
-                <SelectItem value="amount">Amount</SelectItem>
-                <SelectItem value="name">Name</SelectItem>
+                <SelectItem value="nextBillingDate">
+                  {t('subscriptions.nextPayment', 'Next Payment')}
+                </SelectItem>
+                <SelectItem value="amount">{t('subscriptions.amount', 'Amount')}</SelectItem>
+                <SelectItem value="name">{t('subscriptions.name', 'Name')}</SelectItem>
               </SelectContent>
             </Select>
 
@@ -229,15 +247,17 @@ export default function SubscriptionsPage() {
         </div>
       ) : (
         <EmptyState
-          title="No subscriptions found"
+          title={t('subscriptions.noFound', 'No subscriptions found')}
           description={
             search || categoryId !== 'all'
-              ? 'Try adjusting your filters.'
-              : "You haven't added any subscriptions yet."
+              ? t('subscriptions.adjustFilters', 'Try adjusting your filters.')
+              : t('subscriptions.noActive', "You haven't added any subscriptions yet.")
           }
           action={
             !(search || categoryId !== 'all') && (
-              <Button onClick={handleOpenCreate}>Add your first subscription</Button>
+              <Button onClick={handleOpenCreate}>
+                {t('subscriptions.addFirst', 'Add your first subscription')}
+              </Button>
             )
           }
         />
@@ -248,7 +268,9 @@ export default function SubscriptionsPage() {
         <DialogContent className="sm:max-w-[600px] overflow-y-auto max-h-[90vh]">
           <DialogHeader>
             <DialogTitle>
-              {editingSubscription ? 'Edit Subscription' : 'Add New Subscription'}
+              {editingSubscription
+                ? t('subscriptions.edit', 'Edit Subscription')
+                : t('subscriptions.add', 'Add Subscription')}
             </DialogTitle>
           </DialogHeader>
           <SubscriptionForm
@@ -264,8 +286,11 @@ export default function SubscriptionsPage() {
         open={!!deletingId}
         onOpenChange={(open) => !open && setDeletingId(null)}
         onConfirm={handleDelete}
-        title="Delete Subscription"
-        description="Are you sure you want to delete this subscription? This will stop tracking its payments."
+        title={t('subscriptions.delete', 'Delete Subscription')}
+        description={t(
+          'subscriptions.deleteConfirm',
+          'Are you sure you want to delete this subscription? This will stop tracking its payments.'
+        )}
       />
     </div>
   );

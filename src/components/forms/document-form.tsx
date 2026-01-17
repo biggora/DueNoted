@@ -28,9 +28,10 @@ import { CalendarIcon, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useLocale } from '@/providers/locale-provider';
 
-const formSchema = z.object({
-  name: z.string().min(1, 'Name is required'),
-  type: z.string().min(1, 'Type is required'),
+// Define type based on a static schema for export
+const _staticSchema = z.object({
+  name: z.string(),
+  type: z.string(),
   customType: z.string().optional(),
   documentNumber: z.string().optional(),
   issueDate: z.date().optional(),
@@ -39,7 +40,7 @@ const formSchema = z.object({
   notes: z.string().optional(),
 });
 
-export type DocumentFormValues = z.infer<typeof formSchema>;
+export type DocumentFormValues = z.infer<typeof _staticSchema>;
 
 interface DocumentFormProps {
   initialValues?: Record<string, any> | null; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -50,6 +51,18 @@ interface DocumentFormProps {
 
 export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: DocumentFormProps) {
   const { t } = useLocale();
+
+  const formSchema = z.object({
+    name: z.string().min(1, t('validation.required', 'Name is required')),
+    type: z.string().min(1, t('validation.required', 'Type is required')),
+    customType: z.string().optional(),
+    documentNumber: z.string().optional(),
+    issueDate: z.date().optional(),
+    expiryDate: z.date(),
+    issuingAuthority: z.string().optional(),
+    notes: z.string().optional(),
+  });
+
   const form = useForm<DocumentFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -114,7 +127,10 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
               <FormItem>
                 <FormLabel>{t('documents.name')}</FormLabel>
                 <FormControl>
-                  <Input placeholder="e.g. Passport, Driver License" {...field} />
+                  <Input
+                    placeholder={t('documents.namePlaceholder', 'e.g. Passport, Driver License')}
+                    {...field}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -156,7 +172,10 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
               <FormItem>
                 <FormLabel>{t('documents.custom')}</FormLabel>
                 <FormControl>
-                  <Input placeholder="Enter document type" {...field} />
+                  <Input
+                    placeholder={t('documents.customPlaceholder', 'Enter document type')}
+                    {...field}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -172,7 +191,10 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
               <FormItem>
                 <FormLabel>{t('documents.documentNumber')}</FormLabel>
                 <FormControl>
-                  <Input placeholder="ID, No., etc." {...field} />
+                  <Input
+                    placeholder={t('documents.numberPlaceholder', 'ID, No., etc.')}
+                    {...field}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -186,7 +208,10 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
               <FormItem>
                 <FormLabel>{t('documents.issuingAuthority')}</FormLabel>
                 <FormControl>
-                  <Input placeholder="Who issued this?" {...field} />
+                  <Input
+                    placeholder={t('documents.authorityPlaceholder', 'Who issued this?')}
+                    {...field}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -211,7 +236,11 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
                           !field.value && 'text-muted-foreground'
                         )}
                       >
-                        {field.value ? format(field.value, 'PPP') : <span>Pick a date</span>}
+                        {field.value ? (
+                          format(field.value, 'PPP')
+                        ) : (
+                          <span>{t('documents.pickDate', 'Pick a date')}</span>
+                        )}
                         <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                       </Button>
                     </FormControl>
@@ -247,7 +276,11 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
                           !field.value && 'text-muted-foreground'
                         )}
                       >
-                        {field.value ? format(field.value, 'PPP') : <span>Pick a date</span>}
+                        {field.value ? (
+                          format(field.value, 'PPP')
+                        ) : (
+                          <span>{t('documents.pickDate', 'Pick a date')}</span>
+                        )}
                         <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                       </Button>
                     </FormControl>
@@ -275,7 +308,10 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
             <FormItem>
               <FormLabel>{t('documents.notes')}</FormLabel>
               <FormControl>
-                <Input placeholder="Additional information..." {...field} />
+                <Input
+                  placeholder={t('documents.notesPlaceholder', 'Additional information...')}
+                  {...field}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>

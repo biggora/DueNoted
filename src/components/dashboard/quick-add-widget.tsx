@@ -12,10 +12,12 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { useRouter } from 'next/navigation';
+import { useLocale } from '@/providers/locale-provider';
 
 export function QuickAddWidget() {
   const [open, setOpen] = useState(false);
   const router = useRouter();
+  const { t } = useLocale();
 
   const handleAddSubscription = () => {
     setOpen(false);
@@ -33,14 +35,14 @@ export function QuickAddWidget() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Plus className="h-5 w-5" />
-            Quick Add
+            {t('dashboard.quickAdd', 'Quick Add')}
           </CardTitle>
         </CardHeader>
         <CardContent>
           <DialogTrigger asChild>
             <Button className="w-full h-32 flex flex-col items-center justify-center gap-2 text-lg">
               <Plus className="h-8 w-8" />
-              <span>Add New Item</span>
+              <span>{t('dashboard.addNewItem', 'Add New Item')}</span>
             </Button>
           </DialogTrigger>
         </CardContent>
@@ -48,7 +50,7 @@ export function QuickAddWidget() {
 
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Quick Add</DialogTitle>
+          <DialogTitle>{t('dashboard.quickAdd', 'Quick Add')}</DialogTitle>
         </DialogHeader>
         <div className="grid grid-cols-2 gap-4 py-4">
           <Button
@@ -58,8 +60,10 @@ export function QuickAddWidget() {
           >
             <DollarSign className="h-10 w-10" />
             <div className="text-center">
-              <div className="font-semibold">Subscription</div>
-              <div className="text-xs text-muted-foreground mt-1">Track recurring payments</div>
+              <div className="font-semibold">{t('common.subscriptions', 'Subscription')}</div>
+              <div className="text-xs text-muted-foreground mt-1">
+                {t('dashboard.trackRecurring', 'Track recurring payments')}
+              </div>
             </div>
           </Button>
 
@@ -70,8 +74,10 @@ export function QuickAddWidget() {
           >
             <FileText className="h-10 w-10" />
             <div className="text-center">
-              <div className="font-semibold">Document</div>
-              <div className="text-xs text-muted-foreground mt-1">Track expiry dates</div>
+              <div className="font-semibold">{t('common.documents', 'Document')}</div>
+              <div className="text-xs text-muted-foreground mt-1">
+                {t('dashboard.trackExpiry', 'Track expiry dates')}
+              </div>
             </div>
           </Button>
         </div>

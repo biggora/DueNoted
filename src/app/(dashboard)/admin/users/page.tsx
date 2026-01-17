@@ -30,6 +30,7 @@ import {
 import { format } from 'date-fns';
 import { UserForm, UserFormValues } from '@/components/forms/user-form';
 import { toast } from 'sonner';
+import { useLocale } from '@/providers/locale-provider';
 
 interface User {
   id: string;
@@ -44,6 +45,7 @@ interface User {
 }
 
 export default function AdminUsersPage() {
+  const { t } = useLocale();
   const [users, setUsers] = useState<User[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -77,7 +79,7 @@ export default function AdminUsersPage() {
   }, [fetchUsers]);
 
   const handleDelete = async (userId: string) => {
-    if (!confirm('Are you sure you want to delete this user?')) {
+    if (!confirm(t('admin.deleteConfirm', 'Are you sure you want to delete this user?'))) {
       return;
     }
 
@@ -87,14 +89,14 @@ export default function AdminUsersPage() {
       });
       const data = await response.json();
       if (data.success) {
-        toast.success('User deleted successfully');
+        toast.success(t('admin.toasts.userDeleted', 'User deleted successfully'));
         fetchUsers();
       } else {
-        toast.error(data.message || 'Failed to delete user');
+        toast.error(data.message || t('admin.toasts.failedDelete', 'Failed to delete user'));
       }
     } catch (error) {
       console.error('Failed to delete user:', error);
-      toast.error('Failed to delete user');
+      toast.error(t('admin.toasts.failedDelete', 'Failed to delete user'));
     }
   };
 
@@ -108,15 +110,15 @@ export default function AdminUsersPage() {
       });
       const data = await response.json();
       if (data.success) {
-        toast.success('User created successfully');
+        toast.success(t('admin.toasts.userCreated', 'User created successfully'));
         setIsDialogOpen(false);
         fetchUsers();
       } else {
-        toast.error(data.message || 'Failed to create user');
+        toast.error(data.message || t('admin.toasts.failedCreate', 'Failed to create user'));
       }
     } catch (error) {
       console.error('Failed to create user:', error);
-      toast.error('Failed to create user');
+      toast.error(t('admin.toasts.failedCreate', 'Failed to create user'));
     } finally {
       setIsSubmitting(false);
     }
@@ -133,16 +135,16 @@ export default function AdminUsersPage() {
       });
       const data = await response.json();
       if (data.success) {
-        toast.success('User updated successfully');
+        toast.success(t('admin.toasts.userUpdated', 'User updated successfully'));
         setIsDialogOpen(false);
         setSelectedUser(null);
         fetchUsers();
       } else {
-        toast.error(data.message || 'Failed to update user');
+        toast.error(data.message || t('admin.toasts.failedUpdate', 'Failed to update user'));
       }
     } catch (error) {
       console.error('Failed to update user:', error);
-      toast.error('Failed to update user');
+      toast.error(t('admin.toasts.failedUpdate', 'Failed to update user'));
     } finally {
       setIsSubmitting(false);
     }
@@ -170,17 +172,17 @@ export default function AdminUsersPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Admin - Users</h1>
-        <p className="text-muted-foreground">Manage system users</p>
+        <h1 className="text-2xl font-bold">{t('admin.users', 'Admin - Users')}</h1>
+        <p className="text-muted-foreground">{t('admin.manageUsers', 'Manage system users')}</p>
       </div>
 
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
-            <CardTitle>Users</CardTitle>
+            <CardTitle>{t('admin.usersTitle', 'Users')}</CardTitle>
             <Button onClick={handleAddClick}>
               <Plus className="h-4 w-4 mr-2" />
-              Add User
+              {t('admin.addUser', 'Add User')}
             </Button>
           </div>
         </CardHeader>
@@ -189,7 +191,7 @@ export default function AdminUsersPage() {
             <div className="relative">
               <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Search users..."
+                placeholder={t('admin.searchUsers', 'Search users...')}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="pl-10"
@@ -201,18 +203,22 @@ export default function AdminUsersPage() {
                 <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
               </div>
             ) : users.length === 0 ? (
-              <div className="text-center py-12 text-muted-foreground">No users found</div>
+              <div className="text-center py-12 text-muted-foreground">
+                {t('admin.noUsers', 'No users found')}
+              </div>
             ) : (
               <div className="rounded-md border">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Name</TableHead>
-                      <TableHead>Email</TableHead>
-                      <TableHead>Role</TableHead>
-                      <TableHead>Locale</TableHead>
-                      <TableHead>Created</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
+                      <TableHead>{t('admin.table.name', 'Name')}</TableHead>
+                      <TableHead>{t('admin.table.email', 'Email')}</TableHead>
+                      <TableHead>{t('admin.table.role', 'Role')}</TableHead>
+                      <TableHead>{t('admin.table.locale', 'Locale')}</TableHead>
+                      <TableHead>{t('admin.table.created', 'Created')}</TableHead>
+                      <TableHead className="text-right">
+                        {t('admin.table.actions', 'Actions')}
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -234,13 +240,13 @@ export default function AdminUsersPage() {
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                               <DropdownMenuItem onClick={() => handleEditClick(user)}>
-                                Edit
+                                {t('actions.edit', 'Edit')}
                               </DropdownMenuItem>
                               <DropdownMenuItem
                                 className="text-destructive"
                                 onClick={() => handleDelete(user.id)}
                               >
-                                Delete
+                                {t('actions.delete', 'Delete')}
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
@@ -258,11 +264,15 @@ export default function AdminUsersPage() {
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>{selectedUser ? 'Edit User' : 'Create User'}</DialogTitle>
+            <DialogTitle>
+              {selectedUser
+                ? t('admin.editUser', 'Edit User')
+                : t('admin.createUser', 'Create User')}
+            </DialogTitle>
             <DialogDescription>
               {selectedUser
-                ? 'Update user information and settings.'
-                : 'Create a new user account.'}
+                ? t('admin.editUserDesc', 'Update user information and settings.')
+                : t('admin.createUserDesc', 'Create a new user account.')}
             </DialogDescription>
           </DialogHeader>
           <UserForm

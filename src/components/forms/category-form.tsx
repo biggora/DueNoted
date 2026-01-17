@@ -2,7 +2,6 @@
 
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { createCategorySchema } from '@/lib/validation';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import {
@@ -35,7 +34,14 @@ const COLORS = [
   '#111827', // Dark
 ];
 
-type CategoryFormValues = z.infer<typeof createCategorySchema>;
+// Static schema for type inference
+const _staticSchema = z.object({
+  name: z.string(),
+  color: z.string(),
+  icon: z.string().nullable().optional(),
+});
+
+export type CategoryFormValues = z.infer<typeof _staticSchema>;
 
 interface CategoryFormProps {
   initialValues?: Partial<CategoryFormValues>;
@@ -46,6 +52,14 @@ interface CategoryFormProps {
 
 export function CategoryForm({ initialValues, onSubmit, onCancel, isLoading }: CategoryFormProps) {
   const { t } = useLocale();
+
+  const createCategorySchema = z.object({
+    name: z.string().min(1, t('validation.required', 'Name is required')),
+    color: z
+      .string()
+      .regex(/^#([0-9A-F]{3}){1,2}$/i, t('validation.genericError', 'Invalid color hex code')),
+    icon: z.string().nullable().optional(),
+  });
 
   const form = useForm<CategoryFormValues>({
     resolver: zodResolver(createCategorySchema),
@@ -74,7 +88,7 @@ export function CategoryForm({ initialValues, onSubmit, onCancel, isLoading }: C
           name="name"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>{t('categories.name')}</FormLabel>
+              <FormLabel>{t('categories.name', 'Name')}</FormLabel>
               <FormControl>
                 <Input placeholder="e.g. Subscriptions" {...field} />
               </FormControl>
@@ -88,7 +102,7 @@ export function CategoryForm({ initialValues, onSubmit, onCancel, isLoading }: C
           name="icon"
           render={({ field }) => (
             <FormItem className="flex flex-col">
-              <FormLabel>{t('categories.icon')} (Emoji)</FormLabel>
+              <FormLabel>{t('categories.icon', 'Icon')} (Emoji)</FormLabel>
               <Popover>
                 <PopoverTrigger asChild>
                   <FormControl>
@@ -103,10 +117,10 @@ export function CategoryForm({ initialValues, onSubmit, onCancel, isLoading }: C
                       {field.value ? (
                         <span className="flex items-center gap-2">
                           <span className="text-xl">{field.value}</span>
-                          <span>{t('categories.icon')}</span>
+                          <span>{t('categories.icon', 'Icon')}</span>
                         </span>
                       ) : (
-                        <span>{t('categories.icon')}</span>
+                        <span>{t('categories.icon', 'Icon')}</span>
                       )}
                       <Smile className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
@@ -131,7 +145,7 @@ export function CategoryForm({ initialValues, onSubmit, onCancel, isLoading }: C
           name="color"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>{t('categories.color')}</FormLabel>
+              <FormLabel>{t('categories.color', 'Color')}</FormLabel>
               <FormControl>
                 <div className="flex flex-wrap gap-2">
                   {COLORS.map((color) => (
@@ -166,11 +180,15 @@ export function CategoryForm({ initialValues, onSubmit, onCancel, isLoading }: C
         <div className="flex justify-end gap-2 pt-4">
           {onCancel && (
             <Button type="button" variant="outline" onClick={onCancel}>
-              {t('actions.cancel')}
+              {t('actions.cancel', 'Cancel')}
             </Button>
           )}
           <Button type="submit" disabled={isLoading}>
-            {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : t('actions.save')}
+            {isLoading ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              t('actions.save', 'Save')
+            )}
           </Button>
         </div>
       </form>
