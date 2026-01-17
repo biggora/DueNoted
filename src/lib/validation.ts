@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DEFAULT_CURRENCY } from '@/lib/constants';
 
 export const idSchema = z.string().uuid();
 export const emailSchema = z.string().email();
@@ -62,7 +63,7 @@ export const createSubscriptionSchema = z.object({
   description: z.string().optional(),
   categoryId: z.string().uuid().optional().nullable(),
   amount: z.coerce.number().positive('Amount must be positive'),
-  currency: z.string().min(1, 'Currency is required').default('RUB'),
+  currency: z.string().min(1, 'Currency is required').default(DEFAULT_CURRENCY),
   billingCycle: z.enum(['daily', 'weekly', 'monthly', 'quarterly', 'yearly']),
   startDate: z.preprocess((arg) => {
     if (typeof arg === 'string' || arg instanceof Date) return new Date(arg);
@@ -129,7 +130,7 @@ export const createUserSchema = z.object({
   role: z.enum(['user', 'admin']).default('user'),
   locale: z.enum(['ru', 'en']).default('ru'),
   theme: z.enum(['light', 'dark', 'system']).default('system'),
-  currency: z.string().min(1, 'Currency is required').default('RUB'),
+  currency: z.string().min(1, 'Currency is required').default(DEFAULT_CURRENCY),
 });
 
 export const updateUserSchema = createUserSchema.partial().extend({

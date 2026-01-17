@@ -5,6 +5,7 @@ import { hashPassword } from '@/lib/password';
 import { signAccessToken, signRefreshToken } from '@/lib/jwt';
 import { validateBody, registerSchema } from '@/lib/validation';
 import { cookies } from 'next/headers';
+import { Currencies } from '@/config/currency';
 
 /**
  * @swagger
@@ -79,7 +80,7 @@ export async function POST(request: Request) {
       role: UserRole.USER,
       locale: 'ru',
       theme: 'system',
-      currency: 'RUB',
+      currency: Currencies.USD,
       createdAt: new Date(),
       updatedAt: new Date(),
     });

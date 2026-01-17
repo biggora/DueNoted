@@ -5,6 +5,8 @@ import type { Subscription } from './Subscription';
 import type { Document } from './Document';
 import type { Reminder } from './Reminder';
 import type { Notification } from './Notification';
+import { Currencies } from '@/config/currency';
+import { DEFAULT_LOCALE } from '@/lib/constants';
 
 export enum UserRole {
   USER = 'user',
@@ -25,14 +27,14 @@ export class User extends BaseEntity {
   @Enum(() => UserRole)
   role: UserRole = UserRole.USER;
 
-  @Property({ default: 'ru' })
-  locale: string = 'ru';
+  @Property({ default: DEFAULT_LOCALE })
+  locale: string = DEFAULT_LOCALE;
 
   @Property({ default: 'system' })
   theme: string = 'system';
 
-  @Property({ default: 'RUB' })
-  currency: string = 'RUB';
+  @Property({ default: Currencies.USD })
+  currency: string = Currencies.USD;
 
   @Property({ type: 'json', nullable: true })
   defaultReminderDays?: number[]; // e.g., [30, 7, 1] means 30, 7, and 1 day before

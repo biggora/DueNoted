@@ -17,6 +17,15 @@
     "document": "Документ",
     "appSlogan": "управляй своей жизнью"
   },
+  "currencies": {
+    "RUB": "RUB - Российский рубль",
+    "USD": "USD - Доллар США",
+    "EUR": "EUR - Евро",
+    "GBP": "GBP - Британский фунт",
+    "TRY": "TRY - Турецкая лира",
+    "KZT": "KZT - Казахский тенге",
+    "GEL": "GEL - Грузинский лари"
+  },
   "auth": {
     "login": "Вход",
     "logout": "Выход",
@@ -230,10 +239,6 @@
     "theme": "Тема",
     "language": "Язык",
     "currency": "Валюта",
-    "currencyRUB": "RUB - Российский рубль",
-    "currencyUSD": "USD - Доллар США",
-    "currencyEUR": "EUR - Евро",
-    "currencyGBP": "GBP - Британский фунт",
     "light": "Светлая",
     "dark": "Тёмная",
     "system": "Системная",
@@ -378,20 +383,21 @@
     "sending": "Отправка...",
     "import": "Импорт",
     "importing": "Импорт...",
+    "optional": "(необязательно)",
     "loading": "Загрузка...",
     "success": "Успешно",
     "failed": "Ошибка"
   },
   "validation": {
     "required": "Обязательное поле",
-    "emailInvalid": "Некорректный email",
+    "emailInvalid": "Некорректный адрес электронной почты",
     "passwordMin": "Минимум 8 символов",
     "passwordMismatch": "Пароли не совпадают",
     "genericError": "Что-то пошло не так",
     "nameMin": "Имя должно быть не менее 2 символов",
     "currencyRequired": "Валюта обязательна",
     "titleRequired": "Название обязательно",
-    "webhookUrlRequired": "URL Вебхука обязателен",
-    "urlInvalid": "Некорректный URL"
+    "webhookUrlRequired": "Адрес веб-перехватчика обязателен",
+    "urlInvalid": "Некорректный адрес веб-страницы"
   }
 }

@@ -28,6 +28,8 @@ import { format } from 'date-fns';
 import { CalendarIcon, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useLocale } from '@/providers/locale-provider';
+import { Currencies } from '@/config/currency';
+import { DEFAULT_CURRENCY } from '@/lib/constants';
 
 const formSchema = z.object({
   name: z.string().min(1, 'Name is required'),
@@ -68,6 +70,16 @@ export function SubscriptionForm({
     { value: 'yearly', label: t('subscriptions.yearly') },
   ];
 
+  const currencies = [
+    { value: Currencies.RUB, label: t('currencies.RUB') },
+    { value: 'USD', label: t('currencies.USD') },
+    { value: 'EUR', label: t('currencies.EUR') },
+    { value: 'GBP', label: t('currencies.GBP') },
+    { value: 'TRY', label: t('currencies.TRY') },
+    { value: 'KZT', label: t('currencies.KZT') },
+    { value: 'GEL', label: t('currencies.GEL') },
+  ];
+
   const form = useForm<SubscriptionFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -75,7 +87,7 @@ export function SubscriptionForm({
       description: initialValues?.description || '',
       categoryId: initialValues?.category?.id || initialValues?.categoryId || null,
       amount: initialValues?.amount?.toString() || '',
-      currency: initialValues?.currency || 'RUB',
+      currency: initialValues?.currency || DEFAULT_CURRENCY,
       billingCycle: initialValues?.billingCycle || 'monthly',
       startDate: initialValues?.startDate ? new Date(initialValues.startDate) : new Date(),
       isActive: initialValues?.isActive ?? true,
@@ -170,9 +182,24 @@ export function SubscriptionForm({
             render={({ field }) => (
               <FormItem>
                 <FormLabel>{t('subscriptions.currency')}</FormLabel>
-                <FormControl>
-                  <Input placeholder="RUB" {...field} />
-                </FormControl>
+                <Select
+                  onValueChange={field.onChange}
+                  value={field.value}
+                  defaultValue={field.value}
+                >
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder={t('subscriptions.currency')} />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {currencies.map((curr) => (
+                      <SelectItem key={curr.value} value={curr.value}>
+                        {curr.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 <FormMessage />
               </FormItem>
             )}

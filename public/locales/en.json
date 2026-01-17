@@ -17,6 +17,15 @@
     "document": "Document",
     "appSlogan": "manage your life"
   },
+  "currencies": {
+    "RUB": "RUB - Russian Ruble",
+    "USD": "USD - US Dollar",
+    "EUR": "EUR - Euro",
+    "GBP": "GBP - British Pound",
+    "TRY": "TRY - Turkish Lira",
+    "KZT": "KZT - Kazakhstani Tenge",
+    "GEL": "GEL - Georgian Lari"
+  },
   "auth": {
     "login": "Login",
     "logout": "Logout",
@@ -230,10 +239,6 @@
     "theme": "Theme",
     "language": "Language",
     "currency": "Currency",
-    "currencyRUB": "RUB - Russian Ruble",
-    "currencyUSD": "USD - US Dollar",
-    "currencyEUR": "EUR - Euro",
-    "currencyGBP": "GBP - British Pound",
     "light": "Light",
     "dark": "Dark",
     "system": "System",
@@ -378,6 +383,7 @@
     "sending": "Sending...",
     "import": "Import",
     "importing": "Importing...",
+    "optional": "(Optional)",
     "loading": "Loading...",
     "success": "Success",
     "failed": "Failed"

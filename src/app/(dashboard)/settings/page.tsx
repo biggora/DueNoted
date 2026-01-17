@@ -30,6 +30,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { DocumentTypesSettings } from '@/components/settings/document-types-settings';
 import { useLocale } from '@/providers/locale-provider';
+import { Currencies } from '@/config/currency';
 
 interface UserSettings {
   name: string;
@@ -51,7 +52,7 @@ export default function SettingsPage() {
     name: '',
     locale: 'ru',
     theme: 'system',
-    currency: 'RUB',
+    currency: Currencies.USD,
     defaultReminderDays: [30, 7, 1],
   });
   const [newReminderDay, setNewReminderDay] = useState('');
@@ -267,10 +268,13 @@ export default function SettingsPage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="RUB">{t('settings.currencyRUB')}</SelectItem>
-                <SelectItem value="USD">{t('settings.currencyUSD')}</SelectItem>
-                <SelectItem value="EUR">{t('settings.currencyEUR')}</SelectItem>
-                <SelectItem value="GBP">{t('settings.currencyGBP')}</SelectItem>
+                <SelectItem value={Currencies.RUB}>{t('currencies.RUB')}</SelectItem>
+                <SelectItem value="USD">{t('currencies.USD')}</SelectItem>
+                <SelectItem value="EUR">{t('currencies.EUR')}</SelectItem>
+                <SelectItem value="GBP">{t('currencies.GBP')}</SelectItem>
+                <SelectItem value="TRY">{t('currencies.TRY')}</SelectItem>
+                <SelectItem value="KZT">{t('currencies.KZT')}</SelectItem>
+                <SelectItem value="GEL">{t('currencies.GEL')}</SelectItem>
               </SelectContent>
             </Select>
           </div>

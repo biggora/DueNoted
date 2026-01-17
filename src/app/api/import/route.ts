@@ -9,6 +9,7 @@ import { apiHandler } from '@/lib/api-wrapper';
 import { headers } from 'next/headers';
 import { AuthError, ValidationError } from '@/lib/errors';
 import { parse } from 'csv-parse/sync';
+import { Currencies } from '@/config/currency';
 
 /**
  * @swagger
@@ -175,7 +176,7 @@ export const POST = apiHandler(async (req: Request) => {
         const subscription = em.create(Subscription, {
           name: record['Name'],
           amount: parseFloat(record['Amount']) || 0,
-          currency: record['Currency'] || 'RUB',
+          currency: record['Currency'] || Currencies.USD,
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           billingCycle: (record['Billing Cycle']?.toLowerCase() || 'monthly') as any,
           startDate: new Date(record['Start Date']),

@@ -31,6 +31,7 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { ConfirmationDialog } from '@/components/shared/confirmation-dialog';
 import { cn } from '@/lib/utils';
 import { useLocale } from '@/providers/locale-provider';
+import { Currencies } from '@/config/currency';
 
 export default function SubscriptionsPage() {
   const { t } = useLocale();
@@ -118,7 +119,7 @@ export default function SubscriptionsPage() {
                 {t('subscriptions.monthlyAvg', 'Monthly Avg')}
               </p>
               <h3 className="text-2xl font-bold">
-                <CurrencyDisplay amount={stats?.monthlyTotal || 0} currency="RUB" />
+                <CurrencyDisplay amount={stats?.monthlyTotal || 0} currency={Currencies.USD} />
               </h3>
             </div>
           </CardContent>
@@ -134,7 +135,7 @@ export default function SubscriptionsPage() {
                 {t('subscriptions.yearlyProjection', 'Yearly Projection')}
               </p>
               <h3 className="text-2xl font-bold">
-                <CurrencyDisplay amount={stats?.yearlyTotal || 0} currency="RUB" />
+                <CurrencyDisplay amount={stats?.yearlyTotal || 0} currency={Currencies.USD} />
               </h3>
             </div>
           </CardContent>

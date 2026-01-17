@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PieChart } from 'lucide-react';
 import { PieChart as RechartsPie, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { useLocale } from '@/providers/locale-provider';
+import { useAuth } from '@/providers/auth-provider';
 
 interface CategoryStats {
   categoryId: string;
@@ -26,7 +27,8 @@ interface ApiResponse {
 export function CategoryChart() {
   const [data, setData] = useState<CategoryStats[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
+  const { user } = useAuth();
 
   useEffect(() => {
     fetch('/api/stats/by-category')
@@ -42,9 +44,9 @@ export function CategoryChart() {
   }, []);
 
   const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat('en-US', {
+    return new Intl.NumberFormat(locale === 'ru' ? 'ru-RU' : 'en-US', {
       style: 'currency',
-      currency: 'USD',
+      currency: user?.currency || 'USD',
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
     }).format(value);

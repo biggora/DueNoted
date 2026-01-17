@@ -8,7 +8,7 @@ export class Migration20260116185128 extends Migration {
     this.addSql(`create unique index \`setting_key_unique\` on \`setting\` (\`key\`);`);
 
     this.addSql(
-      `create table \`user\` (\`id\` text not null, \`created_at\` datetime not null, \`updated_at\` datetime not null, \`email\` text not null, \`password_hash\` text not null, \`name\` text not null, \`role\` text check (\`role\` in ('user', 'admin')) not null default 'user', \`locale\` text not null default 'ru', \`theme\` text not null default 'system', \`currency\` text not null default 'RUB', primary key (\`id\`));`
+      `create table \`user\` (\`id\` text not null, \`created_at\` datetime not null, \`updated_at\` datetime not null, \`email\` text not null, \`password_hash\` text not null, \`name\` text not null, \`role\` text check (\`role\` in ('user', 'admin')) not null default 'user', \`locale\` text not null default 'ru', \`theme\` text not null default 'system', \`currency\` text not null default 'USD', primary key (\`id\`));`
     );
     this.addSql(`create unique index \`user_email_unique\` on \`user\` (\`email\`);`);
 

@@ -22,6 +22,8 @@ import {
 } from '@/components/ui/select';
 import { Loader2 } from 'lucide-react';
 import { useLocale } from '@/providers/locale-provider';
+import { Currencies } from '@/config/currency';
+import { DEFAULT_CURRENCY } from '@/lib/constants';
 
 export interface UserFormValues {
   email: string;
@@ -40,15 +42,19 @@ interface UserFormProps {
   isLoading?: boolean;
   isEdit?: boolean;
 }
-const CURRENCIES = [
-  { value: 'RUB', label: 'RUB (₽)' },
-  { value: 'USD', label: 'USD ($)' },
-  { value: 'EUR', label: 'EUR (€)' },
-  { value: 'GBP', label: 'GBP (£)' },
-] as const;
 
 export function UserForm({ initialValues, onSubmit, onCancel, isLoading, isEdit }: UserFormProps) {
   const { t } = useLocale();
+
+  const currencies = [
+    { value: Currencies.RUB, label: t('currencies.RUB') },
+    { value: 'USD', label: t('currencies.USD') },
+    { value: 'EUR', label: t('currencies.EUR') },
+    { value: 'GBP', label: t('currencies.GBP') },
+    { value: 'TRY', label: t('currencies.TRY') },
+    { value: 'KZT', label: t('currencies.KZT') },
+    { value: 'GEL', label: t('currencies.GEL') },
+  ];
 
   const formSchema = z.object({
     email: z.string().email(t('validation.emailInvalid', 'Invalid email address')),
@@ -73,7 +79,7 @@ export function UserForm({ initialValues, onSubmit, onCancel, isLoading, isEdit 
       role: initialValues?.role || 'user',
       locale: initialValues?.locale || 'ru',
       theme: initialValues?.theme || 'system',
-      currency: initialValues?.currency || 'RUB',
+      currency: initialValues?.currency || DEFAULT_CURRENCY,
     },
   });
 
@@ -170,7 +176,7 @@ export function UserForm({ initialValues, onSubmit, onCancel, isLoading, isEdit 
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    {CURRENCIES.map((currency) => (
+                    {currencies.map((currency) => (
                       <SelectItem key={currency.value} value={currency.value}>
                         {currency.label}
                       </SelectItem>

@@ -1,7 +1,7 @@
 import { createSwaggerSpec } from 'next-swagger-doc';
 
 export const getApiDocs = async () => {
-  const spec = createSwaggerSpec({
+  return createSwaggerSpec({
     apiFolder: 'src/app/api',
     definition: {
       openapi: '3.0.0',
@@ -26,5 +26,4 @@ export const getApiDocs = async () => {
       ],
     },
   });
-  return spec;
 };

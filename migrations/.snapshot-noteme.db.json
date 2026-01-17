@@ -191,7 +191,7 @@
           "primary": false,
           "nullable": false,
           "length": null,
-          "default": "'RUB'",
+          "default": "'USD'",
           "mappedType": "text"
         },
         "default_reminder_days": {

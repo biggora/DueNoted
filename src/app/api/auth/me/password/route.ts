@@ -77,7 +77,7 @@ export const PATCH = apiHandler(async (req: Request) => {
     throw new AuthError('User not found');
   }
 
-  // Verify current password
+  // Verify the current password
   const { comparePassword } = await import('@/lib/password');
   const isValidPassword = await comparePassword(currentPassword, user.passwordHash);
 
@@ -90,8 +90,8 @@ export const PATCH = apiHandler(async (req: Request) => {
 
   // Hash new password
   const { hashPassword } = await import('@/lib/password');
-  const passwordHash = await hashPassword(newPassword);
-  user.passwordHash = passwordHash;
+
+  user.passwordHash = await hashPassword(newPassword);
   user.updatedAt = new Date();
 
   await em.persistAndFlush(user);

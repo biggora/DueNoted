@@ -76,8 +76,6 @@ export async function getTargetDate(
  * @param em - EntityManager
  * @param reminder - The reminder that triggered the notification
  * @param targetDate - The target date
- * @param entityType - Type of entity
- * @param entityId - ID of the entity
  */
 export async function createReminderNotification(
   em: EntityManager,
