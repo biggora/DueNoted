@@ -10,6 +10,44 @@ import { headers } from 'next/headers';
 import { AuthError, ValidationError } from '@/lib/errors';
 import { parse } from 'csv-parse/sync';
 
+/**
+ * @swagger
+ * /api/import:
+ *   post:
+ *     tags:
+ *       - Import
+ *     summary: Import data
+ *     description: Import data from JSON or CSV file
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               file:
+ *                 type: string
+ *                 format: binary
+ *               type:
+ *                 type: string
+ *                 enum: [json, csv-subscriptions, csv-documents]
+ *     responses:
+ *       200:
+ *         description: Import successful
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *       401:
+ *         description: Unauthorized
+ *       400:
+ *         description: Validation error or invalid file format
+ */
 export const POST = apiHandler(async (req: Request) => {
   const headersList = await headers();
   const userId = headersList.get('x-user-id');

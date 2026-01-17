@@ -5,8 +5,37 @@ import { AuthError } from '@/lib/errors';
 import { isEmailConfigured } from '@/lib/email';
 
 /**
- * GET /api/admin/smtp/status
- * Get SMTP configuration status (Admin only)
+ * @swagger
+ * /api/admin/smtp/status:
+ *   get:
+ *     tags:
+ *       - Admin
+ *       - SMTP
+ *     summary: Get SMTP configuration status
+ *     description: Check if SMTP is configured and get current settings (masked). Admin access required.
+ *     responses:
+ *       200:
+ *         description: SMTP status retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     configured:
+ *                       type: boolean
+ *                     host:
+ *                       type: string
+ *                     port:
+ *                       type: number
+ *                     user:
+ *                       type: string
+ *       401:
+ *         description: Unauthorized - Admin access required
  */
 export const GET = apiHandler(async () => {
   const headersList = await headers();

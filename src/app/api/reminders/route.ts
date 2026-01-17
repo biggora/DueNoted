@@ -8,8 +8,73 @@ import { AuthError } from '@/lib/errors';
 import { FilterQuery, QueryOrder } from '@mikro-orm/core';
 
 /**
- * GET /api/reminders
- * List reminders with filters
+ * @swagger
+ * /api/reminders:
+ *   get:
+ *     tags:
+ *       - Reminders
+ *     summary: List reminders
+ *     description: List reminders with optional filters
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *         description: Page number
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 10
+ *         description: Number of items per page
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *         description: Search by title
+ *       - in: query
+ *         name: priority
+ *         schema:
+ *           type: string
+ *           enum: [low, medium, high]
+ *         description: Filter by priority
+ *       - in: query
+ *         name: completed
+ *         schema:
+ *           type: boolean
+ *         description: Filter by completion status
+ *       - in: query
+ *         name: sortBy
+ *         schema:
+ *           type: string
+ *           default: dueDate
+ *         description: Sort field
+ *       - in: query
+ *         name: sortOrder
+ *         schema:
+ *           type: string
+ *           enum: [asc, desc]
+ *           default: desc
+ *         description: Sort order
+ *     responses:
+ *       200:
+ *         description: Reminders retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Reminder'
+ *                 pagination:
+ *                   $ref: '#/components/schemas/Pagination'
+ *       401:
+ *         description: Unauthorized
  */
 export const GET = apiHandler(async (req: Request) => {
   const headersList = await headers();
@@ -63,8 +128,55 @@ export const GET = apiHandler(async (req: Request) => {
 });
 
 /**
- * POST /api/reminders
- * Create a new reminder
+ * @swagger
+ * /api/reminders:
+ *   post:
+ *     tags:
+ *       - Reminders
+ *     summary: Create reminder
+ *     description: Create a new reminder
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - title
+ *               - dueDate
+ *             properties:
+ *               title:
+ *                 type: string
+ *               description:
+ *                 type: string
+ *               amount:
+ *                 type: number
+ *               currency:
+ *                 type: string
+ *               dueDate:
+ *                 type: string
+ *                 format: date-time
+ *               priority:
+ *                 type: string
+ *                 enum: [low, medium, high]
+ *               repeatInterval:
+ *                 type: string
+ *     responses:
+ *       201:
+ *         description: Reminder created successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   $ref: '#/components/schemas/Reminder'
+ *       401:
+ *         description: Unauthorized
+ *       400:
+ *         description: Validation error
  */
 export const POST = apiHandler(async (req: Request) => {
   const headersList = await headers();

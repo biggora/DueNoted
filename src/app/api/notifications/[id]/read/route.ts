@@ -6,8 +6,36 @@ import { headers } from 'next/headers';
 import { AuthError, NotFoundError } from '@/lib/errors';
 
 /**
- * PATCH /api/notifications/:id/read
- * Mark a notification as read
+ * @swagger
+ * /api/notifications/{id}/read:
+ *   patch:
+ *     tags:
+ *       - Notifications
+ *     summary: Mark notification as read
+ *     description: Mark a specific notification as read
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Notification ID
+ *     responses:
+ *       200:
+ *         description: Notification marked as read
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   $ref: '#/components/schemas/Notification'
+ *       404:
+ *         description: Notification not found
+ *       401:
+ *         description: Unauthorized
  */
 export const PATCH = apiHandler(
   async (req: Request, { params }: { params: Promise<{ id: string }> }) => {

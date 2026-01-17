@@ -25,6 +25,34 @@ function toCSV(
   );
 }
 
+/**
+ * @swagger
+ * /api/export/csv:
+ *   get:
+ *     tags:
+ *       - Export
+ *     summary: Export data as CSV
+ *     description: Export subscriptions or documents as a CSV file
+ *     parameters:
+ *       - in: query
+ *         name: type
+ *         required: true
+ *         schema:
+ *           type: string
+ *           enum: [subscriptions, documents]
+ *         description: Type of data to export
+ *     responses:
+ *       200:
+ *         description: CSV export file
+ *         content:
+ *           text/csv:
+ *             schema:
+ *               type: string
+ *       400:
+ *         description: Invalid export type
+ *       401:
+ *         description: Unauthorized
+ */
 export const GET = apiHandler(async (req: Request) => {
   const headersList = await headers();
   const userId = headersList.get('x-user-id');

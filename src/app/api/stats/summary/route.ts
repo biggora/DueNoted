@@ -6,8 +6,34 @@ import { headers } from 'next/headers';
 import { AuthError } from '@/lib/errors';
 
 /**
- * GET /api/stats/summary
- * Get summary stats for dashboard and subscriptions
+ * @swagger
+ * /api/stats/summary:
+ *   get:
+ *     tags:
+ *       - Stats
+ *     summary: Get dashboard summary
+ *     description: Get summary statistics for the dashboard (monthly/yearly total, active subscriptions)
+ *     responses:
+ *       200:
+ *         description: Summary stats retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     monthlyTotal:
+ *                       type: number
+ *                     yearlyTotal:
+ *                       type: number
+ *                     activeCount:
+ *                       type: number
+ *       401:
+ *         description: Unauthorized
  */
 export const GET = apiHandler(async () => {
   const headersList = await headers();

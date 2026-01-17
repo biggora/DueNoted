@@ -8,8 +8,38 @@ import { headers } from 'next/headers';
 import { AuthError, NotFoundError, ForbiddenError } from '@/lib/errors';
 
 /**
- * GET /api/subscriptions/:id
- * Get subscription details
+ * @swagger
+ * /api/subscriptions/{id}:
+ *   get:
+ *     tags:
+ *       - Subscriptions
+ *     summary: Get subscription details
+ *     description: Retrieve detailed information about a specific subscription
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Subscription ID
+ *     responses:
+ *       200:
+ *         description: Subscription details retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   $ref: '#/components/schemas/Subscription'
+ *       404:
+ *         description: Subscription not found
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Forbidden - Access denied
  */
 export const GET = apiHandler(
   async (_req: Request, { params }: { params: Promise<{ id: string }> }) => {
@@ -40,8 +70,61 @@ export const GET = apiHandler(
 );
 
 /**
- * PATCH /api/subscriptions/:id
- * Update a subscription
+ * @swagger
+ * /api/subscriptions/{id}:
+ *   patch:
+ *     tags:
+ *       - Subscriptions
+ *     summary: Update a subscription
+ *     description: Update specific fields of a subscription
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Subscription ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name:
+ *                 type: string
+ *               amount:
+ *                 type: number
+ *               currency:
+ *                 type: string
+ *               billingCycle:
+ *                 type: string
+ *                 enum: [daily, weekly, monthly, quarterly, yearly]
+ *               startDate:
+ *                 type: string
+ *                 format: date-time
+ *               categoryId:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Subscription updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   $ref: '#/components/schemas/Subscription'
+ *       404:
+ *         description: Subscription not found
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Forbidden - Access denied
+ *       400:
+ *         description: Validation error
  */
 export const PATCH = apiHandler(
   async (req: Request, { params }: { params: Promise<{ id: string }> }) => {
@@ -87,8 +170,38 @@ export const PATCH = apiHandler(
 );
 
 /**
- * DELETE /api/subscriptions/:id
- * Delete a subscription
+ * @swagger
+ * /api/subscriptions/{id}:
+ *   delete:
+ *     tags:
+ *       - Subscriptions
+ *     summary: Delete a subscription
+ *     description: Permanently delete a subscription
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Subscription ID
+ *     responses:
+ *       200:
+ *         description: Subscription deleted successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *       404:
+ *         description: Subscription not found
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Forbidden - Access denied
  */
 export const DELETE = apiHandler(
   async (_req: Request, { params }: { params: Promise<{ id: string }> }) => {

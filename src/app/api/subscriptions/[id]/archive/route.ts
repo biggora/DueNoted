@@ -6,8 +6,40 @@ import { headers } from 'next/headers';
 import { AuthError, NotFoundError, ForbiddenError } from '@/lib/errors';
 
 /**
- * POST /api/subscriptions/:id/archive
- * Archive a subscription
+ * @swagger
+ * /api/subscriptions/{id}/archive:
+ *   post:
+ *     tags:
+ *       - Subscriptions
+ *     summary: Archive subscription
+ *     description: Archive a subscription (soft delete)
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Subscription ID
+ *     responses:
+ *       200:
+ *         description: Subscription archived successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *                 data:
+ *                   $ref: '#/components/schemas/Subscription'
+ *       404:
+ *         description: Subscription not found
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Forbidden - Access denied
  */
 export const POST = apiHandler(
   async (_req: Request, { params }: { params: Promise<{ id: string }> }) => {
@@ -46,8 +78,40 @@ export const POST = apiHandler(
 );
 
 /**
- * DELETE /api/subscriptions/:id/archive
- * Unarchive (restore) a subscription
+ * @swagger
+ * /api/subscriptions/{id}/archive:
+ *   delete:
+ *     tags:
+ *       - Subscriptions
+ *     summary: Restore subscription
+ *     description: Unarchive (restore) a subscription
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Subscription ID
+ *     responses:
+ *       200:
+ *         description: Subscription restored successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *                 data:
+ *                   $ref: '#/components/schemas/Subscription'
+ *       404:
+ *         description: Subscription not found
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Forbidden - Access denied
  */
 export const DELETE = apiHandler(
   async (_req: Request, { params }: { params: Promise<{ id: string }> }) => {

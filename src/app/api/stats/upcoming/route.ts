@@ -24,9 +24,58 @@ interface UpcomingEvent {
 }
 
 /**
- * GET /api/stats/upcoming
- * Get upcoming events (subscriptions and documents) sorted by date
- * Returns top 5 events
+ * @swagger
+ * /api/stats/upcoming:
+ *   get:
+ *     tags:
+ *       - Stats
+ *     summary: Get upcoming events
+ *     description: Get top 5 upcoming events (subscriptions and documents) sorted by date
+ *     responses:
+ *       200:
+ *         description: Upcoming events retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: string
+ *                       type:
+ *                         type: string
+ *                         enum: [subscription, document]
+ *                       name:
+ *                         type: string
+ *                       targetDate:
+ *                         type: string
+ *                         format: date-time
+ *                       daysUntil:
+ *                         type: number
+ *                       urgency:
+ *                         type: string
+ *                         enum: [danger, warning, success]
+ *                       amount:
+ *                         type: number
+ *                       currency:
+ *                         type: string
+ *                       category:
+ *                         type: object
+ *                         properties:
+ *                           id:
+ *                             type: string
+ *                           name:
+ *                             type: string
+ *                           color:
+ *                             type: string
+ *       401:
+ *         description: Unauthorized
  */
 export const GET = apiHandler(async () => {
   const headersList = await headers();

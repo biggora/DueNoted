@@ -18,8 +18,47 @@ interface CategoryStats {
 }
 
 /**
- * GET /api/stats/by-category
- * Get spending stats grouped by category
+ * @swagger
+ * /api/stats/by-category:
+ *   get:
+ *     tags:
+ *       - Stats
+ *     summary: Get category statistics
+ *     description: Get spending statistics grouped by category for the current user
+ *     responses:
+ *       200:
+ *         description: Statistics retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       categoryId:
+ *                         type: string
+ *                       categoryName:
+ *                         type: string
+ *                       categoryColor:
+ *                         type: string
+ *                       categoryIcon:
+ *                         type: string
+ *                         nullable: true
+ *                       isSystem:
+ *                         type: boolean
+ *                       monthlyTotal:
+ *                         type: number
+ *                       yearlyTotal:
+ *                         type: number
+ *                       count:
+ *                         type: number
+ *       401:
+ *         description: Unauthorized
  */
 export const GET = apiHandler(async () => {
   const headersList = await headers();

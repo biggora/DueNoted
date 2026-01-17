@@ -7,6 +7,39 @@ import { validateBody, forgotPasswordSchema } from '@/lib/validation';
 import { sendEmail, isEmailConfigured } from '@/lib/email';
 import { getPasswordResetEmailTemplate } from '@/app/email-templates/password-reset';
 
+/**
+ * @swagger
+ * /api/auth/forgot-password:
+ *   post:
+ *     tags:
+ *       - Auth
+ *     summary: Request password reset
+ *     description: Request a password reset email
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - email
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 format: email
+ *     responses:
+ *       200:
+ *         description: Reset info sent (always success)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *       400:
+ *         description: Validation error
+ */
 export async function POST(request: Request) {
   try {
     const body = await request.json();

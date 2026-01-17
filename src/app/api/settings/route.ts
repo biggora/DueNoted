@@ -6,8 +6,30 @@ import { headers } from 'next/headers';
 import { AuthError } from '@/lib/errors';
 
 /**
- * GET /api/settings
- * List all settings (Admin only)
+ * @swagger
+ * /api/settings:
+ *   get:
+ *     tags:
+ *       - Admin
+ *       - Settings
+ *     summary: List settings
+ *     description: List all system settings. Admin access required.
+ *     responses:
+ *       200:
+ *         description: Settings retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Setting'
+ *       401:
+ *         description: Unauthorized - Admin access required
  */
 export const GET = apiHandler(async () => {
   const headersList = await headers();

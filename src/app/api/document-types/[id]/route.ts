@@ -5,6 +5,40 @@ import { apiHandler } from '@/lib/api-wrapper';
 import { headers } from 'next/headers';
 import { AuthError, ValidationError, NotFoundError } from '@/lib/errors';
 
+/**
+ * @swagger
+ * /api/document-types/{id}:
+ *   delete:
+ *     tags:
+ *       - Document Types
+ *     summary: Delete document type
+ *     description: Delete a custom document type. System document types cannot be deleted.
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Document Type ID
+ *     responses:
+ *       200:
+ *         description: Document type deleted successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *       404:
+ *         description: Document type not found
+ *       403:
+ *         description: Forbidden - Cannot delete system document types
+ *       401:
+ *         description: Unauthorized
+ */
 export const DELETE = apiHandler(
   async (req: Request, context: { params: Promise<{ id: string }> }) => {
     const { id } = await context.params;

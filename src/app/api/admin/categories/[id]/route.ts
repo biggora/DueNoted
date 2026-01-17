@@ -7,8 +7,49 @@ import { AuthError, NotFoundError } from '@/lib/errors';
 import { updateCategorySchema, validateBody } from '@/lib/validation';
 
 /**
- * PATCH /api/admin/categories/:id
- * Update a system category (Admin only)
+ * @swagger
+ * /api/admin/categories/{id}:
+ *   patch:
+ *     tags:
+ *       - Admin
+ *       - Categories
+ *     summary: Update a system category
+ *     description: Update a system-wide category. Admin access required.
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Category ID
+ *     requestBody:
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name:
+ *                 type: string
+ *               color:
+ *                 type: string
+ *               icon:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Category updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   $ref: '#/components/schemas/Category'
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Category not found
  */
 export const PATCH = apiHandler(
   async (req: Request, context: { params: Promise<{ id: string }> }) => {
@@ -50,8 +91,37 @@ export const PATCH = apiHandler(
 );
 
 /**
- * DELETE /api/admin/categories/:id
- * Delete a system category (Admin only)
+ * @swagger
+ * /api/admin/categories/{id}:
+ *   delete:
+ *     tags:
+ *       - Admin
+ *       - Categories
+ *     summary: Delete a system category
+ *     description: Delete a system-wide category. Admin access required.
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Category ID
+ *     responses:
+ *       200:
+ *         description: Category deleted successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Category not found
  */
 export const DELETE = apiHandler(
   async (req: Request, context: { params: Promise<{ id: string }> }) => {

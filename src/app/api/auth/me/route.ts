@@ -5,6 +5,32 @@ import { headers } from 'next/headers';
 import { apiHandler } from '@/lib/api-wrapper';
 import { AuthError, NotFoundError } from '@/lib/errors';
 
+/**
+ * @swagger
+ * /api/auth/me:
+ *   get:
+ *     tags:
+ *       - Auth
+ *       - User
+ *     summary: Get current user
+ *     description: Retrieve details of the currently authenticated user
+ *     responses:
+ *       200:
+ *         description: User details retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   $ref: '#/components/schemas/User'
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: User not found
+ */
 export const GET = apiHandler(async () => {
   const headersList = await headers();
   const userId = headersList.get('x-user-id');
@@ -35,6 +61,50 @@ export const GET = apiHandler(async () => {
   });
 });
 
+/**
+ * @swagger
+ * /api/auth/me:
+ *   patch:
+ *     tags:
+ *       - Auth
+ *       - User
+ *     summary: Update current user
+ *     description: Update details of the currently authenticated user
+ *     requestBody:
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name:
+ *                 type: string
+ *               locale:
+ *                 type: string
+ *               theme:
+ *                 type: string
+ *               currency:
+ *                 type: string
+ *               defaultReminderDays:
+ *                 type: array
+ *                 items:
+ *                   type: number
+ *     responses:
+ *       200:
+ *         description: User updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   $ref: '#/components/schemas/User'
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: User not found
+ */
 export const PATCH = apiHandler(async (request: Request) => {
   const headersList = await headers();
   const userId = headersList.get('x-user-id');

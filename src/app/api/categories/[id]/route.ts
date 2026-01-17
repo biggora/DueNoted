@@ -7,8 +7,51 @@ import { headers } from 'next/headers';
 import { AppError, AuthError, NotFoundError } from '@/lib/errors';
 
 /**
- * PATCH /api/categories/:id
- * Update a category
+ * @swagger
+ * /api/categories/{id}:
+ *   patch:
+ *     tags:
+ *       - Categories
+ *     summary: Update category
+ *     description: Update a category. System categories can only be updated by admins.
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Category ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name:
+ *                 type: string
+ *               color:
+ *                 type: string
+ *               icon:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Category updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   $ref: '#/components/schemas/Category'
+ *       404:
+ *         description: Category not found
+ *       403:
+ *         description: Forbidden - Cannot modify system categories or not authorized
+ *       401:
+ *         description: Unauthorized
  */
 export const PATCH = apiHandler(async (req: Request, { params }) => {
   const { id } = await params;
@@ -49,8 +92,38 @@ export const PATCH = apiHandler(async (req: Request, { params }) => {
 });
 
 /**
- * DELETE /api/categories/:id
- * Delete a category
+ * @swagger
+ * /api/categories/{id}:
+ *   delete:
+ *     tags:
+ *       - Categories
+ *     summary: Delete category
+ *     description: Delete a category. System categories cannot be deleted.
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Category ID
+ *     responses:
+ *       200:
+ *         description: Category deleted successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *       404:
+ *         description: Category not found
+ *       403:
+ *         description: Forbidden - Cannot delete system categories or not authorized
+ *       401:
+ *         description: Unauthorized
  */
 export const DELETE = apiHandler(async (_req: Request, { params }) => {
   const { id } = await params;

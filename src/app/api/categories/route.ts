@@ -6,8 +6,29 @@ import { createCategorySchema } from '@/lib/validation';
 import { headers } from 'next/headers';
 
 /**
- * GET /api/categories
- * List categories for the current user and system categories
+ * @swagger
+ * /api/categories:
+ *   get:
+ *     tags:
+ *       - Categories
+ *     summary: List categories
+ *     description: List system categories and user-created categories
+ *     responses:
+ *       200:
+ *         description: Categories retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Category'
+ *       401:
+ *         description: Unauthorized
  */
 export const GET = apiHandler(async () => {
   const headersList = await headers();
@@ -37,8 +58,45 @@ export const GET = apiHandler(async () => {
 });
 
 /**
- * POST /api/categories
- * Create a new user-specific category
+ * @swagger
+ * /api/categories:
+ *   post:
+ *     tags:
+ *       - Categories
+ *     summary: Create category
+ *     description: Create a new user-specific category
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - name
+ *               - color
+ *             properties:
+ *               name:
+ *                 type: string
+ *               color:
+ *                 type: string
+ *               icon:
+ *                 type: string
+ *     responses:
+ *       201:
+ *         description: Category created successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   $ref: '#/components/schemas/Category'
+ *       401:
+ *         description: Unauthorized
+ *       400:
+ *         description: Validation error
  */
 export const POST = apiHandler(async (req: Request) => {
   const headersList = await headers();

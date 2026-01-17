@@ -2,6 +2,27 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { verifyToken, signAccessToken } from '@/lib/jwt';
 
+/**
+ * @swagger
+ * /api/auth/refresh:
+ *   post:
+ *     tags:
+ *       - Auth
+ *     summary: Refresh access token
+ *     description: Get a new access token using a valid refresh token cookie
+ *     responses:
+ *       200:
+ *         description: Token refreshed successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 accessToken:
+ *                   type: string
+ *       401:
+ *         description: Invalid or missing refresh token
+ */
 export async function POST() {
   const cookieStore = await cookies();
   const refreshToken = cookieStore.get('refresh_token')?.value;

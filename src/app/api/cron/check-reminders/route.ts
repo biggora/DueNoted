@@ -4,9 +4,43 @@ import { checkAndSendReminders } from '@/lib/reminder-checker';
 import { apiHandler } from '@/lib/api-wrapper';
 
 /**
- * POST /api/cron/check-reminders
- * Check all reminders and send notifications
- * This endpoint should be called by a cron job (e.g., daily at 09:00)
+ * @swagger
+ * /api/cron/check-reminders:
+ *   post:
+ *     tags:
+ *       - Cron
+ *       - Reminders
+ *     summary: Trigger reminder check
+ *     description: Check all reminders and send notifications. Intended for use by cron jobs.
+ *     responses:
+ *       200:
+ *         description: Reminders checked successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     checked:
+ *                       type: integer
+ *                     sent:
+ *                       type: integer
+ *                     emailsSent:
+ *                       type: integer
+ *                     webhooksSent:
+ *                       type: integer
+ *                     errors:
+ *                       type: array
+ *                       items:
+ *                         type: any
+ *                     message:
+ *                       type: string
+ *       500:
+ *         description: Internal Server Error
  */
 export const POST = apiHandler(async () => {
   const em = await getEM();

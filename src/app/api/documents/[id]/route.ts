@@ -7,8 +7,36 @@ import { headers } from 'next/headers';
 import { AuthError, NotFoundError } from '@/lib/errors';
 
 /**
- * GET /api/documents/:id
- * Get document details
+ * @swagger
+ * /api/documents/{id}:
+ *   get:
+ *     tags:
+ *       - Documents
+ *     summary: Get document details
+ *     description: Get details of a specific document
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Document ID
+ *     responses:
+ *       200:
+ *         description: Document details retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   $ref: '#/components/schemas/Document'
+ *       404:
+ *         description: Document not found
+ *       401:
+ *         description: Unauthorized
  */
 export const GET = apiHandler(
   async (req: Request, context: { params: Promise<{ id: string }> }) => {
@@ -32,8 +60,59 @@ export const GET = apiHandler(
 );
 
 /**
- * PATCH /api/documents/:id
- * Update document
+ * @swagger
+ * /api/documents/{id}:
+ *   patch:
+ *     tags:
+ *       - Documents
+ *     summary: Update document
+ *     description: Update a document
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Document ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name:
+ *                 type: string
+ *               type:
+ *                 type: string
+ *               documentNumber:
+ *                 type: string
+ *               issueDate:
+ *                 type: string
+ *                 format: date-time
+ *               expiryDate:
+ *                 type: string
+ *                 format: date-time
+ *               issuingAuthority:
+ *                 type: string
+ *               notes:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Document updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   $ref: '#/components/schemas/Document'
+ *       404:
+ *         description: Document not found
+ *       401:
+ *         description: Unauthorized
  */
 export const PATCH = apiHandler(
   async (req: Request, context: { params: Promise<{ id: string }> }) => {
@@ -65,8 +144,36 @@ export const PATCH = apiHandler(
 );
 
 /**
- * DELETE /api/documents/:id
- * Delete document
+ * @swagger
+ * /api/documents/{id}:
+ *   delete:
+ *     tags:
+ *       - Documents
+ *     summary: Delete document
+ *     description: Delete a document
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Document ID
+ *     responses:
+ *       200:
+ *         description: Document deleted successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *       404:
+ *         description: Document not found
+ *       401:
+ *         description: Unauthorized
  */
 export const DELETE = apiHandler(
   async (req: Request, context: { params: Promise<{ id: string }> }) => {

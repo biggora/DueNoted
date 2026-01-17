@@ -6,6 +6,41 @@ import { hashResetToken } from '@/lib/token';
 import { hashPassword } from '@/lib/password';
 import { validateBody, resetPasswordSchema } from '@/lib/validation';
 
+/**
+ * @swagger
+ * /api/auth/reset-password:
+ *   post:
+ *     tags:
+ *       - Auth
+ *     summary: Reset password
+ *     description: Reset password using a valid token
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - token
+ *               - password
+ *             properties:
+ *               token:
+ *                 type: string
+ *               password:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Password reset successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *       400:
+ *         description: Invalid or expired token / Validation error
+ */
 export async function POST(request: Request) {
   try {
     const body = await request.json();

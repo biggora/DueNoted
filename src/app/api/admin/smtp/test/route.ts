@@ -11,8 +11,42 @@ const testEmailSchema = z.object({
 });
 
 /**
- * POST /api/admin/smtp/test
- * Send a test email (Admin only)
+ * @swagger
+ * /api/admin/smtp/test:
+ *   post:
+ *     tags:
+ *       - Admin
+ *       - SMTP
+ *     summary: Send a test email
+ *     description: Send a test email to verify SMTP configuration. Admin access required.
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - email
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 format: email
+ *     responses:
+ *       200:
+ *         description: Test email sent successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *       401:
+ *         description: Unauthorized - Admin access required
+ *       400:
+ *         description: Validation error or SMTP not configured
  */
 export const POST = apiHandler(async (req: Request) => {
   const headersList = await headers();

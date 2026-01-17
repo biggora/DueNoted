@@ -7,8 +7,37 @@ import { AuthError, NotFoundError } from '@/lib/errors';
 import { updateUserSchema, validateBody } from '@/lib/validation';
 
 /**
- * GET /api/users/:id
- * Get user details (Admin only)
+ * @swagger
+ * /api/users/{id}:
+ *   get:
+ *     tags:
+ *       - Users
+ *       - Admin
+ *     summary: Get user details
+ *     description: Get detailed information about a user. Admin access required.
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: User ID
+ *     responses:
+ *       200:
+ *         description: User details retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   $ref: '#/components/schemas/User'
+ *       401:
+ *         description: Unauthorized - Admin access required
+ *       404:
+ *         description: User not found
  */
 export const GET = apiHandler(
   async (req: Request, context: { params: Promise<{ id: string }> }) => {
@@ -36,8 +65,59 @@ export const GET = apiHandler(
 );
 
 /**
- * PATCH /api/users/:id
- * Update user (Admin only)
+ * @swagger
+ * /api/users/{id}:
+ *   patch:
+ *     tags:
+ *       - Users
+ *       - Admin
+ *     summary: Update user
+ *     description: Update user details. Admin access required.
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: User ID
+ *     requestBody:
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 format: email
+ *               name:
+ *                 type: string
+ *               role:
+ *                 type: string
+ *                 enum: [user, admin]
+ *               password:
+ *                 type: string
+ *               locale:
+ *                 type: string
+ *               theme:
+ *                 type: string
+ *               currency:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: User updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   $ref: '#/components/schemas/User'
+ *       401:
+ *         description: Unauthorized - Admin access required
+ *       404:
+ *         description: User not found
  */
 export const PATCH = apiHandler(
   async (req: Request, context: { params: Promise<{ id: string }> }) => {
@@ -85,8 +165,37 @@ export const PATCH = apiHandler(
 );
 
 /**
- * DELETE /api/users/:id
- * Delete user (Admin only)
+ * @swagger
+ * /api/users/{id}:
+ *   delete:
+ *     tags:
+ *       - Users
+ *       - Admin
+ *     summary: Delete user
+ *     description: Delete a user account. Admin access required.
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: User ID
+ *     responses:
+ *       200:
+ *         description: User deleted successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *       401:
+ *         description: Unauthorized - Admin access required
+ *       404:
+ *         description: User not found
  */
 export const DELETE = apiHandler(
   async (req: Request, context: { params: Promise<{ id: string }> }) => {

@@ -8,6 +8,24 @@ import { apiHandler } from '@/lib/api-wrapper';
 import { headers } from 'next/headers';
 import { AuthError } from '@/lib/errors';
 
+/**
+ * @swagger
+ * /api/export/json:
+ *   get:
+ *     tags:
+ *       - Export
+ *     summary: Export data as JSON
+ *     description: Export all user data (subscriptions, documents, categories, reminders) as a JSON file
+ *     responses:
+ *       200:
+ *         description: JSON export file
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *       401:
+ *         description: Unauthorized
+ */
 export const GET = apiHandler(async () => {
   const headersList = await headers();
   const userId = headersList.get('x-user-id');

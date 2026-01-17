@@ -8,8 +8,65 @@ import { FilterQuery, QueryOrder } from '@mikro-orm/core';
 import { paginationSchema, validateQuery, createUserSchema, validateBody } from '@/lib/validation';
 
 /**
- * GET /api/users
- * List all users (Admin only)
+ * @swagger
+ * /api/users:
+ *   get:
+ *     tags:
+ *       - Users
+ *       - Admin
+ *     summary: List all users
+ *     description: Retrieve a paginated list of users. Admin access required.
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *         description: Page number
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 10
+ *         description: Number of items per page
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *         description: Search query for name or email
+ *       - in: query
+ *         name: sortBy
+ *         schema:
+ *           type: string
+ *           default: createdAt
+ *         description: Field to sort by
+ *       - in: query
+ *         name: sortOrder
+ *         schema:
+ *           type: string
+ *           enum: [asc, desc]
+ *           default: desc
+ *         description: Sort order
+ *     responses:
+ *       200:
+ *         description: List of users retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/User'
+ *                 pagination:
+ *                   $ref: '#/components/schemas/Pagination'
+ *       401:
+ *         description: Unauthorized - Admin access required
+ *       400:
+ *         description: Validation error
  */
 export const GET = apiHandler(async (req: Request) => {
   const headersList = await headers();
@@ -52,8 +109,57 @@ export const GET = apiHandler(async (req: Request) => {
 });
 
 /**
- * POST /api/users
- * Create a new user (Admin only)
+ * @swagger
+ * /api/users:
+ *   post:
+ *     tags:
+ *       - Users
+ *       - Admin
+ *     summary: Create a user
+ *     description: Create a new user account manually. Admin access required.
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - email
+ *               - password
+ *               - name
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 format: email
+ *               password:
+ *                 type: string
+ *               name:
+ *                 type: string
+ *               role:
+ *                 type: string
+ *                 enum: [user, admin]
+ *               locale:
+ *                 type: string
+ *               theme:
+ *                 type: string
+ *               currency:
+ *                 type: string
+ *     responses:
+ *       201:
+ *         description: User created successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   $ref: '#/components/schemas/User'
+ *       401:
+ *         description: Unauthorized - Admin access required
+ *       400:
+ *         description: Validation error or user already exists
  */
 export const POST = apiHandler(async (req: Request) => {
   const headersList = await headers();

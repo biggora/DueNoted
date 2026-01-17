@@ -6,8 +6,44 @@ import { headers } from 'next/headers';
 import { AuthError } from '@/lib/errors';
 
 /**
- * PATCH /api/auth/me/password
- * Change user password
+ * @swagger
+ * /api/auth/me/password:
+ *   patch:
+ *     tags:
+ *       - Auth
+ *       - User
+ *     summary: Change password
+ *     description: Change the current user's password
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - currentPassword
+ *               - newPassword
+ *             properties:
+ *               currentPassword:
+ *                 type: string
+ *               newPassword:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Password changed successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *       400:
+ *         description: Validation error or incorrect password
+ *       401:
+ *         description: Unauthorized
  */
 export const PATCH = apiHandler(async (req: Request) => {
   const headersList = await headers();

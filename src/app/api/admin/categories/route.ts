@@ -7,8 +7,46 @@ import { AuthError } from '@/lib/errors';
 import { createCategorySchema, validateBody } from '@/lib/validation';
 
 /**
- * POST /api/admin/categories
- * Create a new system category (Admin only)
+ * @swagger
+ * /api/admin/categories:
+ *   post:
+ *     tags:
+ *       - Admin
+ *       - Categories
+ *     summary: Create a system category
+ *     description: Create a new system-wide category. Admin access required.
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - name
+ *               - color
+ *             properties:
+ *               name:
+ *                 type: string
+ *               color:
+ *                 type: string
+ *               icon:
+ *                 type: string
+ *     responses:
+ *       201:
+ *         description: Category created successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   $ref: '#/components/schemas/Category'
+ *       401:
+ *         description: Unauthorized - Admin access required
+ *       400:
+ *         description: Validation error
  */
 export const POST = apiHandler(async (req: Request) => {
   const headersList = await headers();

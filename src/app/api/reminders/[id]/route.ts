@@ -7,7 +7,36 @@ import { headers } from 'next/headers';
 import { AuthError, NotFoundError } from '@/lib/errors';
 
 /**
- * GET /api/reminders/:id
+ * @swagger
+ * /api/reminders/{id}:
+ *   get:
+ *     tags:
+ *       - Reminders
+ *     summary: Get reminder details
+ *     description: Get details of a specific reminder
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Reminder ID
+ *     responses:
+ *       200:
+ *         description: Reminder details retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   $ref: '#/components/schemas/Reminder'
+ *       404:
+ *         description: Reminder not found
+ *       401:
+ *         description: Unauthorized
  */
 export const GET = apiHandler(
   async (req: Request, context: { params: Promise<{ id: string }> }) => {
@@ -31,7 +60,54 @@ export const GET = apiHandler(
 );
 
 /**
- * PATCH /api/reminders/:id
+ * @swagger
+ * /api/reminders/{id}:
+ *   patch:
+ *     tags:
+ *       - Reminders
+ *     summary: Update reminder
+ *     description: Update a reminder
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Reminder ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               title:
+ *                 type: string
+ *               amount:
+ *                 type: number
+ *               currency:
+ *                 type: string
+ *               date:
+ *                 type: string
+ *                 format: date-time
+ *               isPaid:
+ *                 type: boolean
+ *     responses:
+ *       200:
+ *         description: Reminder updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   $ref: '#/components/schemas/Reminder'
+ *       404:
+ *         description: Reminder not found
+ *       401:
+ *         description: Unauthorized
  */
 export const PATCH = apiHandler(
   async (req: Request, context: { params: Promise<{ id: string }> }) => {
@@ -63,7 +139,36 @@ export const PATCH = apiHandler(
 );
 
 /**
- * DELETE /api/reminders/:id
+ * @swagger
+ * /api/reminders/{id}:
+ *   delete:
+ *     tags:
+ *       - Reminders
+ *     summary: Delete reminder
+ *     description: Delete a reminder
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Reminder ID
+ *     responses:
+ *       200:
+ *         description: Reminder deleted successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *       404:
+ *         description: Reminder not found
+ *       401:
+ *         description: Unauthorized
  */
 export const DELETE = apiHandler(
   async (req: Request, context: { params: Promise<{ id: string }> }) => {
