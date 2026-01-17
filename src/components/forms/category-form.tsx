@@ -16,6 +16,9 @@ import {
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { Check } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Smile } from 'lucide-react';
+import EmojiPicker, { Theme as EmojiTheme } from 'emoji-picker-react';
 import { useEffect } from 'react';
 
 const COLORS = [
@@ -80,11 +83,40 @@ export function CategoryForm({ initialValues, onSubmit, onCancel, isLoading }: C
           control={form.control}
           name="icon"
           render={({ field }) => (
-            <FormItem>
+            <FormItem className="flex flex-col">
               <FormLabel>Icon (Emoji)</FormLabel>
-              <FormControl>
-                <Input placeholder="e.g. 📺" {...field} value={field.value || ''} maxLength={2} />
-              </FormControl>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <FormControl>
+                    <Button
+                      variant="outline"
+                      role="combobox"
+                      className={cn(
+                        'w-full justify-between pl-3 font-normal',
+                        !field.value && 'text-muted-foreground'
+                      )}
+                    >
+                      {field.value ? (
+                        <span className="flex items-center gap-2">
+                          <span className="text-xl">{field.value}</span>
+                          <span>Value Selected</span>
+                        </span>
+                      ) : (
+                        <span>Select Icon</span>
+                      )}
+                      <Smile className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                  </FormControl>
+                </PopoverTrigger>
+                <PopoverContent className="w-full p-0" align="start">
+                  <EmojiPicker
+                    theme={EmojiTheme.AUTO}
+                    onEmojiClick={(data) => field.onChange(data.emoji)}
+                    width="100%"
+                    height={350}
+                  />
+                </PopoverContent>
+              </Popover>
               <FormMessage />
             </FormItem>
           )}

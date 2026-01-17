@@ -1,13 +1,21 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
-import { CheckCircle2, XCircle, Mail, Send } from 'lucide-react';
+
+import { CheckCircle2, XCircle, Mail, Send, Download, Loader2 } from 'lucide-react';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 interface SmtpStatus {
   configured: boolean;
@@ -158,6 +166,104 @@ export default function AdminSettingsPage() {
           )}
         </CardContent>
       </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Download className="h-5 w-5 transform rotate-180" />
+            Import Data
+          </CardTitle>
+          <CardDescription>
+            Import data from JSON or CSV files. Supported CSV formats: Subscriptions, Documents.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <ImportDataForm />
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function ImportDataForm() {
+  const [file, setFile] = useState<File | null>(null);
+  const [importType, setImportType] = useState('json');
+  const [loading, setLoading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleImport = async () => {
+    if (!file) {
+      toast.error('Please select a file');
+      return;
+    }
+
+    setLoading(true);
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('type', importType);
+
+    try {
+      const res = await fetch('/api/import', {
+        method: 'POST',
+        body: formData,
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        toast.success('Data imported successfully');
+        setFile(null);
+        if (fileInputRef.current) fileInputRef.current.value = '';
+      } else {
+        toast.error(data.message || 'Import failed');
+      }
+    } catch (error) {
+      console.error('Import error:', error);
+      toast.error('Failed to import data');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="grid w-full max-w-sm items-center gap-1.5">
+        <Label htmlFor="import-type">Import Type</Label>
+        <Select value={importType} onValueChange={setImportType}>
+          <SelectTrigger id="import-type">
+            <SelectValue placeholder="Select type" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="json">Full Backup (JSON)</SelectItem>
+            <SelectItem value="csv-subscriptions">Subscriptions (CSV)</SelectItem>
+            <SelectItem value="csv-documents">Documents (CSV)</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className="grid w-full max-w-sm items-center gap-1.5">
+        <Label htmlFor="file">File</Label>
+        <Input
+          ref={fileInputRef}
+          id="file"
+          type="file"
+          accept={importType === 'json' ? '.json' : '.csv'}
+          onChange={(e) => setFile(e.target.files?.[0] || null)}
+        />
+      </div>
+
+      <Button onClick={handleImport} disabled={loading || !file}>
+        {loading ? (
+          <>
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            Importing...
+          </>
+        ) : (
+          <>
+            <Download className="mr-2 h-4 w-4 transform rotate-180" />
+            Import
+          </>
+        )}
+      </Button>
     </div>
   );
 }

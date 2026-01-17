@@ -9,11 +9,14 @@ import { User } from '@/entities/User';
 import { Document } from '@/entities/Document';
 import { Notification } from '@/entities/Notification';
 
+import { DocumentType } from '@/entities/DocumentType';
+
 export default defineConfig({
   dbName: './data/noteme.db',
   entities: [
     Category,
     Document,
+    DocumentType,
     Notification,
     Reminder,
     Subscription,

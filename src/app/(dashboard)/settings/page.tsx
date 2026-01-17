@@ -28,6 +28,7 @@ import {
   Download,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { DocumentTypesSettings } from '@/components/settings/document-types-settings';
 
 interface UserSettings {
   name: string;
@@ -403,6 +404,8 @@ export default function SettingsPage() {
           </div>
         </CardContent>
       </Card>
+
+      <DocumentTypesSettings />
 
       <Card>
         <CardHeader>

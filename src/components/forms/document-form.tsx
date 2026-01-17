@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -26,18 +27,17 @@ import { format } from 'date-fns';
 import { CalendarIcon, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-const documentTypes = [
+const defaultDocumentTypes = [
   { value: 'passport', label: 'Passport' },
   { value: 'visa', label: 'Visa' },
   { value: 'driver_license', label: 'Driver License' },
   { value: 'insurance', label: 'Insurance' },
   { value: 'certificate', label: 'Certificate' },
-  { value: 'custom', label: 'Custom' },
 ] as const;
 
 const formSchema = z.object({
   name: z.string().min(1, 'Name is required'),
-  type: z.enum(['passport', 'visa', 'driver_license', 'insurance', 'certificate', 'custom']),
+  type: z.string().min(1, 'Type is required'),
   customType: z.string().optional(),
   documentNumber: z.string().optional(),
   issueDate: z.date().optional(),
@@ -70,7 +70,30 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
     },
   });
 
+  const [availableTypes, setAvailableTypes] = useState<{ value: string; label: string }[]>([
+    ...defaultDocumentTypes,
+  ]);
   const selectedType = useWatch({ control: form.control, name: 'type' });
+
+  useEffect(() => {
+    fetch('/api/document-types')
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success) {
+          const userTypes = data.data
+            .map((t: { name: string }) => ({
+              value: t.name,
+              label: t.name,
+            }))
+            .filter(
+              (t: { value: string }) => !defaultDocumentTypes.some((dt) => dt.value === t.value)
+            );
+
+          setAvailableTypes([...defaultDocumentTypes, ...userTypes]);
+        }
+      })
+      .catch((err: unknown) => console.error('Failed to fetch types', err));
+  }, []);
 
   return (
     <Form {...form}>
@@ -103,11 +126,12 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    {documentTypes.map((type) => (
+                    {availableTypes.map((type) => (
                       <SelectItem key={type.value} value={type.value}>
                         {type.label}
                       </SelectItem>
                     ))}
+                    <SelectItem value="custom">Other (Custom)</SelectItem>
                   </SelectContent>
                 </Select>
                 <FormMessage />
