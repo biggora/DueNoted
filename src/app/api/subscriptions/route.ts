@@ -10,6 +10,7 @@ import { headers } from 'next/headers';
 import { AuthError } from '@/lib/errors';
 import { QueryOrder, FilterQuery } from '@mikro-orm/core';
 import { subDays } from 'date-fns';
+import { NEXT_BILLING_DATE } from '@/lib/constants';
 
 /**
  * @swagger
@@ -130,7 +131,7 @@ export const GET = apiHandler(async (req: Request) => {
   const categoryId = searchParams.get('categoryId');
   const status = searchParams.get('status'); // active, inactive, all
   const archived = searchParams.get('archived'); // true, false, or null for all
-  const sortBy = searchParams.get('sortBy') || 'nextBillingDate';
+  const sortBy = searchParams.get('sortBy') || NEXT_BILLING_DATE;
   const sortOrder = searchParams.get('sortOrder') === 'desc' ? QueryOrder.DESC : QueryOrder.ASC;
 
   const em = await getEM();

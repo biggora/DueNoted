@@ -31,7 +31,7 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { ConfirmationDialog } from '@/components/shared/confirmation-dialog';
 import { cn } from '@/lib/utils';
 import { useLocale } from '@/providers/locale-provider';
-import { DEFAULT_CURRENCY } from '@/lib/constants';
+import { DEFAULT_CURRENCY, NEXT_BILLING_DATE } from '@/lib/constants';
 
 export default function SubscriptionsPage() {
   const { t } = useLocale();
@@ -52,7 +52,7 @@ export default function SubscriptionsPage() {
 
   const [search, setSearch] = useState('');
   const [categoryId, setCategoryId] = useState<string>('all');
-  const [sortBy, setSortBy] = useState('nextBillingDate');
+  const [sortBy, setSortBy] = useState(NEXT_BILLING_DATE);
   const [view, setView] = useState<'grid' | 'list'>('grid');
 
   const filteredSubscriptions = subscriptions.filter((sub) => {
@@ -193,7 +193,7 @@ export default function SubscriptionsPage() {
                 <SelectValue placeholder={t('subscriptions.sortBy', 'Sort by')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="nextBillingDate">
+                <SelectItem value={NEXT_BILLING_DATE}>
                   {t('subscriptions.nextPayment', 'Next Payment')}
                 </SelectItem>
                 <SelectItem value="amount">{t('subscriptions.amount', 'Amount')}</SelectItem>

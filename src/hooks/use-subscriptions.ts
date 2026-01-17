@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { toast } from 'sonner';
 import { BillingCycle } from '@/config';
+import { NEXT_BILLING_DATE } from '@/lib/constants';
 
 export interface Subscription {
   id: string;
@@ -58,7 +59,7 @@ export function useSubscriptions() {
           page: (params.page || 1).toString(),
           limit: (params.limit || 10).toString(),
           search: params.search || '',
-          sortBy: params.sortBy || 'nextBillingDate',
+          sortBy: params.sortBy || NEXT_BILLING_DATE,
           sortOrder: params.sortOrder || 'asc',
         });
 

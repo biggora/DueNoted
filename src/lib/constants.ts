@@ -10,3 +10,6 @@ export const DEFAULT_THEME = UserThemes.SYSTEM;
 
 export const COOKIE_NAME_JWT = 'noteme-jwt';
 export const COOKIE_NAME_THEME = DEFAULT_THEME;
+
+export const NEXT_BILLING_DATE = 'nextBillingDate';
+export const DEFAULT_BILLING_INTERVAL = 'monthly';

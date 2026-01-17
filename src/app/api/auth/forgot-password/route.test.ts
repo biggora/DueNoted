@@ -1,0 +1,97 @@
+import { describe, it, expect, vi, beforeEach, Mock } from 'vitest';
+import { POST } from './route';
+import { getEM } from '@/lib/db';
+import { User } from '@/entities/User';
+
+vi.mock('@/lib/db');
+vi.mock('@/lib/token', () => ({
+  generateResetToken: vi.fn(() => ({
+    token: 'reset-token',
+    hashedToken: 'hashed-reset-token',
+    expiresAt: new Date(Date.now() + 3600000),
+  })),
+}));
+vi.mock('@/lib/email', () => ({
+  sendEmail: vi.fn(),
+  isEmailConfigured: vi.fn(() => false),
+}));
+
+describe('POST /api/auth/forgot-password', () => {
+  const mockEM = {
+    findOne: vi.fn(),
+    nativeUpdate: vi.fn(),
+    create: vi.fn(),
+    persistAndFlush: vi.fn(),
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (getEM as Mock).mockResolvedValue(mockEM);
+  });
+
+  it('should return 200 for existing user email', async () => {
+    const mockUser = {
+      id: '1',
+      email: 'test@example.com',
+      name: 'Test User',
+    };
+
+    mockEM.findOne.mockResolvedValue(mockUser);
+    mockEM.create.mockReturnValue({ id: 'token-1' });
+
+    const request = new Request('http://localhost/api/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email: 'test@example.com' }),
+    });
+
+    const response = await POST(request);
+    const data = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(data.message).toBe('If the email exists, a reset link has been sent');
+    expect(mockEM.findOne).toHaveBeenCalledWith(User, { email: 'test@example.com' });
+    expect(mockEM.persistAndFlush).toHaveBeenCalled();
+  });
+
+  it('should return 200 even for non-existing email (prevent enumeration)', async () => {
+    mockEM.findOne.mockResolvedValue(null);
+
+    const request = new Request('http://localhost/api/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email: 'nonexistent@example.com' }),
+    });
+
+    const response = await POST(request);
+    const data = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(data.message).toBe('If the email exists, a reset link has been sent');
+    expect(mockEM.persistAndFlush).not.toHaveBeenCalled();
+  });
+
+  it('should return 400 for invalid email format', async () => {
+    const request = new Request('http://localhost/api/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email: 'invalid-email' }),
+    });
+
+    const response = await POST(request);
+    const data = await response.json();
+
+    expect(response.status).toBe(400);
+    expect(data.error).toBe('Validation Error');
+  });
+
+  it('should return 400 for missing email', async () => {
+    const request = new Request('http://localhost/api/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+
+    const response = await POST(request);
+    const data = await response.json();
+
+    expect(response.status).toBe(400);
+    expect(data.error).toBe('Validation Error');
+  });
+});

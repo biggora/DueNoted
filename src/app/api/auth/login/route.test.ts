@@ -1,0 +1,110 @@
+import { describe, it, expect, vi, beforeEach, Mock } from 'vitest';
+import { POST } from './route';
+import { getEM } from '@/lib/db';
+import { comparePassword } from '@/lib/password';
+import { signAccessToken, signRefreshToken } from '@/lib/jwt';
+import { User } from '@/entities/User';
+
+vi.mock('@/lib/db');
+vi.mock('@/lib/password');
+vi.mock('@/lib/jwt');
+
+describe('POST /api/auth/login', () => {
+  const mockEM = {
+    findOne: vi.fn(),
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (getEM as Mock).mockResolvedValue(mockEM);
+  });
+
+  it('should return 200 and tokens on successful login', async () => {
+    const mockUser = {
+      id: '1',
+      email: 'test@example.com',
+      passwordHash: 'hashed-password',
+      role: 'user',
+    };
+
+    mockEM.findOne.mockResolvedValue(mockUser);
+    (comparePassword as Mock).mockResolvedValue(true);
+    (signAccessToken as Mock).mockResolvedValue('access-token');
+    (signRefreshToken as Mock).mockResolvedValue('refresh-token');
+
+    const request = new Request('http://localhost/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: 'test@example.com',
+        password: 'password123',
+      }),
+    });
+
+    const response = await POST(request);
+    const data = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(data.user.id).toBe('1');
+    expect(data.accessToken).toBe('access-token');
+    expect(mockEM.findOne).toHaveBeenCalledWith(User, { email: 'test@example.com' });
+  });
+
+  it('should return 401 for invalid email', async () => {
+    mockEM.findOne.mockResolvedValue(null);
+
+    const request = new Request('http://localhost/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: 'wrong@example.com',
+        password: 'password123',
+      }),
+    });
+
+    const response = await POST(request);
+    const data = await response.json();
+
+    expect(response.status).toBe(401);
+    expect(data.error).toBe('Invalid credentials');
+  });
+
+  it('should return 401 for invalid password', async () => {
+    const mockUser = {
+      id: '1',
+      email: 'test@example.com',
+      passwordHash: 'hashed-password',
+    };
+
+    mockEM.findOne.mockResolvedValue(mockUser);
+    (comparePassword as Mock).mockResolvedValue(false);
+
+    const request = new Request('http://localhost/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: 'test@example.com',
+        password: 'wrong-password',
+      }),
+    });
+
+    const response = await POST(request);
+    const data = await response.json();
+
+    expect(response.status).toBe(401);
+    expect(data.error).toBe('Invalid credentials');
+  });
+
+  it('should return 400 for validation error', async () => {
+    const request = new Request('http://localhost/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: 'invalid-email',
+        // password missing
+      }),
+    });
+
+    const response = await POST(request);
+    const data = await response.json();
+
+    expect(response.status).toBe(400);
+    expect(data.error).toBe('Validation Error');
+  });
+});

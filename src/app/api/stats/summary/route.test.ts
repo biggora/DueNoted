@@ -1,0 +1,40 @@
+import { describe, it, expect, vi, beforeEach, Mock } from 'vitest';
+import { GET } from './route';
+import { getEM } from '@/lib/db';
+import { headers } from 'next/headers';
+
+vi.mock('@/lib/db');
+vi.mock('next/headers', () => ({
+  headers: vi.fn(),
+}));
+
+describe('/api/stats/summary', () => {
+  const mockEM = {
+    find: vi.fn(),
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (getEM as Mock).mockResolvedValue(mockEM);
+  });
+
+  it('should calculate monthly and yearly totals correctly', async () => {
+    (headers as Mock).mockResolvedValue({
+      get: vi.fn().mockReturnValue('user-1'),
+    });
+
+    const mockSubscriptions = [
+      { amount: 10, billingCycle: 'monthly' },
+      { amount: 120, billingCycle: 'yearly' },
+    ];
+    mockEM.find.mockResolvedValue(mockSubscriptions);
+
+    const response = await GET(new Request('http://localhost'), { params: Promise.resolve({}) });
+    const data = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(data.data.monthlyTotal).toBe(20); // 10 + (120/12)
+    expect(data.data.yearlyTotal).toBe(240); // 20 * 12
+    expect(data.data.activeCount).toBe(2);
+  });
+});

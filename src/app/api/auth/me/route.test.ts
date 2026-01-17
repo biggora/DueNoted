@@ -1,0 +1,87 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { GET, PATCH } from './route';
+import { getEM } from '@/lib/db';
+import { headers } from 'next/headers';
+import { Mock } from 'vitest';
+
+vi.mock('@/lib/db');
+vi.mock('next/headers', () => ({
+  headers: vi.fn(),
+  cookies: vi.fn(),
+}));
+
+describe('/api/auth/me', () => {
+  const mockEM = {
+    findOne: vi.fn(),
+    flush: vi.fn(),
+  };
+
+  const mockUser = {
+    id: 'user-1',
+    email: 'test@example.com',
+    name: 'Test User',
+    role: 'user',
+    locale: 'en',
+    theme: 'light',
+    currency: 'USD',
+    defaultReminderDays: [30, 7, 1],
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (getEM as Mock).mockResolvedValue(mockEM);
+  });
+
+  describe('GET', () => {
+    it('should return user data for authenticated user', async () => {
+      (headers as Mock).mockResolvedValue({
+        get: vi.fn().mockReturnValue('user-1'),
+      });
+      mockEM.findOne.mockResolvedValue(mockUser);
+
+      const request = new Request('http://localhost/api/auth/me');
+      const response = await GET(request, { params: Promise.resolve({}) });
+      const data = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(data.success).toBe(true);
+      expect(data.data.id).toBe('user-1');
+    });
+
+    it('should return 401 if no user-id header', async () => {
+      (headers as Mock).mockResolvedValue({
+        get: vi.fn().mockReturnValue(null),
+      });
+
+      const request = new Request('http://localhost/api/auth/me');
+      const response = await GET(request, { params: Promise.resolve({}) });
+      const data = await response.json();
+
+      expect(response.status).toBe(401);
+      expect(data.success).toBe(false);
+    });
+  });
+
+  describe('PATCH', () => {
+    it('should update user and return 200', async () => {
+      (headers as Mock).mockResolvedValue({
+        get: vi.fn().mockReturnValue('user-1'),
+      });
+      const userInstance = { ...mockUser };
+      mockEM.findOne.mockResolvedValue(userInstance);
+
+      const request = new Request('http://localhost/api/auth/me', {
+        method: 'PATCH',
+        body: JSON.stringify({ name: 'Updated Name' }),
+      });
+
+      const response = await PATCH(request, { params: Promise.resolve({}) });
+      const data = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(data.data.name).toBe('Updated Name');
+      expect(userInstance.name).toBe('Updated Name');
+      expect(mockEM.flush).toHaveBeenCalled();
+    });
+  });
+});
