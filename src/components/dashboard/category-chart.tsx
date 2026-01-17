@@ -1,0 +1,129 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { PieChart } from 'lucide-react';
+import { PieChart as RechartsPie, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
+
+interface CategoryStats {
+  categoryId: string;
+  categoryName: string;
+  categoryColor: string;
+  categoryIcon: string | null;
+  monthlyTotal: number;
+  yearlyTotal: number;
+  count: number;
+  [key: string]: string | number | null;
+}
+
+interface ApiResponse {
+  success: boolean;
+  data: CategoryStats[];
+}
+
+export function CategoryChart() {
+  const [data, setData] = useState<CategoryStats[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    fetch('/api/stats/by-category')
+      .then((res) => res.json())
+      .then((response: ApiResponse) => {
+        if (response.success) {
+          // Filter out categories with 0 spending
+          setData(response.data.filter((item) => item.monthlyTotal > 0));
+        }
+      })
+      .catch(console.error)
+      .finally(() => setIsLoading(false));
+  }, []);
+
+  const formatCurrency = (value: number) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    }).format(value);
+  };
+
+  const totalMonthly = data.reduce((sum, item) => sum + item.monthlyTotal, 0);
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <PieChart className="h-5 w-5" />
+          Spending by Category
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        {isLoading ? (
+          <div className="flex items-center justify-center h-64 text-muted-foreground">
+            Loading...
+          </div>
+        ) : data.length > 0 ? (
+          <div className="space-y-4">
+            <div className="h-64">
+              <ResponsiveContainer width="100%" height="100%">
+                <RechartsPie>
+                  <Pie
+                    data={data}
+                    dataKey="monthlyTotal"
+                    nameKey="categoryName"
+                    cx="50%"
+                    cy="50%"
+                    outerRadius={80}
+                    innerRadius={50}
+                    paddingAngle={2}
+                    label={false}
+                  >
+                    {data.map((entry) => (
+                      <Cell key={entry.categoryId} fill={entry.categoryColor} />
+                    ))}
+                  </Pie>
+                  <Tooltip
+                    formatter={(value) => formatCurrency(Number(value))}
+                    contentStyle={{
+                      backgroundColor: 'hsl(var(--card))',
+                      border: '1px solid hsl(var(--border))',
+                      borderRadius: '8px',
+                    }}
+                  />
+                </RechartsPie>
+              </ResponsiveContainer>
+            </div>
+
+            <div className="space-y-2 pt-2 border-t">
+              {data.slice(0, 5).map((item) => (
+                <div key={item.categoryId} className="flex items-center justify-between text-sm">
+                  <div className="flex items-center gap-2">
+                    <div
+                      className="w-3 h-3 rounded-full"
+                      style={{ backgroundColor: item.categoryColor }}
+                    />
+                    <span>{item.categoryName}</span>
+                    <span className="text-xs text-muted-foreground">({item.count})</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium">{formatCurrency(item.monthlyTotal)}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {totalMonthly > 0
+                        ? `${((item.monthlyTotal / totalMonthly) * 100).toFixed(0)}%`
+                        : '0%'}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center h-64 text-muted-foreground">
+            <PieChart className="h-12 w-12 mb-2 opacity-50" />
+            <p>No category data</p>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

@@ -1,0 +1,142 @@
+import { z } from 'zod';
+
+export const idSchema = z.string().uuid();
+export const emailSchema = z.string().email();
+
+export const paginationSchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(10),
+  search: z.string().optional(),
+});
+
+export const registerSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(8, 'Password must be at least 8 characters'),
+  name: z.string().min(2, 'Name must be at least 2 characters'),
+});
+
+export const loginSchema = z.object({
+  email: z.string().email(),
+  password: z.string(),
+});
+
+export const forgotPasswordSchema = z.object({
+  email: z.string().email('Invalid email address'),
+});
+
+export const resetPasswordSchema = z.object({
+  token: z.string().min(1, 'Token is required'),
+  password: z.string().min(8, 'Password must be at least 8 characters'),
+});
+
+export function validateBody<T>(schema: z.ZodSchema<T>, body: unknown): T {
+  return schema.parse(body);
+}
+
+export function validateQuery<T>(schema: z.ZodSchema<T>, searchParams: URLSearchParams): T {
+  // Convert URLSearchParams to object
+  const params: Record<string, unknown> = {};
+  for (const [key, value] of searchParams.entries()) {
+    params[key] = value;
+  }
+  return schema.parse(params);
+}
+
+export const createCategorySchema = z.object({
+  name: z.string().min(1, 'Name is required'),
+  color: z.string().regex(/^#([0-9A-F]{3}){1,2}$/i, 'Invalid color hex code'),
+  icon: z.string().nullable().optional(),
+});
+
+export const updateCategorySchema = z.object({
+  name: z.string().min(1, 'Name is required').optional(),
+  color: z
+    .string()
+    .regex(/^#([0-9A-F]{3}){1,2}$/i, 'Invalid color hex code')
+    .optional(),
+  icon: z.union([z.string().nullable(), z.literal('')]).optional(),
+});
+
+export const createSubscriptionSchema = z.object({
+  name: z.string().min(1, 'Name is required'),
+  description: z.string().optional(),
+  categoryId: z.string().uuid().optional().nullable(),
+  amount: z.coerce.number().positive('Amount must be positive'),
+  currency: z.string().min(1, 'Currency is required').default('RUB'),
+  billingCycle: z.enum(['daily', 'weekly', 'monthly', 'quarterly', 'yearly']),
+  startDate: z.preprocess((arg) => {
+    if (typeof arg === 'string' || arg instanceof Date) return new Date(arg);
+    return arg;
+  }, z.date()),
+  isActive: z.boolean().default(true),
+  url: z.string().url('Invalid URL').optional().or(z.literal('')),
+  notes: z.string().optional(),
+});
+
+export const updateSubscriptionSchema = createSubscriptionSchema.partial();
+
+export const createDocumentSchema = z.object({
+  name: z.string().min(1, 'Name is required'),
+  type: z.enum(['passport', 'visa', 'driver_license', 'insurance', 'certificate', 'custom']),
+  customType: z.string().optional(),
+  documentNumber: z.string().optional(),
+  issueDate: z
+    .preprocess((arg) => {
+      if (typeof arg === 'string' || arg instanceof Date) return new Date(arg);
+      return arg;
+    }, z.date())
+    .optional(),
+  expiryDate: z.preprocess((arg) => {
+    if (typeof arg === 'string' || arg instanceof Date) return new Date(arg);
+    return arg;
+  }, z.date()),
+  issuingAuthority: z.string().optional(),
+  notes: z.string().optional(),
+});
+
+export const updateDocumentSchema = createDocumentSchema.partial();
+
+export const createReminderSchema = z.object({
+  title: z.string().min(1, 'Title is required'),
+  description: z.string().optional(),
+  dueDate: z.preprocess((arg) => {
+    if (typeof arg === 'string' || arg instanceof Date) return new Date(arg);
+    return arg;
+  }, z.date()),
+  priority: z.enum(['low', 'medium', 'high']).default('medium'),
+  isCompleted: z.boolean().default(false),
+  entityType: z.enum(['subscription', 'document', 'manual']).optional().default('manual'),
+  entityId: z.string().uuid().optional(),
+  notifyVia: z.enum(['app', 'email', 'webhook']).default('app'),
+  webhookUrl: z.string().url().optional().or(z.literal('')),
+  isEnabled: z.boolean().default(true),
+  daysBefore: z.coerce.number().int().min(0).optional(),
+});
+
+export const updateReminderSchema = createReminderSchema.partial();
+
+// Notification schemas
+export const notificationFilterSchema = z.object({
+  type: z.enum(['info', 'warning', 'danger']).optional(),
+  isRead: z.coerce.boolean().optional(),
+});
+
+// User schemas
+export const createUserSchema = z.object({
+  email: z.string().email('Invalid email address'),
+  password: z.string().min(8, 'Password must be at least 8 characters'),
+  name: z.string().min(2, 'Name must be at least 2 characters'),
+  role: z.enum(['user', 'admin']).default('user'),
+  locale: z.enum(['ru', 'en']).default('ru'),
+  theme: z.enum(['light', 'dark', 'system']).default('system'),
+  currency: z.string().min(1, 'Currency is required').default('RUB'),
+});
+
+export const updateUserSchema = createUserSchema.partial().extend({
+  password: z.string().min(8, 'Password must be at least 8 characters').optional(),
+});
+
+// Helper to convert string role to UserRole enum
+export function mapRoleToEnum(role: 'user' | 'admin'): 'user' | 'admin' {
+  return role;
+}

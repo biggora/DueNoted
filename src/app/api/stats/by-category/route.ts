@@ -1,0 +1,111 @@
+import { NextResponse } from 'next/server';
+import { getEM } from '@/lib/db';
+import { Subscription } from '@/entities/Subscription';
+import { Category } from '@/entities/Category';
+import { apiHandler } from '@/lib/api-wrapper';
+import { headers } from 'next/headers';
+import { AuthError } from '@/lib/errors';
+
+interface CategoryStats {
+  categoryId: string;
+  categoryName: string;
+  categoryColor: string;
+  categoryIcon: string | null;
+  monthlyTotal: number;
+  yearlyTotal: number;
+  count: number;
+}
+
+/**
+ * GET /api/stats/by-category
+ * Get spending stats grouped by category
+ */
+export const GET = apiHandler(async () => {
+  const headersList = await headers();
+  const userId = headersList.get('x-user-id');
+
+  if (!userId) {
+    throw new AuthError();
+  }
+
+  const em = await getEM();
+
+  // Get all active, non-archived subscriptions for the user
+  const subscriptions = await em.find(Subscription, {
+    user: userId,
+    isActive: true,
+    isArchived: false,
+  });
+
+  // Get all categories
+  const categories = await em.find(Category, {});
+
+  // Create category map
+  const categoryMap = new Map<string, CategoryStats>();
+
+  categories.forEach((cat) => {
+    categoryMap.set(cat.id, {
+      categoryId: cat.id,
+      categoryName: cat.name,
+      categoryColor: cat.color,
+      categoryIcon: cat.icon || null,
+      monthlyTotal: 0,
+      yearlyTotal: 0,
+      count: 0,
+    });
+  });
+
+  // Calculate totals per category
+  subscriptions.forEach((sub) => {
+    let monthly = 0;
+
+    switch (sub.billingCycle) {
+      case 'daily':
+        monthly = sub.amount * 30.44; // Average month
+        break;
+      case 'weekly':
+        monthly = (sub.amount * 52) / 12;
+        break;
+      case 'monthly':
+        monthly = sub.amount;
+        break;
+      case 'quarterly':
+        monthly = sub.amount / 3;
+        break;
+      case 'yearly':
+        monthly = sub.amount / 12;
+        break;
+    }
+
+    const categoryId = sub.category?.id || 'uncategorized';
+
+    if (!categoryMap.has(categoryId)) {
+      categoryMap.set(categoryId, {
+        categoryId,
+        categoryName: 'Uncategorized',
+        categoryColor: '#6B7280',
+        categoryIcon: '📦',
+        monthlyTotal: 0,
+        yearlyTotal: 0,
+        count: 0,
+      });
+    }
+
+    const stats = categoryMap.get(categoryId)!;
+    stats.monthlyTotal += monthly;
+    stats.yearlyTotal += monthly * 12;
+    stats.count += 1;
+  });
+
+  // Convert map to array and sort by monthly total (descending)
+  const result = Array.from(categoryMap.values()).sort((a, b) => b.monthlyTotal - a.monthlyTotal);
+
+  return NextResponse.json({
+    success: true,
+    data: result.map((item) => ({
+      ...item,
+      monthlyTotal: Math.round(item.monthlyTotal * 100) / 100,
+      yearlyTotal: Math.round(item.yearlyTotal * 100) / 100,
+    })),
+  });
+});

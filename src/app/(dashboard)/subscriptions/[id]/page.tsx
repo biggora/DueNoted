@@ -1,0 +1,186 @@
+'use client';
+
+import { useParams } from 'next/navigation';
+import { useSubscriptions } from '@/hooks/use-subscriptions';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  ChevronLeft,
+  Calendar,
+  Link as LinkIcon,
+  History,
+  Bell,
+  Trash2,
+  Pencil,
+  ExternalLink,
+} from 'lucide-react';
+import { format } from 'date-fns';
+import { CurrencyDisplay } from '@/components/shared/currency-display';
+import { StatusBadge } from '@/components/shared/status-badge';
+import Link from 'next/link';
+import { LoadingSpinner } from '@/components/shared/loading-spinner';
+
+export default function SubscriptionDetails() {
+  const { id } = useParams();
+  const { subscriptions, isLoading } = useSubscriptions();
+
+  const subscription = subscriptions.find((s) => s.id === id);
+
+  if (isLoading) {
+    return <LoadingSpinner />;
+  }
+
+  if (!subscription) {
+    return (
+      <div className="p-6 text-center">
+        <h2 className="text-2xl font-bold">Subscription not found</h2>
+        <Button asChild variant="link">
+          <Link href="/subscriptions">Back to list</Link>
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-6 max-w-4xl mx-auto space-y-6">
+      <div className="flex items-center gap-4">
+        <Button variant="ghost" size="icon" asChild>
+          <Link href="/subscriptions">
+            <ChevronLeft className="w-5 h-5" />
+          </Link>
+        </Button>
+        <h1 className="text-3xl font-bold tracking-tight">{subscription.name}</h1>
+        <StatusBadge date={subscription.nextBillingDate} className="ml-2" />
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <Card className="md:col-span-2 border-2">
+          <CardHeader className="flex flex-row items-center justify-between">
+            <CardTitle>Details</CardTitle>
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm">
+                <Pencil className="w-4 h-4 mr-2" />
+                Edit
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-destructive border-destructive/20 hover:bg-destructive/10"
+              >
+                <Trash2 className="w-4 h-4 mr-2" />
+                Delete
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <p className="text-sm text-muted-foreground uppercase font-semibold tracking-wider">
+                  Amount
+                </p>
+                <p className="text-2xl font-bold">
+                  <CurrencyDisplay amount={subscription.amount} currency={subscription.currency} />
+                </p>
+              </div>
+              <div className="space-y-1">
+                <p className="text-sm text-muted-foreground uppercase font-semibold tracking-wider">
+                  Billing Cycle
+                </p>
+                <p className="text-xl font-semibold capitalize">{subscription.billingCycle}</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 pt-4 border-t">
+              <div className="space-y-1">
+                <p className="text-sm text-muted-foreground uppercase font-semibold tracking-wider">
+                  Next Billing Date
+                </p>
+                <div className="flex items-center gap-2">
+                  <Calendar className="w-4 h-4 text-primary" />
+                  <p className="font-medium">
+                    {format(new Date(subscription.nextBillingDate), 'MMMM d, yyyy')}
+                  </p>
+                </div>
+              </div>
+              <div className="space-y-1">
+                <p className="text-sm text-muted-foreground uppercase font-semibold tracking-wider">
+                  Started On
+                </p>
+                <div className="flex items-center gap-2 text-muted-foreground">
+                  <Calendar className="w-4 h-4" />
+                  <p>{format(new Date(subscription.startDate), 'MMMM d, yyyy')}</p>
+                </div>
+              </div>
+            </div>
+
+            {subscription.url && (
+              <div className="pt-4 border-t">
+                <p className="text-sm text-muted-foreground uppercase font-semibold tracking-wider mb-2">
+                  Website
+                </p>
+                <Button variant="outline" asChild className="w-full justify-start">
+                  <a href={subscription.url} target="_blank" rel="noopener noreferrer">
+                    <LinkIcon className="w-4 h-4 mr-2" />
+                    {subscription.url}
+                    <ExternalLink className="w-4 h-4 ml-auto opacity-50" />
+                  </a>
+                </Button>
+              </div>
+            )}
+
+            {subscription.notes && (
+              <div className="pt-4 border-t">
+                <p className="text-sm text-muted-foreground uppercase font-semibold tracking-wider mb-2">
+                  Notes
+                </p>
+                <div className="bg-muted/50 p-4 rounded-xl text-sm italic">
+                  &quot;{subscription.notes}&quot;
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <div className="space-y-6">
+          <Card className="border-2 border-primary/20 bg-primary/5">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-bold uppercase tracking-widest text-primary/70">
+                Quick Actions
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2 p-4 pt-0">
+              <Button variant="ghost" className="w-full justify-start" disabled>
+                <History className="w-4 h-4 mr-2" />
+                View History
+              </Button>
+              <Button variant="ghost" className="w-full justify-start" disabled>
+                <Bell className="w-4 h-4 mr-2" />
+                Manage Alerts
+              </Button>
+            </CardContent>
+          </Card>
+
+          <Card className="border-2">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-bold uppercase tracking-widest text-muted-foreground">
+                Category
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-4 pt-0">
+              <div className="flex items-center gap-3 p-3 bg-muted rounded-xl">
+                <span className="text-2xl">{subscription.category?.icon || '📦'}</span>
+                <div>
+                  <p className="font-bold">{subscription.category?.name || 'Uncategorized'}</p>
+                  <div
+                    className="h-1.5 w-12 rounded-full mt-1"
+                    style={{ backgroundColor: subscription.category?.color || '#cbd5e1' }}
+                  />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}

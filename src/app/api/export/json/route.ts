@@ -1,0 +1,45 @@
+import { NextResponse } from 'next/server';
+import { getEM } from '@/lib/db';
+import { Subscription } from '@/entities/Subscription';
+import { Document } from '@/entities/Document';
+import { Category } from '@/entities/Category';
+import { Reminder } from '@/entities/Reminder';
+import { apiHandler } from '@/lib/api-wrapper';
+import { headers } from 'next/headers';
+import { AuthError } from '@/lib/errors';
+
+export const GET = apiHandler(async () => {
+  const headersList = await headers();
+  const userId = headersList.get('x-user-id');
+
+  if (!userId) {
+    throw new AuthError();
+  }
+
+  const em = await getEM();
+
+  const [subscriptions, documents, categories, reminders] = await Promise.all([
+    em.find(Subscription, { user: userId }),
+    em.find(Document, { user: userId }),
+    em.find(Category, { user: userId }),
+    em.find(Reminder, { user: userId }),
+  ]);
+
+  const exportData = {
+    version: '1.0',
+    exportDate: new Date().toISOString(),
+    categories,
+    subscriptions,
+    documents,
+    reminders,
+  };
+
+  const jsonString = JSON.stringify(exportData, null, 2);
+
+  return new NextResponse(jsonString, {
+    headers: {
+      'Content-Type': 'application/json',
+      'Content-Disposition': `attachment; filename="noteme-export-${new Date().toISOString().split('T')[0]}.json"`,
+    },
+  });
+});

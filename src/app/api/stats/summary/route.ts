@@ -1,0 +1,65 @@
+import { NextResponse } from 'next/server';
+import { getEM } from '@/lib/db';
+import { Subscription } from '@/entities/Subscription';
+import { apiHandler } from '@/lib/api-wrapper';
+import { headers } from 'next/headers';
+import { AuthError } from '@/lib/errors';
+
+/**
+ * GET /api/stats/summary
+ * Get summary stats for dashboard and subscriptions
+ */
+export const GET = apiHandler(async () => {
+  const headersList = await headers();
+  const userId = headersList.get('x-user-id');
+
+  if (!userId) {
+    throw new AuthError();
+  }
+
+  const em = await getEM();
+
+  // Get all active, non-archived subscriptions for the user
+  const subscriptions = await em.find(Subscription, {
+    user: userId,
+    isActive: true,
+    isArchived: false,
+  });
+
+  let monthlyTotal = 0;
+  let yearlyTotal = 0;
+
+  subscriptions.forEach((sub) => {
+    let monthly = 0;
+
+    switch (sub.billingCycle) {
+      case 'daily':
+        monthly = sub.amount * 30.44; // Average month
+        break;
+      case 'weekly':
+        monthly = (sub.amount * 52) / 12;
+        break;
+      case 'monthly':
+        monthly = sub.amount;
+        break;
+      case 'quarterly':
+        monthly = sub.amount / 3;
+        break;
+      case 'yearly':
+        monthly = sub.amount / 12;
+        break;
+    }
+
+    monthlyTotal += monthly;
+    yearlyTotal += monthly * 12;
+  });
+
+  return NextResponse.json({
+    success: true,
+    data: {
+      monthlyTotal: Math.round(monthlyTotal * 100) / 100,
+      yearlyTotal: Math.round(yearlyTotal * 100) / 100,
+      activeCount: subscriptions.length,
+    },
+  });
+});

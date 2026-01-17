@@ -1,0 +1,115 @@
+import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { verifyToken } from './lib/jwt';
+
+const PROTECTED_ROUTES = [
+  '/dashboard',
+  '/subscriptions',
+  '/documents',
+  '/categories',
+  '/settings',
+  '/admin',
+];
+
+const PROTECTED_API_ROUTES = [
+  '/api/subscriptions',
+  '/api/documents',
+  '/api/categories',
+  '/api/reminders',
+  '/api/users',
+  '/api/stats',
+  '/api/settings',
+  '/api/auth/me',
+];
+
+const rateLimitMap = new Map<string, { count: number; startTime: number }>();
+
+function checkRateLimit(ip: string, limit: number = 60): boolean {
+  const now = Date.now();
+  const windowMs = 60 * 1000; // 1 minute
+
+  const record = rateLimitMap.get(ip) || { count: 0, startTime: now };
+
+  if (now - record.startTime > windowMs) {
+    record.count = 1;
+    record.startTime = now;
+  } else {
+    record.count += 1;
+  }
+
+  rateLimitMap.set(ip, record);
+  return record.count > limit;
+}
+
+export async function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+
+  // Rate Limiting for Auth Routes
+  if (pathname.startsWith('/api/auth/')) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const ip = (request as any).ip || request.headers.get('x-forwarded-for') || '127.0.0.1';
+
+    // Use a stricter limit for auth (10 req/min)
+    if (checkRateLimit(`auth:${ip}`, 10)) {
+      return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
+    }
+  }
+
+  // Check protection
+  const isProtectedRoute =
+    PROTECTED_ROUTES.some((route) => pathname.startsWith(route)) || pathname === '/';
+  const isProtectedApiRoute = PROTECTED_API_ROUTES.some((route) => pathname.startsWith(route));
+
+  if (!isProtectedRoute && !isProtectedApiRoute) {
+    return NextResponse.next();
+  }
+
+  const token =
+    request.cookies.get('token')?.value ||
+    request.headers.get('Authorization')?.replace('Bearer ', '');
+
+  if (!token) {
+    if (isProtectedApiRoute) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    return NextResponse.redirect(new URL('/login', request.url));
+  }
+
+  const payload = await verifyToken(token);
+
+  if (!payload) {
+    if (isProtectedApiRoute) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    return NextResponse.redirect(new URL('/login', request.url));
+  }
+
+  // Role check
+  if (
+    pathname.startsWith('/admin') ||
+    pathname.startsWith('/api/users') ||
+    pathname.startsWith('/api/settings')
+  ) {
+    if (payload.role !== 'admin') {
+      if (isProtectedApiRoute) {
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      }
+      return NextResponse.redirect(new URL('/', request.url));
+    }
+  }
+
+  // Pass user info to backend
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set('x-user-id', payload.userId);
+  requestHeaders.set('x-user-role', payload.role);
+
+  return NextResponse.next({
+    request: {
+      headers: requestHeaders,
+    },
+  });
+}
+
+export const config = {
+  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
+};

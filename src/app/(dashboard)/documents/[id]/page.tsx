@@ -1,0 +1,279 @@
+'use client';
+
+import { useState, useEffect, useCallback } from 'react';
+import { useRouter, useParams } from 'next/navigation';
+import {
+  ArrowLeft,
+  Calendar,
+  FileText,
+  Pencil,
+  Trash2,
+  ShieldCheck,
+  AlertTriangle,
+  Info,
+  Loader2,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { useDocuments, Document } from '@/hooks/use-documents';
+import { format, differenceInDays } from 'date-fns';
+import { cn } from '@/lib/utils';
+import { StatusBadge } from '@/components/shared/status-badge';
+import { ConfirmationDialog } from '@/components/shared/confirmation-dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { DocumentForm } from '@/components/forms/document-form';
+
+export default function DocumentDetailsPage() {
+  const router = useRouter();
+  const params = useParams();
+  const { id } = params as { id: string };
+  const { updateDocument, deleteDocument } = useDocuments();
+
+  const [document, setDocument] = useState<Document | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const fetchDocument = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const response = await fetch(`/api/documents/${id}`);
+      const data = await response.json();
+      if (data.success) {
+        setDocument(data.data);
+      } else {
+        router.push('/documents');
+      }
+    } catch (err) {
+      console.error(err);
+      router.push('/documents');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [id, router]);
+
+  useEffect(() => {
+    fetchDocument();
+  }, [fetchDocument]);
+
+  const handleUpdate = async (values: Partial<Document>) => {
+    const updated = await updateDocument(id, values);
+    if (updated) {
+      setDocument(updated);
+      setIsFormOpen(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    const success = await deleteDocument(id);
+    if (success) {
+      router.push('/documents');
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center py-24 gap-4">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+        <p className="text-muted-foreground animate-pulse">Loading document details...</p>
+      </div>
+    );
+  }
+
+  if (!document) return null;
+
+  const daysUntil = differenceInDays(new Date(document.expiryDate), new Date());
+  const isExpired = daysUntil < 0;
+
+  return (
+    <div className="space-y-6 pb-12">
+      <Button variant="ghost" onClick={() => router.push('/documents')} className="mb-2">
+        <ArrowLeft size={16} className="mr-2" /> Back to Documents
+      </Button>
+
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <div
+            className={cn(
+              'p-4 rounded-2xl bg-primary/10 text-primary',
+              isExpired && 'bg-red-50 text-red-600'
+            )}
+          >
+            <FileText size={32} />
+          </div>
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">{document.name}</h1>
+            <div className="flex items-center gap-2 mt-1">
+              <span className="capitalize px-2 py-0.5 rounded-full bg-muted text-xs font-semibold">
+                {document.type === 'custom' ? document.customType : document.type.replace('_', ' ')}
+              </span>
+              <StatusBadge daysUntil={daysUntil} />
+            </div>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={() => setIsFormOpen(true)}>
+            <Pencil size={18} className="mr-2" /> Edit
+          </Button>
+          <Button
+            variant="outline"
+            className="text-red-600 hover:text-red-700 hover:bg-red-50"
+            onClick={() => setIsDeleting(true)}
+          >
+            <Trash2 size={18} className="mr-2" /> Delete
+          </Button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Main Info */}
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle>Document Information</CardTitle>
+            <CardDescription>Details and identification info</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-muted-foreground">Document Number</p>
+                <p className="text-lg font-semibold font-mono tracking-wider">
+                  {document.documentNumber || '—'}
+                </p>
+              </div>
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-muted-foreground">Issuing Authority</p>
+                <p className="text-lg">{document.issuingAuthority || '—'}</p>
+              </div>
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-muted-foreground">Issue Date</p>
+                <div className="flex items-center gap-2">
+                  <Calendar size={18} className="text-muted-foreground" />
+                  <p className="text-lg">
+                    {document.issueDate
+                      ? format(new Date(document.issueDate), 'MMMM d, yyyy')
+                      : '—'}
+                  </p>
+                </div>
+              </div>
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-muted-foreground">Expiry Date</p>
+                <div className="flex items-center gap-2">
+                  <Calendar
+                    size={18}
+                    className={cn(isExpired ? 'text-red-500' : 'text-muted-foreground')}
+                  />
+                  <p className={cn('text-lg font-semibold', isExpired && 'text-red-600')}>
+                    {format(new Date(document.expiryDate), 'MMMM d, yyyy')}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {document.notes && (
+              <div className="space-y-2 pt-4 border-t">
+                <p className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                  <Info size={14} /> Notes
+                </p>
+                <p className="text-muted-foreground bg-muted/30 p-4 rounded-lg italic">
+                  &ldquo;{document.notes}&rdquo;
+                </p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Sidebar Status */}
+        <div className="space-y-6">
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                Status
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-sm">Days Remaining</span>
+                <span
+                  className={cn(
+                    'font-bold text-xl',
+                    daysUntil < 0
+                      ? 'text-red-600'
+                      : daysUntil < 30
+                        ? 'text-orange-500'
+                        : 'text-green-600'
+                  )}
+                >
+                  {daysUntil < 0 ? 'Expired' : daysUntil}
+                </span>
+              </div>
+
+              <div className="pt-4 border-t space-y-3">
+                <div className="flex items-start gap-3 p-3 rounded-lg bg-primary/5 border border-primary/10">
+                  <ShieldCheck size={20} className="text-primary mt-0.5" />
+                  <div>
+                    <p className="text-sm font-medium">Valid Document</p>
+                    <p className="text-xs text-muted-foreground">
+                      This information is store locally and securely in your database.
+                    </p>
+                  </div>
+                </div>
+
+                {daysUntil < 30 && (
+                  <div
+                    className={cn(
+                      'flex items-start gap-3 p-3 rounded-lg border',
+                      isExpired ? 'bg-red-50 border-red-100' : 'bg-orange-50 border-orange-100'
+                    )}
+                  >
+                    <AlertTriangle
+                      size={20}
+                      className={cn(isExpired ? 'text-red-500' : 'text-orange-500', 'mt-0.5')}
+                    />
+                    <div>
+                      <p
+                        className={cn(
+                          'text-sm font-medium',
+                          isExpired ? 'text-red-700' : 'text-orange-700'
+                        )}
+                      >
+                        {isExpired ? 'Document Expired' : 'Expires Soon'}
+                      </p>
+                      <p className={cn('text-xs', isExpired ? 'text-red-600' : 'text-orange-600')}>
+                        {isExpired
+                          ? 'Please update your document information as soon as possible.'
+                          : 'Consider renewing your document within the next month.'}
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+
+      {/* Modals */}
+      <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+        <DialogContent className="sm:max-w-[600px] overflow-y-auto max-h-[90vh]">
+          <DialogHeader>
+            <DialogTitle>Edit Document</DialogTitle>
+          </DialogHeader>
+          <DocumentForm
+            initialValues={document}
+            onSubmit={handleUpdate}
+            onCancel={() => setIsFormOpen(false)}
+            isLoading={isLoading}
+          />
+        </DialogContent>
+      </Dialog>
+
+      <ConfirmationDialog
+        open={isDeleting}
+        onOpenChange={setIsDeleting}
+        onConfirm={handleDelete}
+        title="Delete Document"
+        description={`Are you sure you want to delete "${document.name}"? This action cannot be undone.`}
+      />
+    </div>
+  );
+}

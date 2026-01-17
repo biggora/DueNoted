@@ -1,0 +1,118 @@
+import { NextResponse } from 'next/server';
+import { getEM } from '@/lib/db';
+import { Subscription } from '@/entities/Subscription';
+import { Document } from '@/entities/Document';
+import { apiHandler } from '@/lib/api-wrapper';
+import { headers } from 'next/headers';
+import { AuthError } from '@/lib/errors';
+import { differenceInDays } from 'date-fns';
+
+interface UpcomingEvent {
+  id: string;
+  type: 'subscription' | 'document';
+  name: string;
+  targetDate: Date;
+  daysUntil: number;
+  urgency: 'danger' | 'warning' | 'success';
+  amount?: number;
+  currency?: string;
+  category?: {
+    id: string;
+    name: string;
+    color: string;
+  };
+}
+
+/**
+ * GET /api/stats/upcoming
+ * Get upcoming events (subscriptions and documents) sorted by date
+ * Returns top 5 events
+ */
+export const GET = apiHandler(async () => {
+  const headersList = await headers();
+  const userId = headersList.get('x-user-id');
+
+  if (!userId) {
+    throw new AuthError();
+  }
+
+  const em = await getEM();
+
+  // Get all active, non-archived subscriptions for the user
+  const subscriptions = await em.find(
+    Subscription,
+    { user: userId, isActive: true, isArchived: false },
+    { populate: ['category'] }
+  );
+
+  // Get all documents for the user
+  const documents = await em.find(Document, { user: userId });
+
+  const upcomingEvents: UpcomingEvent[] = [];
+
+  // Process subscriptions
+  subscriptions.forEach((sub) => {
+    const daysUntil = differenceInDays(sub.nextBillingDate, new Date());
+    let urgency: 'danger' | 'warning' | 'success';
+
+    if (daysUntil < 0 || daysUntil <= 7) {
+      urgency = 'danger';
+    } else if (daysUntil <= 30) {
+      urgency = 'warning';
+    } else {
+      urgency = 'success';
+    }
+
+    upcomingEvents.push({
+      id: sub.id,
+      type: 'subscription',
+      name: sub.name,
+      targetDate: sub.nextBillingDate,
+      daysUntil,
+      urgency,
+      amount: sub.amount,
+      currency: sub.currency,
+      category: sub.category
+        ? {
+            id: sub.category.id,
+            name: sub.category.name,
+            color: sub.category.color,
+          }
+        : undefined,
+    });
+  });
+
+  // Process documents
+  documents.forEach((doc) => {
+    const daysUntil = differenceInDays(doc.expiryDate, new Date());
+    let urgency: 'danger' | 'warning' | 'success';
+
+    if (daysUntil < 0 || daysUntil <= 7) {
+      urgency = 'danger';
+    } else if (daysUntil <= 30) {
+      urgency = 'warning';
+    } else {
+      urgency = 'success';
+    }
+
+    upcomingEvents.push({
+      id: doc.id,
+      type: 'document',
+      name: doc.name,
+      targetDate: doc.expiryDate,
+      daysUntil,
+      urgency,
+    });
+  });
+
+  // Sort by daysUntil (ascending - closest first)
+  upcomingEvents.sort((a, b) => a.daysUntil - b.daysUntil);
+
+  // Return top 5
+  const result = upcomingEvents.slice(0, 5);
+
+  return NextResponse.json({
+    success: true,
+    data: result,
+  });
+});
