@@ -5,6 +5,10 @@ import { apiHandler } from '@/lib/api-wrapper';
 import { headers } from 'next/headers';
 import { AuthError } from '@/lib/errors';
 
+import { Document } from '@/entities/Document';
+
+// ... existing imports
+
 /**
  * @swagger
  * /api/stats/summary:
@@ -12,7 +16,7 @@ import { AuthError } from '@/lib/errors';
  *     tags:
  *       - Stats
  *     summary: Get dashboard summary
- *     description: Get summary statistics for the dashboard (monthly/yearly total, active subscriptions)
+ *     description: Get summary statistics for the dashboard (monthly/yearly total, active subscriptions, document count)
  *     responses:
  *       200:
  *         description: Summary stats retrieved successfully
@@ -32,6 +36,8 @@ import { AuthError } from '@/lib/errors';
  *                       type: number
  *                     activeCount:
  *                       type: number
+ *                     documentCount:
+ *                       type: number
  *       401:
  *         description: Unauthorized
  */
@@ -50,6 +56,10 @@ export const GET = apiHandler(async () => {
     user: userId,
     isActive: true,
     isArchived: false,
+  });
+
+  const documentCount = await em.count(Document, {
+    user: userId,
   });
 
   let monthlyTotal = 0;
@@ -86,6 +96,7 @@ export const GET = apiHandler(async () => {
       monthlyTotal: Math.round(monthlyTotal * 100) / 100,
       yearlyTotal: Math.round(yearlyTotal * 100) / 100,
       activeCount: subscriptions.length,
+      documentCount,
     },
   });
 });

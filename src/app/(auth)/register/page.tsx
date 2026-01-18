@@ -1,25 +1,41 @@
+'use client';
+
 import { RegisterForm } from '@/components/forms/register-form';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import Link from 'next/link';
+import { useLocale } from '@/providers/locale-provider';
+import { AuthLayout } from '@/components/layout/auth-layout';
 
 export default function RegisterPage() {
+  const { t } = useLocale();
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/50 p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle className="text-2xl font-bold">Create an account</CardTitle>
-          <CardDescription>Enter your details below to create your account</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <RegisterForm />
-          <div className="mt-4 text-center text-sm">
-            Already have an account?{' '}
-            <Link href="/login" className="underline underline-offset-4 hover:text-primary">
-              Sign in
-            </Link>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+    <AuthLayout
+      heading={t('auth.createAccount', 'Create an account')}
+      subheading={t('auth.registerSubtitle', 'Enter your details below to create your account')}
+    >
+      {/* Form */}
+      <RegisterForm />
+
+      {/* Already have Account Link */}
+      <div className="text-center text-sm mt-6">
+        <p className="text-muted-foreground">
+          {t('auth.hasAccount', 'Already have an account?')}{' '}
+          <Link href="/login" className="text-primary hover:text-primary/80 font-medium">
+            {t('auth.login', 'Sign in')}
+          </Link>
+        </p>
+      </div>
+
+      {/* Terms & Privacy */}
+      <div className="text-center text-xs text-muted-foreground mt-8">
+        <Link href="/terms" className="text-primary hover:text-primary/80">
+          {t('auth.terms', 'Terms of Service')}
+        </Link>{' '}
+        /{' '}
+        <Link href="/privacy" className="text-primary hover:text-primary/80">
+          {t('auth.privacy', 'Privacy Policy')}
+        </Link>
+      </div>
+    </AuthLayout>
   );
 }

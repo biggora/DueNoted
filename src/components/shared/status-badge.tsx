@@ -26,5 +26,11 @@ export function StatusBadge({ status, date, daysUntil, className, label }: Statu
 
   const displayLabel = label || t(`urgency.${level}`, level);
 
-  return <Badge className={cn(getUrgencyColorClass(level), className)}>{displayLabel}</Badge>;
+  return (
+    <Badge
+      className={cn('rounded-full px-3 py-1 font-medium', getUrgencyColorClass(level), className)}
+    >
+      {displayLabel}
+    </Badge>
+  );
 }

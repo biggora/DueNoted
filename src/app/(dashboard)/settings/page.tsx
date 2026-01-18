@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -32,6 +32,7 @@ import { DocumentTypesSettings } from '@/components/settings/document-types-sett
 import { useLocale } from '@/providers/locale-provider';
 import { CURRENCY_OPTIONS, LOCALE_OPTIONS, THEME_OPTIONS, UserThemes } from '@/config';
 import { DEFAULT_CURRENCY } from '@/lib/constants';
+import { toast } from 'sonner';
 
 interface UserSettings {
   name: string;
@@ -100,11 +101,11 @@ export default function SettingsPage() {
       });
       const data = await response.json();
       if (data.success) {
-        alert(t('settings.success', 'Settings saved successfully'));
+        toast.success(t('settings.success', 'Settings saved successfully'));
       }
     } catch (error) {
       console.error('Failed to save settings:', error);
-      alert(t('settings.error', 'Failed to save settings'));
+      toast.error(t('settings.error', 'Failed to save settings'));
     } finally {
       setIsSaving(false);
     }
@@ -131,12 +132,12 @@ export default function SettingsPage() {
 
   const handlePasswordChange = async () => {
     if (passwordChange.newPassword !== passwordChange.confirmPassword) {
-      alert(t('settings.passwordMismatch', 'Passwords do not match'));
+      toast.error(t('settings.passwordMismatch', 'Passwords do not match'));
       return;
     }
 
     if (passwordChange.newPassword.length < 6) {
-      alert(t('settings.passwordLength', 'Password must be at least 6 characters'));
+      toast.error(t('settings.passwordLength', 'Password must be at least 6 characters'));
       return;
     }
 
@@ -152,18 +153,18 @@ export default function SettingsPage() {
       });
       const data = await response.json();
       if (data.success) {
-        alert(t('settings.passwordSuccess', 'Password changed successfully'));
+        toast.success(t('settings.passwordSuccess', 'Password changed successfully'));
         setPasswordChange({
           currentPassword: '',
           newPassword: '',
           confirmPassword: '',
         });
       } else {
-        alert(data.message || t('settings.passwordError', 'Failed to change password'));
+        toast.error(data.message || t('settings.passwordError', 'Failed to change password'));
       }
     } catch (error) {
       console.error('Failed to change password:', error);
-      alert(t('settings.passwordError', 'Failed to change password'));
+      toast.error(t('settings.passwordError', 'Failed to change password'));
     } finally {
       setIsChangingPassword(false);
     }
@@ -171,304 +172,343 @@ export default function SettingsPage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-12">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      <div className="flex items-center justify-center p-20">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
+      {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold">{t('settings.title', 'Settings')}</h1>
-        <p className="text-muted-foreground">{t('settings.subtitle', 'Manage your preferences')}</p>
+        <h1 className="text-3xl font-bold text-foreground">{t('settings.title', 'Settings')}</h1>
+        <p className="text-muted-foreground mt-1">
+          {t('settings.subtitle', 'Manage your preferences')}
+        </p>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <User className="h-5 w-5" />
-            {t('settings.profileSettings', 'Profile Settings')}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="space-y-2">
-            <Label htmlFor="name">{t('settings.name', 'Name')}</Label>
-            <Input
-              id="name"
-              value={settings.name}
-              onChange={(e) => setSettings({ ...settings, name: e.target.value })}
-              placeholder={t('settings.namePlaceholder', 'Your name')}
-            />
-          </div>
+      <div className="grid lg:grid-cols-3 gap-8">
+        {/* Main Content */}
+        <div className="lg:col-span-2 space-y-8">
+          {/* Profile Settings */}
+          <div className="bg-card rounded-2xl shadow-sm border border-border overflow-hidden">
+            <div className="px-6 py-5 border-b border-border">
+              <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
+                <User className="h-5 w-5" />
+                {t('settings.profileSettings', 'Profile Settings')}
+              </h2>
+            </div>
+            <CardContent className="p-6 space-y-6">
+              <div className="space-y-2">
+                <Label htmlFor="name">{t('settings.name', 'Name')}</Label>
+                <Input
+                  id="name"
+                  value={settings.name}
+                  onChange={(e) => setSettings({ ...settings, name: e.target.value })}
+                  placeholder={t('settings.namePlaceholder', 'Your name')}
+                />
+              </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="locale" className="flex items-center gap-2">
-              <Globe className="h-4 w-4" />
-              {t('settings.language', 'Language')}
-            </Label>
-            <Select
-              value={settings.locale}
-              onValueChange={(value) => setSettings({ ...settings, locale: value })}
-            >
-              <SelectTrigger id="locale">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {LOCALE_OPTIONS.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="theme" className="flex items-center gap-2">
-              <Monitor className="h-4 w-4" />
-              {t('settings.theme', 'Theme')}
-            </Label>
-            <Select
-              value={settings.theme}
-              onValueChange={(value) => setSettings({ ...settings, theme: value })}
-            >
-              <SelectTrigger id="theme">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {THEME_OPTIONS.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    <div className="flex items-center gap-2">
-                      {option.value === UserThemes.LIGHT && <Sun className="h-4 w-4" />}
-                      {option.value === UserThemes.DARK && <Moon className="h-4 w-4" />}
-                      {option.value === UserThemes.SYSTEM && <Monitor className="h-4 w-4" />}
-                      {t(option.labelKey)}
-                    </div>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="currency" className="flex items-center gap-2">
-              <DollarSign className="h-4 w-4" />
-              {t('settings.currency', 'Currency')}
-            </Label>
-            <Select
-              value={settings.currency}
-              onValueChange={(value) => setSettings({ ...settings, currency: value })}
-            >
-              <SelectTrigger id="currency">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {CURRENCY_OPTIONS.map((currency) => (
-                  <SelectItem key={currency.value} value={currency.value}>
-                    {t(currency.labelKey)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="pt-4">
-            <Button onClick={handleSave} disabled={isSaving} className="w-full">
-              {isSaving ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  {t('settings.saving', 'Saving...')}
-                </>
-              ) : (
-                <>
-                  <Save className="h-4 w-4 mr-2" />
-                  {t('settings.save', 'Save Settings')}
-                </>
-              )}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Bell className="h-5 w-5" />
-            {t('settings.reminderRules', 'Default Reminder Rules')}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <p className="text-sm text-muted-foreground">
-            {t(
-              'settings.reminderRulesDesc',
-              'Set default reminder days for new subscriptions and documents. Reminders will be created automatically.'
-            )}
-          </p>
-
-          <div className="flex flex-wrap gap-2">
-            {settings.defaultReminderDays.map((day) => (
-              <Badge key={day} variant="secondary" className="flex items-center gap-1 px-3 py-1">
-                {day} {day === 1 ? t('settings.day', 'day') : t('settings.days', 'days')}
-                <button
-                  type="button"
-                  onClick={() => removeReminderDay(day)}
-                  className="ml-1 hover:text-destructive"
+              <div className="space-y-2">
+                <Label htmlFor="locale" className="flex items-center gap-2">
+                  <Globe className="h-4 w-4" />
+                  {t('settings.language', 'Language')}
+                </Label>
+                <Select
+                  value={settings.locale}
+                  onValueChange={(value) => setSettings({ ...settings, locale: value })}
                 >
-                  <X className="h-3 w-3" />
-                </button>
-              </Badge>
-            ))}
-            {settings.defaultReminderDays.length === 0 && (
-              <span className="text-sm text-muted-foreground">
-                {t('settings.noRules', 'No reminder rules set')}
-              </span>
-            )}
+                  <SelectTrigger id="locale" className="bg-background">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {LOCALE_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="theme" className="flex items-center gap-2">
+                  <Monitor className="h-4 w-4" />
+                  {t('settings.theme', 'Theme')}
+                </Label>
+                <Select
+                  value={settings.theme}
+                  onValueChange={(value) => setSettings({ ...settings, theme: value })}
+                >
+                  <SelectTrigger id="theme" className="bg-background">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {THEME_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        <div className="flex items-center gap-2">
+                          {option.value === UserThemes.LIGHT && <Sun className="h-4 w-4" />}
+                          {option.value === UserThemes.DARK && <Moon className="h-4 w-4" />}
+                          {option.value === UserThemes.SYSTEM && <Monitor className="h-4 w-4" />}
+                          {t(option.labelKey)}
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="currency" className="flex items-center gap-2">
+                  <DollarSign className="h-4 w-4" />
+                  {t('settings.currency', 'Currency')}
+                </Label>
+                <Select
+                  value={settings.currency}
+                  onValueChange={(value) => setSettings({ ...settings, currency: value })}
+                >
+                  <SelectTrigger id="currency" className="bg-background">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CURRENCY_OPTIONS.map((currency) => (
+                      <SelectItem key={currency.value} value={currency.value}>
+                        {t(currency.labelKey)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="pt-4">
+                <Button onClick={handleSave} disabled={isSaving} className="w-full">
+                  {isSaving ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      {t('settings.saving', 'Saving...')}
+                    </>
+                  ) : (
+                    <>
+                      <Save className="h-4 w-4 mr-2" />
+                      {t('settings.save', 'Save Settings')}
+                    </>
+                  )}
+                </Button>
+              </div>
+            </CardContent>
           </div>
 
-          <div className="flex gap-2">
-            <Input
-              type="number"
-              min="0"
-              max="365"
-              value={newReminderDay}
-              onChange={(e) => setNewReminderDay(e.target.value)}
-              placeholder={t('settings.daysBefore', 'Days before')}
-              className="w-32"
-              onKeyDown={(e) => e.key === 'Enter' && addReminderDay()}
-            />
-            <Button type="button" variant="outline" size="icon" onClick={addReminderDay}>
-              <Plus className="h-4 w-4" />
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+          {/* Reminder Rules */}
+          <div className="bg-card rounded-2xl shadow-sm border border-border overflow-hidden">
+            <div className="px-6 py-5 border-b border-border">
+              <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
+                <Bell className="h-5 w-5" />
+                {t('settings.reminderRules', 'Default Reminder Rules')}
+              </h2>
+            </div>
+            <CardContent className="p-6 space-y-4">
+              <p className="text-sm text-muted-foreground">
+                {t(
+                  'settings.reminderRulesDesc',
+                  'Set default reminder days for new subscriptions and documents. Reminders will be created automatically.'
+                )}
+              </p>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Lock className="h-5 w-5" />
-            {t('settings.changePassword', 'Change Password')}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="currentPassword">
-              {t('settings.currentPassword', 'Current Password')}
-            </Label>
-            <Input
-              id="currentPassword"
-              type="password"
-              value={passwordChange.currentPassword}
-              onChange={(e) =>
-                setPasswordChange({ ...passwordChange, currentPassword: e.target.value })
-              }
-              placeholder={t('settings.enterCurrentPassword')}
-            />
-          </div>
+              <div className="flex flex-wrap gap-2">
+                {settings.defaultReminderDays.map((day) => (
+                  <Badge
+                    key={day}
+                    variant="secondary"
+                    className="flex items-center gap-1 px-3 py-1"
+                  >
+                    {day} {day === 1 ? t('settings.day', 'day') : t('settings.days', 'days')}
+                    <button
+                      type="button"
+                      onClick={() => removeReminderDay(day)}
+                      className="ml-1 hover:text-destructive"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </Badge>
+                ))}
+                {settings.defaultReminderDays.length === 0 && (
+                  <span className="text-sm text-muted-foreground">
+                    {t('settings.noRules', 'No reminder rules set')}
+                  </span>
+                )}
+              </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="newPassword">{t('settings.newPassword', 'New Password')}</Label>
-            <Input
-              id="newPassword"
-              type="password"
-              value={passwordChange.newPassword}
-              onChange={(e) =>
-                setPasswordChange({ ...passwordChange, newPassword: e.target.value })
-              }
-              placeholder={t('settings.enterNewPassword')}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="confirmPassword">
-              {t('settings.confirmPassword', 'Confirm New Password')}
-            </Label>
-            <Input
-              id="confirmPassword"
-              type="password"
-              value={passwordChange.confirmPassword}
-              onChange={(e) =>
-                setPasswordChange({ ...passwordChange, confirmPassword: e.target.value })
-              }
-              placeholder={t('settings.confirmNewPassword')}
-            />
+              <div className="flex gap-2">
+                <Input
+                  type="number"
+                  min="0"
+                  max="365"
+                  value={newReminderDay}
+                  onChange={(e) => setNewReminderDay(e.target.value)}
+                  placeholder={t('settings.daysBefore', 'Days before')}
+                  className="w-32 bg-background"
+                  onKeyDown={(e) => e.key === 'Enter' && addReminderDay()}
+                />
+                <Button type="button" variant="outline" size="icon" onClick={addReminderDay}>
+                  <Plus className="h-4 w-4" />
+                </Button>
+              </div>
+            </CardContent>
           </div>
 
-          <div className="pt-4">
-            <Button onClick={handlePasswordChange} disabled={isChangingPassword} className="w-full">
-              {isChangingPassword ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  {t('settings.changing', 'Changing...')}
-                </>
-              ) : (
-                <>
-                  <Lock className="h-4 w-4 mr-2" />
-                  {t('settings.changePassword', 'Change Password')}
-                </>
-              )}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+          {/* Change Password */}
+          <div className="bg-card rounded-2xl shadow-sm border border-border overflow-hidden">
+            <div className="px-6 py-5 border-b border-border">
+              <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
+                <Lock className="h-5 w-5" />
+                {t('settings.changePassword', 'Change Password')}
+              </h2>
+            </div>
+            <CardContent className="p-6 space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="currentPassword">
+                  {t('settings.currentPassword', 'Current Password')}
+                </Label>
+                <Input
+                  id="currentPassword"
+                  type="password"
+                  value={passwordChange.currentPassword}
+                  onChange={(e) =>
+                    setPasswordChange({ ...passwordChange, currentPassword: e.target.value })
+                  }
+                  placeholder={t('settings.enterCurrentPassword')}
+                  className="bg-background"
+                />
+              </div>
 
+              <div className="space-y-2">
+                <Label htmlFor="newPassword">{t('settings.newPassword', 'New Password')}</Label>
+                <Input
+                  id="newPassword"
+                  type="password"
+                  value={passwordChange.newPassword}
+                  onChange={(e) =>
+                    setPasswordChange({ ...passwordChange, newPassword: e.target.value })
+                  }
+                  placeholder={t('settings.enterNewPassword')}
+                  className="bg-background"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="confirmPassword">
+                  {t('settings.confirmPassword', 'Confirm New Password')}
+                </Label>
+                <Input
+                  id="confirmPassword"
+                  type="password"
+                  value={passwordChange.confirmPassword}
+                  onChange={(e) =>
+                    setPasswordChange({ ...passwordChange, confirmPassword: e.target.value })
+                  }
+                  placeholder={t('settings.confirmNewPassword')}
+                  className="bg-background"
+                />
+              </div>
+
+              <div className="pt-4">
+                <Button
+                  onClick={handlePasswordChange}
+                  disabled={isChangingPassword}
+                  className="w-full"
+                >
+                  {isChangingPassword ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      {t('settings.changing', 'Changing...')}
+                    </>
+                  ) : (
+                    <>
+                      <Lock className="h-4 w-4 mr-2" />
+                      {t('settings.changePassword', 'Change Password')}
+                    </>
+                  )}
+                </Button>
+              </div>
+            </CardContent>
+          </div>
+        </div>
+
+        {/* Sidebar */}
+        <div className="space-y-8">
+          {/* Data Management */}
+          <div className="bg-card rounded-2xl shadow-sm border border-border overflow-hidden">
+            <div className="px-6 py-5 border-b border-border">
+              <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
+                <Download className="h-5 w-5" />
+                {t('settings.dataManagement', 'Data Management')}
+              </h2>
+            </div>
+            <CardContent className="p-6 space-y-4">
+              <div className="space-y-4">
+                <div>
+                  <h3 className="font-medium text-foreground">
+                    {t('settings.exportAll', 'Export All Data')}
+                  </h3>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    {t('settings.exportAllDesc', 'Download all your data as a JSON file.')}
+                  </p>
+                </div>
+                <Button
+                  variant="outline"
+                  className="w-full justify-start"
+                  onClick={() => (window.location.href = '/api/export/json')}
+                >
+                  <Download className="h-4 w-4 mr-2" />
+                  {t('settings.exportJson', 'Export JSON')}
+                </Button>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <h3 className="font-medium text-foreground">
+                    {t('settings.exportSubs', 'Export Subscriptions')}
+                  </h3>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    {t('settings.exportSubsDesc', 'Download subscriptions as a CSV file.')}
+                  </p>
+                </div>
+                <Button
+                  variant="outline"
+                  className="w-full justify-start"
+                  onClick={() => (window.location.href = '/api/export/csv?type=subscriptions')}
+                >
+                  <DollarSign className="h-4 w-4 mr-2" />
+                  {t('settings.exportCsv', 'Export CSV')}
+                </Button>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <h3 className="font-medium text-foreground">
+                    {t('settings.exportDocs', 'Export Documents')}
+                  </h3>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    {t('settings.exportDocsDesc', 'Download documents as a CSV file.')}
+                  </p>
+                </div>
+                <Button
+                  variant="outline"
+                  className="w-full justify-start"
+                  onClick={() => (window.location.href = '/api/export/csv?type=documents')}
+                >
+                  <Download className="h-4 w-4 mr-2" />
+                  {t('settings.exportCsv', 'Export CSV')}
+                </Button>
+              </div>
+            </CardContent>
+          </div>
+        </div>
+      </div>
+
+      {/* Document Types Settings - Full Width */}
       <DocumentTypesSettings />
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Monitor className="h-5 w-5" />
-            {t('settings.dataManagement', 'Data Management')}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex flex-col gap-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="font-medium">{t('settings.exportAll', 'Export All Data')}</h3>
-                <p className="text-sm text-muted-foreground">
-                  {t('settings.exportAllDesc', 'Download all your data as a JSON file.')}
-                </p>
-              </div>
-              <Button variant="outline" onClick={() => (window.location.href = '/api/export/json')}>
-                <Download className="h-4 w-4 mr-2" />
-                {t('settings.exportJson', 'Export JSON')}
-              </Button>
-            </div>
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="font-medium">{t('settings.exportSubs', 'Export Subscriptions')}</h3>
-                <p className="text-sm text-muted-foreground">
-                  {t('settings.exportSubsDesc', 'Download subscriptions as a CSV file.')}
-                </p>
-              </div>
-              <Button
-                variant="outline"
-                onClick={() => (window.location.href = '/api/export/csv?type=subscriptions')}
-              >
-                <DollarSign className="h-4 w-4 mr-2" />
-                {t('settings.exportCsv', 'Export CSV')}
-              </Button>
-            </div>
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="font-medium">{t('settings.exportDocs', 'Export Documents')}</h3>
-                <p className="text-sm text-muted-foreground">
-                  {t('settings.exportDocsDesc', 'Download documents as a CSV file.')}
-                </p>
-              </div>
-              <Button
-                variant="outline"
-                onClick={() => (window.location.href = '/api/export/csv?type=documents')}
-              >
-                <Globe className="h-4 w-4 mr-2" />
-                {t('settings.exportCsv', 'Export CSV')}
-              </Button>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
 }

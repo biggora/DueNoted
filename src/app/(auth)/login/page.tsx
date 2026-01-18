@@ -1,30 +1,41 @@
+'use client';
+
 import { LoginForm } from '@/components/forms/login-form';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import Link from 'next/link';
+import { useLocale } from '@/providers/locale-provider';
+import { AuthLayout } from '@/components/layout/auth-layout';
 
 export default function LoginPage() {
+  const { t } = useLocale();
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/50 p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle className="text-2xl font-bold">Welcome back</CardTitle>
-          <CardDescription>Enter your credentials to access your account</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <LoginForm />
-          <div className="mt-4 flex flex-col gap-2 text-center text-sm">
-            <Link href="/forgot-password" className="text-muted-foreground hover:text-primary">
-              Forgot password?
-            </Link>
-            <div>
-              Don&apos;t have an account?{' '}
-              <Link href="/register" className="underline underline-offset-4 hover:text-primary">
-                Sign up
-              </Link>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+    <AuthLayout
+      heading={t('auth.welcomeBack', 'Welcome back')}
+      subheading={t('auth.loginSubtitle', 'Please enter your details to sign in')}
+    >
+      {/* Form */}
+      <LoginForm />
+
+      {/* Sign Up Link */}
+      <div className="text-center text-sm mt-6">
+        <p className="text-muted-foreground">
+          {t('auth.noAccount', "Don't have an account?")}{' '}
+          <Link href="/register" className="text-primary hover:text-primary/80 font-medium">
+            {t('auth.signUp', 'Create account')}
+          </Link>
+        </p>
+      </div>
+
+      {/* Terms & Privacy */}
+      <div className="text-center text-xs text-muted-foreground mt-8">
+        <Link href="/terms" className="text-primary hover:text-primary/80">
+          {t('auth.terms', 'Terms of Service')}
+        </Link>{' '}
+        /{' '}
+        <Link href="/privacy" className="text-primary hover:text-primary/80">
+          {t('auth.privacy', 'Privacy Policy')}
+        </Link>
+      </div>
+    </AuthLayout>
   );
 }

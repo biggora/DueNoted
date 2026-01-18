@@ -4,6 +4,7 @@
     "dashboard": "Dashboard",
     "subscriptions": "Subscriptions",
     "documents": "Documents",
+    "notifications": "Notifications",
     "categories": "Categories",
     "settings": "Settings",
     "admin": "Administration",
@@ -158,6 +159,27 @@
       "typeAdded": "Document type added successfully",
       "typeDeleted": "Document type deleted successfully"
     }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "subtitle": "Stay updated on your subscriptions and documents",
+    "markAllRead": "Mark All Read",
+    "clearAll": "Clear All",
+    "urgentAlerts": "Urgent Alerts",
+    "total": "Total",
+    "unread": "Unread",
+    "today": "Today",
+    "all": "All Notifications",
+    "markRead": "Mark Read",
+    "markedAllRead": "All notifications marked as read",
+    "clearedAll": "All notifications cleared",
+    "clearAllTitle": "Clear All Notifications",
+    "clearAllDesc": "Are you sure you want to delete all notifications? This action cannot be undone.",
+    "noNotifications": "No notifications",
+    "noNotificationsDesc": "You're all caught up!",
+    "preferences": "Notification Preferences",
+    "preferencesDesc": "Customize how and when you receive notifications",
+    "configureSettings": "Configure Settings"
   },
   "categories": {
     "title": "Categories",

@@ -23,11 +23,13 @@ import {
   LogOut,
   Cog,
   Tags,
+  Bell,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/hooks/use-auth';
 import { useLocale } from '@/providers/locale-provider';
+import { UserRoles } from '@/config';
 
 export function AppSidebar() {
   const pathname = usePathname();
@@ -38,6 +40,7 @@ export function AppSidebar() {
     { title: t('common.dashboard'), url: '/', icon: Home },
     { title: t('common.subscriptions'), url: '/subscriptions', icon: CreditCard },
     { title: t('common.documents'), url: '/documents', icon: FileText },
+    { title: t('common.notifications'), url: '/notifications', icon: Bell },
     { title: t('common.categories'), url: '/categories', icon: Folder },
     { title: t('common.settings'), url: '/settings', icon: Settings },
   ];
@@ -80,7 +83,7 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        {user?.role === 'admin' && (
+        {user?.role === UserRoles.ADMIN && (
           <SidebarGroup>
             <SidebarGroupLabel>{t('common.admin')}</SidebarGroupLabel>
             <SidebarGroupContent>

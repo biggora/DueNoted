@@ -1,10 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Calendar, Clock, DollarSign, FileText } from 'lucide-react';
-import { format } from 'date-fns';
+import { Repeat, FileText, Clock } from 'lucide-react';
 import { useLocale } from '@/providers/locale-provider';
 
 interface UpcomingEvent {
@@ -48,11 +45,11 @@ export function UpcomingWidget() {
   const getUrgencyColor = (urgency: string) => {
     switch (urgency) {
       case 'danger':
-        return 'bg-destructive text-destructive-foreground';
+        return 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400';
       case 'warning':
-        return 'bg-yellow-500 text-white';
+        return 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400';
       case 'success':
-        return 'bg-emerald-500 text-white';
+        return 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400';
       default:
         return 'bg-muted text-muted-foreground';
     }
@@ -61,72 +58,81 @@ export function UpcomingWidget() {
   const getUrgencyLabel = (daysUntil: number) => {
     if (daysUntil < 0) return `${Math.abs(daysUntil)}${t('dashboard.overdue', ' overdue')}`;
     if (daysUntil === 0) return t('dashboard.dueToday', 'Due today');
-    // Using string concatenation for simplicity, but interpolation is better
-    return `${daysUntil}d ${t('dashboard.left', 'left')}`;
+    return `${daysUntil} ${t('dashboard.daysLeft', 'days left')}`;
   };
 
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center p-6 text-muted-foreground">
+        {t('common.loading', 'Loading...')}
+      </div>
+    );
+  }
+
+  if (events.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center p-6 text-muted-foreground">
+        <Clock className="h-8 w-8 mb-2 opacity-50" />
+        <p>{t('dashboard.noUpcomingEvents', 'No upcoming events')}</p>
+      </div>
+    );
+  }
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Calendar className="h-5 w-5" />
-          {t('dashboard.upcoming', 'Upcoming Events')}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        {isLoading ? (
-          <div className="flex items-center justify-center h-40 text-muted-foreground">
-            {t('dashboard.loading', 'Loading...')}
+    <div className="space-y-4 p-6">
+      {events.map((item, index) => (
+        <div
+          key={index}
+          className="flex items-start gap-4 pb-4 border-b border-border last:border-0 last:pb-0"
+        >
+          <div
+            className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 ${
+              item.urgency === 'danger'
+                ? 'bg-red-100 dark:bg-red-900/30'
+                : item.urgency === 'warning'
+                  ? 'bg-amber-100 dark:bg-amber-900/30'
+                  : 'bg-green-100 dark:bg-green-900/30'
+            }`}
+          >
+            {item.type === 'subscription' ? (
+              <Repeat
+                className={`h-5 w-5 ${
+                  item.urgency === 'danger'
+                    ? 'text-red-600 dark:text-red-400'
+                    : item.urgency === 'warning'
+                      ? 'text-amber-600 dark:text-amber-400'
+                      : 'text-green-600 dark:text-green-400'
+                }`}
+              />
+            ) : (
+              <FileText
+                className={`h-5 w-5 ${
+                  item.urgency === 'danger'
+                    ? 'text-red-600 dark:text-red-400'
+                    : item.urgency === 'warning'
+                      ? 'text-amber-600 dark:text-amber-400'
+                      : 'text-green-600 dark:text-green-400'
+                }`}
+              />
+            )}
           </div>
-        ) : events.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-40 text-muted-foreground">
-            <Clock className="h-12 w-12 mb-2 opacity-50" />
-            <p>{t('dashboard.noUpcomingEvents', 'No upcoming events')}</p>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {events.map((event) => (
-              <div
-                key={event.id}
-                className="flex items-center justify-between p-3 rounded-lg border hover:bg-muted/50 transition-colors"
+          <div className="flex-1 min-w-0">
+            <h3 className="font-bold text-foreground mb-1 truncate">{item.name}</h3>
+            <p className="text-sm text-muted-foreground mb-2">
+              {item.type === 'subscription'
+                ? `${item.currency || '$'}${item.amount?.toFixed(2)} payment`
+                : 'Document expiring'}
+            </p>
+            <div className="flex items-center gap-2">
+              <span
+                className={`px-2 py-1 text-xs font-bold rounded-full ${getUrgencyColor(item.urgency)}`}
               >
-                <div className="flex items-center gap-3 flex-1 min-w-0">
-                  {event.type === 'subscription' ? (
-                    <DollarSign className="h-5 w-5 text-muted-foreground flex-shrink-0" />
-                  ) : (
-                    <FileText className="h-5 w-5 text-muted-foreground flex-shrink-0" />
-                  )}
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium truncate">{event.name}</p>
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                      {event.category && (
-                        <span
-                          className="w-2 h-2 rounded-full flex-shrink-0"
-                          style={{ backgroundColor: event.category.color }}
-                        />
-                      )}
-                      <span className="truncate">
-                        {format(new Date(event.targetDate), 'MMM d, yyyy')}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-                <div className="flex flex-col items-end gap-1 flex-shrink-0 ml-2">
-                  <Badge className={getUrgencyColor(event.urgency)}>
-                    {getUrgencyLabel(event.daysUntil)}
-                  </Badge>
-                  {event.amount !== undefined && (
-                    <span className="text-sm font-medium">
-                      {event.currency || '$'}
-                      {event.amount.toFixed(2)}
-                    </span>
-                  )}
-                </div>
-              </div>
-            ))}
+                {getUrgencyLabel(item.daysUntil)}
+              </span>
+            </div>
           </div>
-        )}
-      </CardContent>
-    </Card>
+        </div>
+      ))}
+    </div>
   );
 }

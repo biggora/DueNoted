@@ -2,7 +2,6 @@
 
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-// import { loginSchema } from '@/lib/validation';
 import { z } from 'zod';
 import { useAuth } from '@/hooks/use-auth';
 import { Button } from '@/components/ui/button';
@@ -15,10 +14,12 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import Link from 'next/link';
 import { toast } from 'sonner';
 import { useState } from 'react';
 import { useLocale } from '@/providers/locale-provider';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Mail, Lock } from 'lucide-react';
 
 export function LoginForm() {
   const { login } = useAuth();
@@ -28,6 +29,7 @@ export function LoginForm() {
   const loginSchema = z.object({
     email: z.string().email(t('validation.emailInvalid', 'Invalid email')),
     password: z.string().min(1, t('validation.required', 'Required field')),
+    remember: z.boolean().optional(),
   });
 
   type LoginFormValues = z.infer<typeof loginSchema>;
@@ -37,6 +39,7 @@ export function LoginForm() {
     defaultValues: {
       email: '',
       password: '',
+      remember: false,
     },
   });
 
@@ -58,36 +61,88 @@ export function LoginForm() {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+        {/* Email Field */}
         <FormField
           control={form.control}
           name="email"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>{t('auth.email')}</FormLabel>
+              <FormLabel className="text-gray-700 font-medium">{t('auth.email')}</FormLabel>
               <FormControl>
-                <Input placeholder="name@example.com" {...field} />
+                <div className="relative">
+                  <Mail className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder={t('auth.emailPlaceholder', 'name@example.com')}
+                    className="pl-9 border-gray-300 focus:border-primary focus:ring-primary"
+                    {...field}
+                  />
+                </div>
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
+
+        {/* Password Field */}
         <FormField
           control={form.control}
           name="password"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>{t('auth.password')}</FormLabel>
+              <FormLabel className="text-gray-700 font-medium">{t('auth.password')}</FormLabel>
               <FormControl>
-                <Input type="password" placeholder="********" {...field} />
+                <div className="relative">
+                  <Lock className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    type="password"
+                    placeholder={t('auth.passwordPlaceholder', '••••••••')}
+                    className="pl-9 border-gray-300 focus:border-primary focus:ring-primary"
+                    {...field}
+                  />
+                </div>
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
-        <Button className="w-full" type="submit" disabled={loading}>
+
+        {/* Remember Me & Forgot Password */}
+        <div className="flex items-center justify-between">
+          <FormField
+            control={form.control}
+            name="remember"
+            render={({ field }) => (
+              <FormItem className="flex flex-row items-center space-x-2">
+                <FormControl>
+                  <Checkbox
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                    className="border-gray-300 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+                  />
+                </FormControl>
+                <FormLabel className="text-gray-600 text-sm font-normal cursor-pointer">
+                  {t('auth.rememberMe', 'Remember me')}
+                </FormLabel>
+              </FormItem>
+            )}
+          />
+          <Link
+            href="/forgot-password"
+            className="text-sm text-primary hover:text-primary/80 font-medium"
+          >
+            {t('auth.forgotPassword', 'Forgot password?')}
+          </Link>
+        </div>
+
+        {/* Sign In Button */}
+        <Button
+          type="submit"
+          disabled={loading}
+          className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-medium py-3"
+        >
           {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-          {loading ? t('auth.signingIn', 'Signing in...') : t('auth.loginButton')}
+          {loading ? t('auth.signingIn', 'Signing in...') : t('auth.loginButton', 'Sign in')}
         </Button>
       </form>
     </Form>

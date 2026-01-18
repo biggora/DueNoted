@@ -1,14 +1,13 @@
 'use client';
 
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
   Pencil,
   Trash2,
   FileText,
-  Calendar,
   AlertCircle,
-  MoreVertical,
+  MoreHorizontal,
   ExternalLink,
   LucideIcon,
 } from 'lucide-react';
@@ -22,6 +21,7 @@ import { Document } from '@/hooks/use-documents';
 import { format, differenceInDays } from 'date-fns';
 import { StatusBadge } from './status-badge';
 import { useLocale } from '@/providers/locale-provider';
+import { cn } from '@/lib/utils';
 
 interface DocumentCardProps {
   document: Document;
@@ -39,20 +39,20 @@ const TYPE_ICONS: Record<string, LucideIcon> = {
   custom: FileText,
 };
 
-export function DocumentCard({ document, onEdit, onDelete, onClick }: DocumentCardProps) {
+const TYPE_COLORS: Record<string, string> = {
+  passport: 'bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400',
+  visa: 'bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400',
+  driver_license: 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400',
+  insurance: 'bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400',
+  certificate: 'bg-rose-100 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400',
+  custom: 'bg-slate-100 dark:bg-slate-900/30 text-slate-600 dark:text-slate-400',
+};
+
+export function DocumentCard({ document, onEdit, onDelete, onClick: _onClick }: DocumentCardProps) {
   const { t } = useLocale();
   const daysUntil = differenceInDays(new Date(document.expiryDate), new Date());
   const Icon = TYPE_ICONS[document.type] || FileText;
-
-  const handleEdit = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    onEdit(document);
-  };
-
-  const handleDelete = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    onDelete(document.id);
-  };
+  const iconColor = TYPE_COLORS[document.type] || TYPE_COLORS.custom;
 
   const displayType =
     document.type === 'custom'
@@ -60,55 +60,60 @@ export function DocumentCard({ document, onEdit, onDelete, onClick }: DocumentCa
       : t(`documents.${document.type}`, document.type.replace('_', ' '));
 
   return (
-    <Card
-      className="group hover:shadow-md transition-all cursor-pointer border-l-4"
-      style={{
-        borderLeftColor: daysUntil < 0 ? '#ef4444' : daysUntil < 30 ? '#f59e0b' : '#10b981',
-      }}
-      onClick={() => onClick?.(document.id)}
-    >
-      <CardHeader className="flex flex-row items-start justify-between p-4 pb-2">
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white transition-colors">
-            <Icon size={20} />
+    <Card className="hover:shadow-lg transition-all cursor-pointer group border-border">
+      <CardContent className="p-6">
+        {/* Header */}
+        <div className="flex items-start justify-between mb-4">
+          <div className="flex items-center gap-3 flex-1">
+            <div className={cn('p-2 rounded-lg', iconColor)}>
+              <Icon className="w-5 h-5" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <h3 className="font-bold text-foreground text-lg mb-1 group-hover:text-primary transition-colors line-clamp-1">
+                {document.name}
+              </h3>
+              <p className="text-sm text-muted-foreground capitalize">{displayType}</p>
+            </div>
           </div>
-          <div>
-            <h3 className="font-semibold text-base line-clamp-1">{document.name}</h3>
-            <p className="text-xs text-muted-foreground capitalize">{displayType}</p>
-          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 -mr-2 text-muted-foreground hover:text-foreground"
+              >
+                <MoreHorizontal className="w-5 h-5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => onEdit(document)}>
+                <Pencil className="w-4 h-4 mr-2" />
+                {t('actions.edit', 'Edit')}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onDelete(document.id)} className="text-destructive">
+                <Trash2 className="w-4 h-4 mr-2" />
+                {t('actions.delete', 'Delete')}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
 
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-            <Button variant="ghost" size="icon" className="h-8 w-8">
-              <MoreVertical size={16} />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={handleEdit}>
-              <Pencil size={14} className="mr-2" /> {t('actions.edit', 'Edit')}
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={handleDelete} className="text-red-600">
-              <Trash2 size={14} className="mr-2" /> {t('actions.delete', 'Delete')}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </CardHeader>
-
-      <CardContent className="p-4 pt-2 space-y-3">
+        {/* Document Number */}
         {document.documentNumber && (
-          <div className="text-sm font-medium bg-muted/50 p-2 rounded border border-dashed text-center">
+          <div className="mb-4 text-sm font-medium bg-muted/50 p-2 rounded border border-dashed text-center">
             {document.documentNumber}
           </div>
         )}
 
-        <div className="flex items-center justify-between text-sm">
-          <div className="flex items-center text-muted-foreground gap-1">
-            <Calendar size={14} />
-            <span>
-              {t('documents.expires', 'Expires')}{' '}
+        {/* Footer */}
+        <div className="flex items-center justify-between pt-4 border-t border-border">
+          <div>
+            <div className="text-xs text-muted-foreground mb-1">
+              {t('documents.expires', 'Expires')}
+            </div>
+            <div className="text-sm font-medium text-foreground">
               {format(new Date(document.expiryDate), 'MMM d, yyyy')}
-            </span>
+            </div>
           </div>
           <StatusBadge daysUntil={daysUntil} />
         </div>

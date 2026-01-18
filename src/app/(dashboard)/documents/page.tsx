@@ -1,8 +1,19 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { FileText, Plus, Search, Filter, LayoutGrid, List, Loader2 } from 'lucide-react';
+import {
+  FileText,
+  Plus,
+  Search,
+  Filter,
+  LayoutGrid,
+  List,
+  Loader2,
+  FolderOpen,
+  AlertTriangle,
+  CheckCircle,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -21,6 +32,7 @@ import { ConfirmationDialog } from '@/components/shared/confirmation-dialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { useLocale } from '@/providers/locale-provider';
+import { differenceInDays } from 'date-fns';
 
 export default function DocumentsPage() {
   const router = useRouter();
@@ -33,6 +45,21 @@ export default function DocumentsPage() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingDocument, setEditingDocument] = useState<Document | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  // Calculate stats
+  const stats = useMemo(() => {
+    const total = documents.length;
+    const expiringSoon = documents.filter((doc) => {
+      const days = differenceInDays(new Date(doc.expiryDate), new Date());
+      return days >= 0 && days <= 30;
+    }).length;
+    const valid = documents.filter((doc) => {
+      const days = differenceInDays(new Date(doc.expiryDate), new Date());
+      return days > 30;
+    }).length;
+
+    return { total, expiringSoon, valid };
+  }, [documents]);
 
   const filteredDocuments = documents.filter((doc) => {
     const matchesSearch =
@@ -70,11 +97,14 @@ export default function DocumentsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
+      {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">{t('documents.title', 'Documents')}</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-3xl font-bold text-foreground">
+            {t('documents.title', 'Documents')}
+          </h1>
+          <p className="text-muted-foreground mt-1">
             {t(
               'documents.subtitle',
               'Manage your passports, licenses, visas, and other important documents.'
@@ -82,146 +112,187 @@ export default function DocumentsPage() {
           </p>
         </div>
         <Button onClick={handleOpenCreate} className="w-full md:w-auto">
-          <Plus size={18} className="mr-2" /> {t('documents.add', 'Add Document')}
+          <Plus className="w-4 h-4 mr-2" />
+          {t('documents.add', 'Add Document')}
         </Button>
       </div>
 
-      {/* Filters & Actions */}
-      <div className="flex flex-col sm:flex-row gap-4 items-center justify-between bg-card p-4 rounded-xl border">
-        <div className="relative w-full sm:max-w-xs">
-          <Search
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-            size={18}
-          />
-          <Input
-            placeholder={t('actions.search', 'Search') + '...'}
-            className="pl-10"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+      {/* Stats Cards */}
+      <div className="grid md:grid-cols-3 gap-6">
+        <div className="bg-card rounded-2xl p-6 shadow-sm border border-border">
+          <div className="flex items-center justify-between mb-4">
+            <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900/30 rounded-xl flex items-center justify-center">
+              <FolderOpen className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+            </div>
+          </div>
+          <div className="text-3xl font-bold text-foreground mb-1">{stats.total}</div>
+          <div className="text-sm text-muted-foreground">
+            {t('documents.totalDocuments', 'Total Documents')}
+          </div>
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="h-10">
-                <Filter size={18} className="mr-2" />
-                {typeFilter === 'all'
-                  ? t('documents.allTypes', 'All Types')
-                  : t(`documents.${typeFilter}`, typeFilter)}
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuLabel>{t('documents.filterType', 'Filter by Type')}</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuCheckboxItem
-                checked={typeFilter === 'all'}
-                onCheckedChange={() => setTypeFilter('all')}
-              >
-                {t('documents.allDocuments', 'All Documents')}
-              </DropdownMenuCheckboxItem>
-              <DropdownMenuCheckboxItem
-                checked={typeFilter === 'passport'}
-                onCheckedChange={() => setTypeFilter('passport')}
-              >
-                {t('documents.passport', 'Passport')}
-              </DropdownMenuCheckboxItem>
-              <DropdownMenuCheckboxItem
-                checked={typeFilter === 'driver_license'}
-                onCheckedChange={() => setTypeFilter('driver_license')}
-              >
-                {t('documents.driverLicense', 'Driver License')}
-              </DropdownMenuCheckboxItem>
-              <DropdownMenuCheckboxItem
-                checked={typeFilter === 'visa'}
-                onCheckedChange={() => setTypeFilter('visa')}
-              >
-                {t('documents.visa', 'Visa')}
-              </DropdownMenuCheckboxItem>
-              <DropdownMenuCheckboxItem
-                checked={typeFilter === 'insurance'}
-                onCheckedChange={() => setTypeFilter('insurance')}
-              >
-                {t('documents.insurance', 'Insurance')}
-              </DropdownMenuCheckboxItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+        <div className="bg-card rounded-2xl p-6 shadow-sm border border-border">
+          <div className="flex items-center justify-between mb-4">
+            <div className="w-12 h-12 bg-amber-100 dark:bg-amber-900/30 rounded-xl flex items-center justify-center">
+              <AlertTriangle className="h-6 w-6 text-amber-600 dark:text-amber-400" />
+            </div>
+          </div>
+          <div className="text-3xl font-bold text-foreground mb-1">{stats.expiringSoon}</div>
+          <div className="text-sm text-muted-foreground">
+            {t('documents.expiringSoon', 'Expiring Soon (30 days)')}
+          </div>
+        </div>
 
-          <div className="flex items-center border rounded-md ml-auto sm:ml-0">
-            <Button
-              variant={view === 'grid' ? 'secondary' : 'ghost'}
-              size="icon"
-              className="h-9 w-9 rounded-r-none"
-              onClick={() => setView('grid')}
-            >
-              <LayoutGrid size={18} />
-            </Button>
-            <Button
-              variant={view === 'list' ? 'secondary' : 'ghost'}
-              size="icon"
-              className="h-9 w-9 rounded-l-none"
-              onClick={() => setView('list')}
-            >
-              <List size={18} />
-            </Button>
+        <div className="bg-card rounded-2xl p-6 shadow-sm border border-border">
+          <div className="flex items-center justify-between mb-4">
+            <div className="w-12 h-12 bg-emerald-100 dark:bg-emerald-900/30 rounded-xl flex items-center justify-center">
+              <CheckCircle className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />
+            </div>
+          </div>
+          <div className="text-3xl font-bold text-foreground mb-1">{stats.valid}</div>
+          <div className="text-sm text-muted-foreground">
+            {t('documents.validDocuments', 'Valid Documents')}
           </div>
         </div>
       </div>
 
-      {isLoading && documents.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-24 gap-4">
-          <Loader2 className="h-12 w-12 animate-spin text-primary" />
-          <p className="text-muted-foreground animate-pulse">
-            {t('documents.loading', 'Loading your documents...')}
-          </p>
-        </div>
-      ) : filteredDocuments.length > 0 ? (
-        <div
-          className={cn(
-            'grid gap-6',
-            view === 'grid'
-              ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
-              : 'grid-cols-1'
-          )}
-        >
-          {filteredDocuments.map((doc) => (
-            <DocumentCard
-              key={doc.id}
-              document={doc}
-              onEdit={handleOpenEdit}
-              onDelete={setDeletingId}
-              onClick={(id) => router.push(`/documents/${id}`)}
-            />
-          ))}
-        </div>
-      ) : (
-        <EmptyState
-          icon={search || typeFilter !== 'all' ? Filter : FileText}
-          title={
-            search || typeFilter !== 'all'
-              ? t('documents.noFound', 'No documents found')
-              : t('documents.noActive', 'No documents yet')
-          }
-          description={
-            search || typeFilter !== 'all'
-              ? t(
-                  'documents.noFoundDesc',
-                  "Try adjusting your filters or search query to find what you're looking for."
-                )
-              : t(
-                  'documents.noActiveDesc',
-                  'Keep track of your passports, licenses, and other important documents in one place.'
-                )
-          }
-          action={
-            !(search || typeFilter !== 'all') ? (
-              <Button onClick={handleOpenCreate}>
-                {t('documents.addFirst', 'Add your first document')}
+      {/* Main Content Card */}
+      <div className="bg-card rounded-2xl shadow-sm border border-border overflow-hidden">
+        <div className="px-6 py-5 border-b border-border flex flex-col md:flex-row gap-4 justify-between items-center">
+          <h2 className="text-xl font-bold text-foreground">
+            {t('documents.allDocuments', 'All Documents')}
+          </h2>
+
+          {/* Filters */}
+          <div className="flex flex-col md:flex-row gap-3 w-full md:w-auto">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                placeholder={t('actions.search', 'Search...')}
+                className="pl-10 w-full md:w-64 bg-background"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="w-full md:w-auto bg-background">
+                  <Filter className="w-4 h-4 mr-2" />
+                  {typeFilter === 'all'
+                    ? t('documents.allTypes', 'All Types')
+                    : t(`documents.${typeFilter}`, typeFilter)}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuLabel>{t('documents.filterType', 'Filter by Type')}</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuCheckboxItem
+                  checked={typeFilter === 'all'}
+                  onCheckedChange={() => setTypeFilter('all')}
+                >
+                  {t('documents.allDocuments', 'All Documents')}
+                </DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem
+                  checked={typeFilter === 'passport'}
+                  onCheckedChange={() => setTypeFilter('passport')}
+                >
+                  {t('documents.passport', 'Passport')}
+                </DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem
+                  checked={typeFilter === 'driver_license'}
+                  onCheckedChange={() => setTypeFilter('driver_license')}
+                >
+                  {t('documents.driverLicense', 'Driver License')}
+                </DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem
+                  checked={typeFilter === 'visa'}
+                  onCheckedChange={() => setTypeFilter('visa')}
+                >
+                  {t('documents.visa', 'Visa')}
+                </DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem
+                  checked={typeFilter === 'insurance'}
+                  onCheckedChange={() => setTypeFilter('insurance')}
+                >
+                  {t('documents.insurance', 'Insurance')}
+                </DropdownMenuCheckboxItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            <div className="flex bg-background rounded-lg p-1 shadow-sm border border-border">
+              <Button
+                variant={view === 'grid' ? 'secondary' : 'ghost'}
+                size="icon"
+                className="h-8 w-8 rounded-md"
+                onClick={() => setView('grid')}
+              >
+                <LayoutGrid className="w-4 h-4" />
               </Button>
-            ) : undefined
-          }
-        />
-      )}
+              <Button
+                variant={view === 'list' ? 'secondary' : 'ghost'}
+                size="icon"
+                className="h-8 w-8 rounded-md"
+                onClick={() => setView('list')}
+              >
+                <List className="w-4 h-4" />
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        <div className="p-6">
+          {isLoading && documents.length === 0 ? (
+            <div className="flex items-center justify-center p-20">
+              <Loader2 className="w-8 h-8 animate-spin text-primary" />
+            </div>
+          ) : filteredDocuments.length > 0 ? (
+            <div
+              className={cn(
+                'grid gap-6',
+                view === 'grid' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3' : 'grid-cols-1'
+              )}
+            >
+              {filteredDocuments.map((doc) => (
+                <DocumentCard
+                  key={doc.id}
+                  document={doc}
+                  onEdit={handleOpenEdit}
+                  onDelete={setDeletingId}
+                  onClick={(id) => router.push(`/documents/${id}`)}
+                />
+              ))}
+            </div>
+          ) : (
+            <EmptyState
+              icon={search || typeFilter !== 'all' ? Filter : FileText}
+              title={
+                search || typeFilter !== 'all'
+                  ? t('documents.noFound', 'No documents found')
+                  : t('documents.noActive', 'No documents yet')
+              }
+              description={
+                search || typeFilter !== 'all'
+                  ? t(
+                      'documents.noFoundDesc',
+                      "Try adjusting your filters or search query to find what you're looking for."
+                    )
+                  : t(
+                      'documents.noActiveDesc',
+                      'Keep track of your passports, licenses, and other important documents in one place.'
+                    )
+              }
+              action={
+                !(search || typeFilter !== 'all') ? (
+                  <Button onClick={handleOpenCreate}>
+                    {t('documents.addFirst', 'Add your first document')}
+                  </Button>
+                ) : undefined
+              }
+            />
+          )}
+        </div>
+      </div>
 
       {/* Modals */}
       <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>

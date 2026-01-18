@@ -49,104 +49,105 @@
 }
 
 :root {
-  --radius: 0.625rem;
+  --radius: 0.75rem;
 
-  /* PRD Light Theme */
-  --background: hsl(0 0% 100%);
-  --foreground: hsl(222.2 84% 4.9%);
+  /* Note Me - Light Theme (Teal & Gray) */
+  --background: hsl(210 20% 98%); /* Gray-50 */
+  --foreground: hsl(221 39% 11%); /* Gray-900 */
 
-  --card: hsl(0 0% 100%);
-  --card-foreground: hsl(222.2 84% 4.9%);
+  --card: hsl(0 0% 100%); /* White */
+  --card-foreground: hsl(221 39% 11%); /* Gray-900 */
 
   --popover: hsl(0 0% 100%);
-  --popover-foreground: hsl(222.2 84% 4.9%);
+  --popover-foreground: hsl(221 39% 11%);
 
-  --primary: hsl(222.2 47.4% 11.2%);
-  --primary-foreground: hsl(210 40% 98%);
+  --primary: hsl(175 77% 31%); /* Teal-600 */
+  --primary-foreground: hsl(0 0% 100%);
 
-  --secondary: hsl(210 40% 96.1%);
-  --secondary-foreground: hsl(222.2 47.4% 11.2%);
+  --secondary: hsl(210 40% 96.1%); /* Gray-100 equivalent for secondary */
+  --secondary-foreground: hsl(221 39% 11%);
 
-  --muted: hsl(210 40% 96.1%);
-  --muted-foreground: hsl(215.4 16.3% 46.9%);
+  --muted: hsl(220 14% 96%); /* Gray-100 */
+  --muted-foreground: hsl(220 9% 46%); /* Gray-500 */
 
-  --accent: hsl(210 40% 96.1%);
-  --accent-foreground: hsl(222.2 47.4% 11.2%);
+  --accent: hsl(220 14% 96%); /* Gray-100 */
+  --accent-foreground: hsl(175 77% 31%); /* Teal-600 */
 
-  --destructive: hsl(0 84.2% 60.2%); /* PRD: Danger/Overdue */
+  --destructive: hsl(0 84.2% 60.2%);
   --destructive-foreground: hsl(210 40% 98%);
 
-  --warning: hsl(38 92% 50%);          /* PRD: < 30 days */
-  --success: hsl(142.1 76.2% 36.3%);   /* PRD: > 30 days */
+  --warning: hsl(38 92% 50%);
+  --success: hsl(142.1 76.2% 36.3%);
 
-  --border: hsl(214.3 31.8% 91.4%);
-  --input: hsl(214.3 31.8% 91.4%);
-  --ring: hsl(222.2 84% 4.9%);
+  --border: hsl(220 13% 91%); /* Gray-200 */
+  --input: hsl(220 13% 91%); /* Gray-200 */
+  --ring: hsl(175 77% 31%); /* Teal-600 */
 
-  --chart-1: hsl(12 76% 61%);
-  --chart-2: hsl(173 58% 39%);
+  --chart-1: hsl(173 58% 39%); /* Teal */
+  --chart-2: hsl(12 76% 61%);
   --chart-3: hsl(197 37% 24%);
   --chart-4: hsl(43 74% 66%);
   --chart-5: hsl(27 87% 67%);
 
-  --sidebar: hsl(0 0% 98%);
-  --sidebar-foreground: hsl(240 5.3% 26.1%);
-  --sidebar-primary: hsl(240 5.9% 10%);
-  --sidebar-primary-foreground: hsl(0 0% 98%);
-  --sidebar-accent: hsl(240 4.8% 95.9%);
-  --sidebar-accent-foreground: hsl(240 5.9% 10%);
-  --sidebar-border: hsl(220 13% 91%);
-  --sidebar-ring: hsl(217.2 91.2% 59.8%);
+  /* Sidebar - Dark Navy per design specs */
+  --sidebar: hsl(222 47% 11%); /* Dark Navy #1E293B */
+  --sidebar-foreground: hsl(210 20% 98%); /* White/Light Gray */
+  --sidebar-primary: hsl(174 64% 47%); /* Teal #14B8A6 */
+  --sidebar-primary-foreground: hsl(0 0% 100%);
+  --sidebar-accent: hsl(174 64% 47%); /* Teal #14B8A6 */
+  --sidebar-accent-foreground: hsl(0 0% 100%);
+  --sidebar-border: hsl(215 28% 17%); /* Gray-800 */
+  --sidebar-ring: hsl(174 64% 47%);
 }
 
 .dark {
-  /* PRD Dark Theme */
-  --background: hsl(222.2 84% 4.9%);
-  --foreground: hsl(210 40% 98%);
+  /* Note Me - Dark Theme */
+  --background: hsl(221 39% 11%); /* Gray-900 */
+  --foreground: hsl(210 20% 98%); /* Gray-50 */
 
-  --card: hsl(222.2 84% 4.9%);
-  --card-foreground: hsl(210 40% 98%);
+  --card: hsl(215 28% 17%); /* Gray-800 */
+  --card-foreground: hsl(0 0% 100%);
 
-  --popover: hsl(222.2 84% 4.9%);
-  --popover-foreground: hsl(210 40% 98%);
+  --popover: hsl(215 28% 17%); /* Gray-800 */
+  --popover-foreground: hsl(0 0% 100%);
 
-  --primary: hsl(210 40% 98%);
-  --primary-foreground: hsl(222.2 47.4% 11.2%);
+  --primary: hsl(168 80% 40%); /* Teal-500 */
+  --primary-foreground: hsl(0 0% 100%);
 
-  --secondary: hsl(217.2 32.6% 17.5%);
-  --secondary-foreground: hsl(210 40% 98%);
+  --secondary: hsl(215 28% 17%);
+  --secondary-foreground: hsl(0 0% 100%);
 
-  --muted: hsl(217.2 32.6% 17.5%);
-  --muted-foreground: hsl(215 20.2% 65.1%);
+  --muted: hsl(215 28% 17%); /* Gray-800 */
+  --muted-foreground: hsl(215 20% 65%); /* Gray-400 */
 
-  --accent: hsl(217.2 32.6% 17.5%);
-  --accent-foreground: hsl(210 40% 98%);
+  --accent: hsl(215 28% 17%); /* Gray-800 */
+  --accent-foreground: hsl(168 80% 40%); /* Teal-500 */
 
   --destructive: hsl(0 62.8% 30.6%);
-  --destructive-foreground: hsl(210 40% 98%);
+  --destructive-foreground: hsl(0 0% 100%);
 
-  /* Warning/Success for dark mode might need adjustment, using same for now or slightly brighter? */
-  --warning: hsl(38 92% 50%); 
+  --warning: hsl(38 92% 50%);
   --success: hsl(142.1 76.2% 36.3%);
 
-  --border: hsl(217.2 32.6% 17.5%);
-  --input: hsl(217.2 32.6% 17.5%);
-  --ring: hsl(212.7 26.8% 83.9%);
+  --border: hsl(215 19% 35%); /* Gray-700 */
+  --input: hsl(215 19% 35%); /* Gray-700 */
+  --ring: hsl(168 80% 40%); /* Teal-500 */
 
-  --chart-1: hsl(220 70% 50%);
-  --chart-2: hsl(160 60% 45%);
+  --chart-1: hsl(168 80% 40%); /* Teal */
+  --chart-2: hsl(220 70% 50%);
   --chart-3: hsl(30 80% 55%);
   --chart-4: hsl(280 65% 60%);
   --chart-5: hsl(340 75% 55%);
 
-  --sidebar: hsl(240 5.9% 10%);
-  --sidebar-foreground: hsl(240 4.8% 95.9%);
-  --sidebar-primary: hsl(224.3 76.3% 48%);
+  /* Sidebar - Dark Mode - Same as light (dark navy with teal) */
+  --sidebar: hsl(222 47% 11%); /* Dark Navy #1E293B */
+  --sidebar-foreground: hsl(210 20% 98%);
+  --sidebar-primary: hsl(174 64% 47%); /* Teal #14B8A6 */
   --sidebar-primary-foreground: hsl(0 0% 100%);
-  --sidebar-accent: hsl(240 3.7% 15.9%);
-  --sidebar-accent-foreground: hsl(240 4.8% 95.9%);
-  --sidebar-border: hsl(240 3.7% 15.9%);
-  --sidebar-ring: hsl(217.2 91.2% 59.8%);
+  --sidebar-accent: hsl(174 64% 47%); /* Teal #14B8A6 */
+  --sidebar-accent-foreground: hsl(0 0% 100%);
+  --sidebar-border: hsl(215 28% 17%);
+  --sidebar-ring: hsl(174 64% 47%);
 }
 
 @layer base {

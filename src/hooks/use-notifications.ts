@@ -14,6 +14,8 @@ interface UseNotificationsReturn {
   error: string | null;
   markAsRead: (id: string) => Promise<void>;
   markAllAsRead: () => Promise<void>;
+  deleteNotification: (id: string) => Promise<void>;
+  clearAll: () => Promise<void>;
   refresh: () => Promise<void>;
 }
 
@@ -111,6 +113,47 @@ export function useNotifications(options: UseNotificationsOptions = {}): UseNoti
     await fetchNotifications();
   };
 
+  const deleteNotification = async (id: string) => {
+    try {
+      const response = await fetch(`/api/notifications/${id}`, {
+        method: 'DELETE',
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to delete notification');
+      }
+
+      // Update local state
+      const deletedNotification = notifications.find((n) => n.id === id);
+      setNotifications((prev) => prev.filter((notification) => notification.id !== id));
+
+      // Update unread count if the deleted notification was unread
+      if (deletedNotification && !deletedNotification.isRead) {
+        setUnreadCount((prev) => Math.max(0, prev - 1));
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An error occurred');
+    }
+  };
+
+  const clearAll = async () => {
+    try {
+      const response = await fetch('/api/notifications/clear-all', {
+        method: 'POST',
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to clear notifications');
+      }
+
+      // Update local state
+      setNotifications([]);
+      setUnreadCount(0);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An error occurred');
+    }
+  };
+
   useEffect(() => {
     fetchNotifications();
 
@@ -128,6 +171,8 @@ export function useNotifications(options: UseNotificationsOptions = {}): UseNoti
     error,
     markAsRead,
     markAllAsRead,
+    deleteNotification,
+    clearAll,
     refresh,
   };
 }
