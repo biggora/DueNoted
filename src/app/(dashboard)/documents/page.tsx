@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   FileText,
@@ -25,49 +25,57 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useDocuments, Document } from '@/hooks/use-documents';
+import { useDebounce } from '@/hooks/use-debounce';
 import { DocumentCard } from '@/components/shared/document-card';
 import { DocumentForm } from '@/components/forms/document-form';
 import { EmptyState } from '@/components/shared/empty-state';
 import { ConfirmationDialog } from '@/components/shared/confirmation-dialog';
+import { PaginationControls } from '@/components/shared/pagination-controls';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { useLocale } from '@/providers/locale-provider';
-import { differenceInDays } from 'date-fns';
 
 export default function DocumentsPage() {
   const router = useRouter();
   const { t } = useLocale();
-  const { documents, isLoading, createDocument, updateDocument, deleteDocument } = useDocuments();
+  const {
+    documents,
+    stats,
+    isLoading,
+    page,
+    totalPages,
+    refresh,
+    createDocument,
+    updateDocument,
+    deleteDocument,
+  } = useDocuments();
 
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebounce(search, 500);
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [view, setView] = useState<'grid' | 'list'>('grid');
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingDocument, setEditingDocument] = useState<Document | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  // Calculate stats
-  const stats = useMemo(() => {
-    const total = documents.length;
-    const expiringSoon = documents.filter((doc) => {
-      const days = differenceInDays(new Date(doc.expiryDate), new Date());
-      return days >= 0 && days <= 30;
-    }).length;
-    const valid = documents.filter((doc) => {
-      const days = differenceInDays(new Date(doc.expiryDate), new Date());
-      return days > 30;
-    }).length;
+  // Server-side filtering and pagination
+  useEffect(() => {
+    refresh({
+      page: 1, // Reset to page 1 on filter change
+      search: debouncedSearch,
+      type: typeFilter === 'all' ? undefined : typeFilter,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearch, typeFilter]);
 
-    return { total, expiringSoon, valid };
-  }, [documents]);
-
-  const filteredDocuments = documents.filter((doc) => {
-    const matchesSearch =
-      doc.name.toLowerCase().includes(search.toLowerCase()) ||
-      doc.documentNumber?.toLowerCase().includes(search.toLowerCase());
-    const matchesType = typeFilter === 'all' || doc.type === typeFilter;
-    return matchesSearch && matchesType;
-  });
+  const handlePageChange = (newPage: number) => {
+    refresh({
+      page: newPage,
+      search: debouncedSearch,
+      type: typeFilter === 'all' ? undefined : typeFilter,
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const handleOpenCreate = () => {
     setEditingDocument(null);
@@ -125,7 +133,7 @@ export default function DocumentsPage() {
               <FolderOpen className="h-6 w-6 text-blue-600 dark:text-blue-400" />
             </div>
           </div>
-          <div className="text-3xl font-bold text-foreground mb-1">{stats.total}</div>
+          <div className="text-3xl font-bold text-foreground mb-1">{stats?.documentCount || 0}</div>
           <div className="text-sm text-muted-foreground">
             {t('documents.totalDocuments', 'Total Documents')}
           </div>
@@ -137,7 +145,9 @@ export default function DocumentsPage() {
               <AlertTriangle className="h-6 w-6 text-amber-600 dark:text-amber-400" />
             </div>
           </div>
-          <div className="text-3xl font-bold text-foreground mb-1">{stats.expiringSoon}</div>
+          <div className="text-3xl font-bold text-foreground mb-1">
+            {stats?.expiringDocumentCount || 0}
+          </div>
           <div className="text-sm text-muted-foreground">
             {t('documents.expiringSoon', 'Expiring Soon (30 days)')}
           </div>
@@ -149,7 +159,9 @@ export default function DocumentsPage() {
               <CheckCircle className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />
             </div>
           </div>
-          <div className="text-3xl font-bold text-foreground mb-1">{stats.valid}</div>
+          <div className="text-3xl font-bold text-foreground mb-1">
+            {stats?.validDocumentCount || 0}
+          </div>
           <div className="text-sm text-muted-foreground">
             {t('documents.validDocuments', 'Valid Documents')}
           </div>
@@ -246,23 +258,31 @@ export default function DocumentsPage() {
             <div className="flex items-center justify-center p-20">
               <Loader2 className="w-8 h-8 animate-spin text-primary" />
             </div>
-          ) : filteredDocuments.length > 0 ? (
-            <div
-              className={cn(
-                'grid gap-6',
-                view === 'grid' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3' : 'grid-cols-1'
-              )}
-            >
-              {filteredDocuments.map((doc) => (
-                <DocumentCard
-                  key={doc.id}
-                  document={doc}
-                  onEdit={handleOpenEdit}
-                  onDelete={setDeletingId}
-                  onClick={(id) => router.push(`/documents/${id}`)}
-                />
-              ))}
-            </div>
+          ) : documents.length > 0 ? (
+            <>
+              <div
+                className={cn(
+                  'grid gap-6',
+                  view === 'grid' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3' : 'grid-cols-1'
+                )}
+              >
+                {documents.map((doc) => (
+                  <DocumentCard
+                    key={doc.id}
+                    document={doc}
+                    onEdit={handleOpenEdit}
+                    onDelete={setDeletingId}
+                    onClick={(id) => router.push(`/documents/${id}`)}
+                  />
+                ))}
+              </div>
+              <PaginationControls
+                currentPage={page}
+                totalPages={totalPages}
+                onPageChange={handlePageChange}
+                isLoading={isLoading}
+              />
+            </>
           ) : (
             <EmptyState
               icon={search || typeFilter !== 'all' ? Filter : FileText}

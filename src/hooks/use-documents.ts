@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { toast } from 'sonner';
+import { ITEMS_PER_PAGE } from '@/lib/constants';
 
 export type DocumentType =
   | 'passport'
@@ -25,8 +26,15 @@ export interface Document {
   updatedAt: string;
 }
 
+export interface DocumentStats {
+  documentCount: number;
+  expiringDocumentCount: number;
+  validDocumentCount: number;
+}
+
 export function useDocuments() {
   const [documents, setDocuments] = useState<Document[]>([]);
+  const [stats, setStats] = useState<DocumentStats | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -47,7 +55,7 @@ export function useDocuments() {
       try {
         const query = new URLSearchParams({
           page: (params.page || 1).toString(),
-          limit: (params.limit || 10).toString(),
+          limit: (params.limit || ITEMS_PER_PAGE).toString(),
           search: params.search || '',
           sortBy: params.sortBy || 'expiryDate',
           sortOrder: params.sortOrder || 'asc',
@@ -74,6 +82,18 @@ export function useDocuments() {
     []
   );
 
+  const fetchStats = useCallback(async () => {
+    try {
+      const response = await fetch('/api/stats/summary');
+      const data = await response.json();
+      if (data.success) {
+        setStats(data.data);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  }, []);
+
   const createDocument = async (payload: Partial<Document>) => {
     try {
       const response = await fetch('/api/documents', {
@@ -85,7 +105,7 @@ export function useDocuments() {
 
       if (data.success) {
         toast.success('Document added');
-        fetchDocuments({ page });
+        await Promise.all([fetchDocuments({ page }), fetchStats()]);
         return data.data;
       } else {
         toast.error(data.message || 'Failed to add document');
@@ -109,7 +129,7 @@ export function useDocuments() {
 
       if (data.success) {
         toast.success('Document updated');
-        fetchDocuments({ page });
+        await Promise.all([fetchDocuments({ page }), fetchStats()]);
         return data.data;
       } else {
         toast.error(data.message || 'Failed to update document');
@@ -131,7 +151,7 @@ export function useDocuments() {
 
       if (data.success) {
         toast.success('Document deleted');
-        fetchDocuments({ page });
+        await Promise.all([fetchDocuments({ page }), fetchStats()]);
         return true;
       } else {
         toast.error(data.message || 'Failed to delete document');
@@ -146,15 +166,18 @@ export function useDocuments() {
 
   useEffect(() => {
     fetchDocuments();
-  }, [fetchDocuments]);
+    fetchStats();
+  }, [fetchDocuments, fetchStats]);
 
   return {
     documents,
+    stats,
     isLoading,
     total,
     page,
     totalPages,
     refresh: fetchDocuments,
+    fetchStats,
     createDocument,
     updateDocument,
     deleteDocument,

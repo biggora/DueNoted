@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DEFAULT_CURRENCY } from '@/lib/constants';
+import { DEFAULT_CURRENCY, ITEMS_PER_PAGE } from '@/lib/constants';
 
 import {
   BillingCycles,
@@ -16,7 +16,7 @@ export const emailSchema = z.string().email();
 
 export const paginationSchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(10),
+  limit: z.coerce.number().int().min(1).max(100).default(ITEMS_PER_PAGE),
   search: z.string().optional(),
 });
 

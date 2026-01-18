@@ -13,3 +13,4 @@ export const COOKIE_NAME_THEME = DEFAULT_THEME;
 
 export const NEXT_BILLING_DATE = 'nextBillingDate';
 export const DEFAULT_BILLING_INTERVAL = 'monthly';
+export const ITEMS_PER_PAGE = 12;

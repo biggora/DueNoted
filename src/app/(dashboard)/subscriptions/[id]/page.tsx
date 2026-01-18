@@ -14,7 +14,7 @@ import {
   Pencil,
   ExternalLink,
 } from 'lucide-react';
-import { format } from 'date-fns';
+import { format, differenceInDays, startOfDay } from 'date-fns';
 import { CurrencyDisplay } from '@/components/shared/currency-display';
 import { StatusBadge } from '@/components/shared/status-badge';
 import Link from 'next/link';
@@ -45,6 +45,18 @@ export default function SubscriptionDetails() {
     );
   }
 
+  const nextDate = new Date(subscription.nextBillingDate);
+  const daysUntil = differenceInDays(startOfDay(nextDate), startOfDay(new Date()));
+
+  let statusLabel = '';
+  if (daysUntil < 0) {
+    statusLabel = `${t('dashboard.overdue')} ${Math.abs(daysUntil)} ${Math.abs(daysUntil) === 1 ? t('settings.day') : t('settings.days')}`;
+  } else if (daysUntil === 0) {
+    statusLabel = t('dashboard.dueToday');
+  } else {
+    statusLabel = `${t('dashboard.left')} ${daysUntil} ${daysUntil === 1 ? t('settings.day') : t('settings.days')}`;
+  }
+
   return (
     <div className="p-6 max-w-4xl mx-auto space-y-6">
       <div className="flex items-center gap-4">
@@ -54,7 +66,7 @@ export default function SubscriptionDetails() {
           </Link>
         </Button>
         <h1 className="text-3xl font-bold tracking-tight">{subscription.name}</h1>
-        <StatusBadge date={subscription.nextBillingDate} className="ml-2" />
+        <StatusBadge daysUntil={daysUntil} label={statusLabel} className="ml-2" />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

@@ -10,7 +10,7 @@ import { headers } from 'next/headers';
 import { AuthError } from '@/lib/errors';
 import { QueryOrder, FilterQuery } from '@mikro-orm/core';
 import { subDays } from 'date-fns';
-import { NEXT_BILLING_DATE } from '@/lib/constants';
+import { NEXT_BILLING_DATE, ITEMS_PER_PAGE } from '@/lib/constants';
 
 /**
  * @swagger
@@ -126,7 +126,7 @@ export const GET = apiHandler(async (req: Request) => {
 
   const { searchParams } = new URL(req.url);
   const page = parseInt(searchParams.get('page') || '1');
-  const limit = parseInt(searchParams.get('limit') || '10');
+  const limit = parseInt(searchParams.get('limit') || ITEMS_PER_PAGE.toString());
   const search = searchParams.get('search') || '';
   const categoryId = searchParams.get('categoryId');
   const status = searchParams.get('status'); // active, inactive, all

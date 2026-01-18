@@ -16,18 +16,20 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useDocuments, Document } from '@/hooks/use-documents';
-import { format, differenceInDays } from 'date-fns';
+import { format, differenceInDays, startOfDay } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { StatusBadge } from '@/components/shared/status-badge';
 import { ConfirmationDialog } from '@/components/shared/confirmation-dialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DocumentForm } from '@/components/forms/document-form';
+import { useLocale } from '@/providers/locale-provider';
 
 export default function DocumentDetailsPage() {
   const router = useRouter();
   const params = useParams();
   const { id } = params as { id: string };
   const { updateDocument, deleteDocument } = useDocuments();
+  const { t } = useLocale();
 
   const [document, setDocument] = useState<Document | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -82,8 +84,20 @@ export default function DocumentDetailsPage() {
 
   if (!document) return null;
 
-  const daysUntil = differenceInDays(new Date(document.expiryDate), new Date());
+  const daysUntil = differenceInDays(
+    startOfDay(new Date(document.expiryDate)),
+    startOfDay(new Date())
+  );
   const isExpired = daysUntil < 0;
+
+  let statusLabel = '';
+  if (daysUntil < 0) {
+    statusLabel = `${t('dashboard.overdue')} ${Math.abs(daysUntil)} ${Math.abs(daysUntil) === 1 ? t('settings.day') : t('settings.days')}`;
+  } else if (daysUntil === 0) {
+    statusLabel = t('dashboard.dueToday');
+  } else {
+    statusLabel = `${t('dashboard.left')} ${daysUntil} ${daysUntil === 1 ? t('settings.day') : t('settings.days')}`;
+  }
 
   return (
     <div className="space-y-6 pb-12">
@@ -107,7 +121,7 @@ export default function DocumentDetailsPage() {
               <span className="capitalize px-2 py-0.5 rounded-full bg-muted text-xs font-semibold">
                 {document.type === 'custom' ? document.customType : document.type.replace('_', ' ')}
               </span>
-              <StatusBadge daysUntil={daysUntil} />
+              <StatusBadge daysUntil={daysUntil} label={statusLabel} />
             </div>
           </div>
         </div>

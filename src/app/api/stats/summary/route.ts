@@ -4,6 +4,7 @@ import { Subscription } from '@/entities/Subscription';
 import { apiHandler } from '@/lib/api-wrapper';
 import { headers } from 'next/headers';
 import { AuthError } from '@/lib/errors';
+import { addDays } from 'date-fns';
 
 import { Document } from '@/entities/Document';
 
@@ -58,8 +59,31 @@ export const GET = apiHandler(async () => {
     isArchived: false,
   });
 
+  console.log('Stats Debug:', {
+    userId,
+    found: subscriptions.length,
+    firstStatus: subscriptions[0]?.isActive,
+    filter: { isActive: true, isArchived: false },
+  });
+
+  const now = new Date();
+  const thirtyDaysFromNow = addDays(now, 30);
+
   const documentCount = await em.count(Document, {
     user: userId,
+  });
+
+  const expiringDocumentCount = await em.count(Document, {
+    user: userId,
+    expiryDate: { $gte: now, $lte: thirtyDaysFromNow },
+  });
+
+  // Valid is > 30 days (or just total - expired - expiring?)
+  // Frontend logic was: valid = > 30 days.
+  // We can just query for it.
+  const validDocumentCount = await em.count(Document, {
+    user: userId,
+    expiryDate: { $gt: thirtyDaysFromNow },
   });
 
   let monthlyTotal = 0;
@@ -97,6 +121,8 @@ export const GET = apiHandler(async () => {
       yearlyTotal: Math.round(yearlyTotal * 100) / 100,
       activeCount: subscriptions.length,
       documentCount,
+      expiringDocumentCount,
+      validDocumentCount,
     },
   });
 });

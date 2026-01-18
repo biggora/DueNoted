@@ -18,7 +18,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Document } from '@/hooks/use-documents';
-import { format, differenceInDays } from 'date-fns';
+import { format, differenceInDays, startOfDay } from 'date-fns';
 import { StatusBadge } from './status-badge';
 import { useLocale } from '@/providers/locale-provider';
 import { cn } from '@/lib/utils';
@@ -50,9 +50,21 @@ const TYPE_COLORS: Record<string, string> = {
 
 export function DocumentCard({ document, onEdit, onDelete, onClick: _onClick }: DocumentCardProps) {
   const { t } = useLocale();
-  const daysUntil = differenceInDays(new Date(document.expiryDate), new Date());
+  const daysUntil = differenceInDays(
+    startOfDay(new Date(document.expiryDate)),
+    startOfDay(new Date())
+  );
   const Icon = TYPE_ICONS[document.type] || FileText;
   const iconColor = TYPE_COLORS[document.type] || TYPE_COLORS.custom;
+
+  let statusLabel = '';
+  if (daysUntil < 0) {
+    statusLabel = `${t('dashboard.overdue')} ${Math.abs(daysUntil)} ${Math.abs(daysUntil) === 1 ? t('settings.day') : t('settings.days')}`;
+  } else if (daysUntil === 0) {
+    statusLabel = t('dashboard.dueToday');
+  } else {
+    statusLabel = `${t('dashboard.left')} ${daysUntil} ${daysUntil === 1 ? t('settings.day') : t('settings.days')}`;
+  }
 
   const displayType =
     document.type === 'custom'
@@ -115,7 +127,7 @@ export function DocumentCard({ document, onEdit, onDelete, onClick: _onClick }: 
               {format(new Date(document.expiryDate), 'MMM d, yyyy')}
             </div>
           </div>
-          <StatusBadge daysUntil={daysUntil} />
+          <StatusBadge daysUntil={daysUntil} label={statusLabel} />
         </div>
       </CardContent>
     </Card>

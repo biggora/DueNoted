@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useSubscriptions, Subscription } from '@/hooks/use-subscriptions';
 import { useCategories, Category } from '@/hooks/use-categories';
+import { useDebounce } from '@/hooks/use-debounce';
 import { Button } from '@/components/ui/button';
 import {
   Plus,
@@ -28,6 +29,7 @@ import {
 } from '@/components/ui/select';
 import { EmptyState } from '@/components/shared/empty-state';
 import { ConfirmationDialog } from '@/components/shared/confirmation-dialog';
+import { PaginationControls } from '@/components/shared/pagination-controls';
 import { cn } from '@/lib/utils';
 import { useLocale } from '@/providers/locale-provider';
 import { DEFAULT_CURRENCY } from '@/lib/constants';
@@ -38,6 +40,9 @@ export default function SubscriptionsPage() {
     subscriptions,
     stats,
     isLoading,
+    page,
+    totalPages,
+    refresh,
     createSubscription,
     updateSubscription,
     deleteSubscription,
@@ -50,14 +55,28 @@ export default function SubscriptionsPage() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebounce(search, 500);
   const [categoryId, setCategoryId] = useState<string>('all');
   const [view, setView] = useState<'grid' | 'list'>('grid');
 
-  const filteredSubscriptions = subscriptions.filter((sub) => {
-    const matchesSearch = sub.name.toLowerCase().includes(search.toLowerCase());
-    const matchesCategory = categoryId === 'all' || sub.category?.id === categoryId;
-    return matchesSearch && matchesCategory;
-  });
+  // Server-side filtering and pagination
+  useEffect(() => {
+    refresh({
+      page: 1, // Reset to page 1 on filter change
+      search: debouncedSearch,
+      categoryId: categoryId === 'all' ? undefined : categoryId,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearch, categoryId]);
+
+  const handlePageChange = (newPage: number) => {
+    refresh({
+      page: newPage,
+      search: debouncedSearch,
+      categoryId: categoryId === 'all' ? undefined : categoryId,
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const handleOpenCreate = () => {
     setEditingSubscription(null);
@@ -211,24 +230,32 @@ export default function SubscriptionsPage() {
             <div className="flex items-center justify-center p-20">
               <Loader2 className="w-8 h-8 animate-spin text-primary" />
             </div>
-          ) : filteredSubscriptions.length > 0 ? (
-            <div
-              className={cn(
-                'grid gap-6',
-                view === 'grid'
-                  ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3' // Adjusted grid cols to match design spaciousness
-                  : 'grid-cols-1'
-              )}
-            >
-              {filteredSubscriptions.map((sub) => (
-                <SubscriptionCard
-                  key={sub.id}
-                  subscription={sub}
-                  onEdit={handleOpenEdit}
-                  onDelete={setDeletingId}
-                />
-              ))}
-            </div>
+          ) : subscriptions.length > 0 ? (
+            <>
+              <div
+                className={cn(
+                  'grid gap-6',
+                  view === 'grid'
+                    ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3' // Adjusted grid cols to match design spaciousness
+                    : 'grid-cols-1'
+                )}
+              >
+                {subscriptions.map((sub) => (
+                  <SubscriptionCard
+                    key={sub.id}
+                    subscription={sub}
+                    onEdit={handleOpenEdit}
+                    onDelete={setDeletingId}
+                  />
+                ))}
+              </div>
+              <PaginationControls
+                currentPage={page}
+                totalPages={totalPages}
+                onPageChange={handlePageChange}
+                isLoading={isLoading}
+              />
+            </>
           ) : (
             <EmptyState
               title={t('subscriptions.noFound', 'No subscriptions found')}

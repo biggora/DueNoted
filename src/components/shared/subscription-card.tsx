@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Subscription } from '@/hooks/use-subscriptions';
 import { CurrencyDisplay } from './currency-display';
 import { StatusBadge } from './status-badge';
-import { format, differenceInDays } from 'date-fns';
+import { format, differenceInDays, startOfDay } from 'date-fns';
 import { ExternalLink, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -24,7 +24,16 @@ interface SubscriptionCardProps {
 export function SubscriptionCard({ subscription, onEdit, onDelete }: SubscriptionCardProps) {
   const { t } = useLocale();
   const nextDate = new Date(subscription.nextBillingDate);
-  const daysUntil = differenceInDays(nextDate, new Date());
+  const daysUntil = differenceInDays(startOfDay(nextDate), startOfDay(new Date()));
+
+  let statusLabel = '';
+  if (daysUntil < 0) {
+    statusLabel = `${t('dashboard.overdue')} ${Math.abs(daysUntil)} ${Math.abs(daysUntil) === 1 ? t('settings.day') : t('settings.days')}`;
+  } else if (daysUntil === 0) {
+    statusLabel = t('dashboard.dueToday');
+  } else {
+    statusLabel = `${t('dashboard.left')} ${daysUntil} ${daysUntil === 1 ? t('settings.day') : t('settings.days')}`;
+  }
 
   return (
     <Card className="hover:shadow-lg transition-all cursor-pointer group border-border">
@@ -97,7 +106,7 @@ export function SubscriptionCard({ subscription, onEdit, onDelete }: Subscriptio
               {format(nextDate, 'MMM d, yyyy')}
             </div>
           </div>
-          <StatusBadge daysUntil={daysUntil} />
+          <StatusBadge daysUntil={daysUntil} label={statusLabel} />
         </div>
       </CardContent>
     </Card>
