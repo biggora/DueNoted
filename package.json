@@ -13,6 +13,8 @@
     "test": "vitest --no-watch",
     "test:watch": "vitest --watch",
     "test:e2e": "playwright test --config=e2e/playwright.config.ts",
+    "test:e2e:ui": "playwright test --config=e2e/playwright.config.ts --project=ui",
+    "test:e2e:api": "playwright test --config=e2e/playwright.config.ts --project=api",
     "mikro-orm": "mikro-orm",
     "db:migrate": "mikro-orm migration:up",
     "db:seed": "mikro-orm seeder:run",

@@ -4,7 +4,7 @@ import { defineConfig, devices } from '@playwright/test';
  * See https://playwright.dev/docs/test-configuration.
  */
 export default defineConfig({
-  testDir: './specs',
+  testDir: './',
   /* Maximum time one test can run for. */
   timeout: 60 * 1000,
   expect: {
@@ -43,6 +43,11 @@ export default defineConfig({
   projects: [
     {
       name: 'api',
+      testMatch: /api\/.*\.spec\.ts/,
+    },
+    {
+      name: 'ui',
+      testMatch: /ui\/.*\.spec\.ts/,
       use: {
         ...devices['Desktop Chrome'],
       },
