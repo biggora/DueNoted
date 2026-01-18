@@ -12,11 +12,11 @@
     "kill:hanging": "kill-app.cmd -p 3000",
     "test": "vitest --no-watch",
     "test:watch": "vitest --watch",
+    "test:e2e": "playwright test --config=e2e/playwright.config.ts",
     "mikro-orm": "mikro-orm",
     "db:migrate": "mikro-orm migration:up",
     "db:seed": "mikro-orm seeder:run",
-    "db:reset": "mikro-orm schema:drop --run && mikro-orm migration:up && mikro-orm seeder:run",
-    "test:e2e": "playwright test --config=e2e/playwright.config.ts"
+    "db:reset": "mikro-orm schema:drop --run && mikro-orm migration:up && mikro-orm seeder:run"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
