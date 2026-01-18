@@ -11,6 +11,7 @@ vi.mock('next/headers', () => ({
 describe('/api/stats/summary', () => {
   const mockEM = {
     find: vi.fn(),
+    count: vi.fn().mockResolvedValue(5),
   };
 
   beforeEach(() => {
