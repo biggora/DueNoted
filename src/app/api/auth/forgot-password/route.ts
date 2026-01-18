@@ -62,7 +62,7 @@ export async function POST(request: Request) {
     // Generate new reset token
     const { token, hashedToken, expiresAt } = generateResetToken();
 
-    // Create reset token record
+    // Create a reset token record
     const resetToken = em.create(PasswordResetToken, {
       token: hashedToken,
       expiresAt,

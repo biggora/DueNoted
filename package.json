@@ -15,7 +15,8 @@
     "mikro-orm": "mikro-orm",
     "db:migrate": "mikro-orm migration:up",
     "db:seed": "mikro-orm seeder:run",
-    "db:reset": "mikro-orm schema:drop --run && mikro-orm migration:up && mikro-orm seeder:run"
+    "db:reset": "mikro-orm schema:drop --run && mikro-orm migration:up && mikro-orm seeder:run",
+    "test:e2e": "playwright test --config=e2e/playwright.config.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
@@ -62,6 +63,7 @@
   },
   "devDependencies": {
     "@mikro-orm/cli": "^6.6.4",
+    "@playwright/test": "^1.57.0",
     "@tailwindcss/postcss": "^4",
     "@types/bcrypt": "^6.0.0",
     "@types/js-cookie": "^3.0.6",

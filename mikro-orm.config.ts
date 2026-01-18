@@ -12,7 +12,7 @@ import { Notification } from '@/entities/Notification';
 import { DocumentType } from '@/entities/DocumentType';
 
 export default defineConfig({
-  dbName: './data/noteme.db',
+  dbName: process.env.DB_NAME || './data/noteme.db',
   entities: [
     Category,
     Document,

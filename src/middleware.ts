@@ -45,7 +45,7 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Rate Limiting for Auth Routes
-  if (pathname.startsWith('/api/auth/')) {
+  if (pathname.startsWith('/api/auth/') && process.env.SKIP_RATE_LIMIT !== 'true') {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const ip = (request as any).ip || request.headers.get('x-forwarded-for') || '127.0.0.1';
 
