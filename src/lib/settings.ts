@@ -15,7 +15,7 @@ export interface SmtpConfig extends EmailConfig {
 
 export interface ReminderDefaults {
   subscription: {
-    daysBefore: number;
+    leadTime: number;
     repeat: string;
   };
   document: {
@@ -221,7 +221,7 @@ export async function getReminderDefaults(): Promise<ReminderDefaults> {
 
   return {
     subscription: {
-      daysBefore: subscriptionDaysBefore,
+      leadTime: subscriptionDaysBefore,
       repeat: subscriptionRepeat,
     },
     document: {
@@ -236,7 +236,7 @@ export async function getReminderDefaults(): Promise<ReminderDefaults> {
  */
 export async function setReminderDefaults(defaults: ReminderDefaults): Promise<void> {
   const settings: Record<string, string> = {
-    reminder_default_subscription_days_before: String(defaults.subscription.daysBefore),
+    reminder_default_subscription_days_before: String(defaults.subscription.leadTime),
     reminder_default_subscription_repeat: defaults.subscription.repeat,
     reminder_default_document_lead_time: defaults.document.leadTime,
     reminder_default_document_repeat: defaults.document.repeat,

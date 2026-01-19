@@ -33,7 +33,7 @@ import type { ReminderDefaults } from '@/lib/settings';
 
 const formSchema = z.object({
   subscription: z.object({
-    daysBefore: z.number().int().min(1).max(10),
+    leadTime: z.number().int().min(1).max(10),
     repeat: z.string(),
   }),
   document: z.object({
@@ -57,7 +57,7 @@ export function ReminderDefaultsForm({ initialData, onSave }: ReminderDefaultsFo
     resolver: zodResolver(formSchema),
     defaultValues: {
       subscription: {
-        daysBefore: initialData.subscription.daysBefore,
+        leadTime: initialData.subscription.leadTime,
         repeat: initialData.subscription.repeat,
       },
       document: {
@@ -118,7 +118,7 @@ export function ReminderDefaultsForm({ initialData, onSave }: ReminderDefaultsFo
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pl-6">
             <FormField
               control={form.control}
-              name="subscription.daysBefore"
+              name="subscription.leadTime"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>{t('reminders.daysBeforeLabel', 'Days Before')}</FormLabel>

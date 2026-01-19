@@ -406,8 +406,8 @@
           "length": null,
           "mappedType": "text"
         },
-        "days_before": {
-          "name": "days_before",
+        "reminder_lead_time": {
+          "name": "reminder_lead_time",
           "type": "integer",
           "unsigned": false,
           "autoincrement": false,
@@ -416,39 +416,8 @@
           "length": null,
           "mappedType": "integer"
         },
-        "lead_time": {
-          "name": "lead_time",
-          "type": "text",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
-          "length": null,
-          "enumItems": [
-            "1d",
-            "2d",
-            "3d",
-            "4d",
-            "5d",
-            "6d",
-            "7d",
-            "8d",
-            "9d",
-            "10d",
-            "1w",
-            "2w",
-            "3w",
-            "1m",
-            "2m",
-            "3m",
-            "4m",
-            "5m",
-            "6m"
-          ],
-          "mappedType": "enum"
-        },
-        "repeat": {
-          "name": "repeat",
+        "reminder_repeat": {
+          "name": "reminder_repeat",
           "type": "text",
           "unsigned": false,
           "autoincrement": false,
@@ -1315,8 +1284,8 @@
           "length": null,
           "mappedType": "text"
         },
-        "reminder_days_before": {
-          "name": "reminder_days_before",
+        "reminder_lead_time": {
+          "name": "reminder_lead_time",
           "type": "integer",
           "unsigned": false,
           "autoincrement": false,

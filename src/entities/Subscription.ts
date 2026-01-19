@@ -67,7 +67,7 @@ export class Subscription extends BaseEntity {
 
   /** Reminder days before billing (1-10) - null means no reminder */
   @Property({ nullable: true })
-  reminderDaysBefore?: number;
+  reminderLeadTime?: number;
 
   /** Reminder repeat frequency (none, once_daily, twice_daily) */
   @Property({ nullable: true })

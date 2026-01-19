@@ -61,7 +61,7 @@ export class User extends BaseEntity {
    */
   @Property({ type: 'json', nullable: true })
   defaultSubscriptionReminder?: {
-    daysBefore: number;
+    leadTime: number;
     repeat: string;
   };
 

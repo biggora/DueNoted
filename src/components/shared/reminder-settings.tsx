@@ -19,7 +19,7 @@ import { useLocale } from '@/providers/locale-provider';
 
 interface Reminder {
   id?: string;
-  daysBefore: number;
+  reminderLeadTime: number;
   notifyVia: 'app' | 'email' | 'webhook';
   isEnabled: boolean;
 }
@@ -32,9 +32,9 @@ interface ReminderSettingsProps {
 }
 
 const defaultReminders: Reminder[] = [
-  { daysBefore: 30, notifyVia: 'app', isEnabled: true },
-  { daysBefore: 7, notifyVia: 'app', isEnabled: true },
-  { daysBefore: 1, notifyVia: 'app', isEnabled: true },
+  { reminderLeadTime: 30, notifyVia: 'app', isEnabled: true },
+  { reminderLeadTime: 7, notifyVia: 'app', isEnabled: true },
+  { reminderLeadTime: 1, notifyVia: 'app', isEnabled: true },
 ];
 
 export function ReminderSettings({ existingReminders = [], onSave }: ReminderSettingsProps) {
@@ -45,7 +45,7 @@ export function ReminderSettings({ existingReminders = [], onSave }: ReminderSet
   const [isSaving, setIsSaving] = useState(false);
 
   const addReminder = () => {
-    setReminders([...reminders, { daysBefore: 7, notifyVia: 'app', isEnabled: true }]);
+    setReminders([...reminders, { reminderLeadTime: 7, notifyVia: 'app', isEnabled: true }]);
   };
 
   const removeReminder = (index: number) => {
@@ -91,8 +91,10 @@ export function ReminderSettings({ existingReminders = [], onSave }: ReminderSet
                   id={`days-${index}`}
                   type="number"
                   min="1"
-                  value={reminder.daysBefore}
-                  onChange={(e) => updateReminder(index, 'daysBefore', parseInt(e.target.value))}
+                  value={reminder.reminderLeadTime}
+                  onChange={(e) =>
+                    updateReminder(index, 'reminderLeadTime', parseInt(e.target.value))
+                  }
                 />
               </div>
               <div className="space-y-2">

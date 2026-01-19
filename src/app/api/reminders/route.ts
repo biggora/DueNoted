@@ -159,7 +159,7 @@ export const GET = apiHandler(async (req: Request) => {
  *               priority:
  *                 type: string
  *                 enum: [low, medium, high]
- *               repeatInterval:
+ *               reminderRepeat:
  *                 type: string
  *     responses:
  *       201:

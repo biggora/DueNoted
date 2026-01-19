@@ -18,7 +18,7 @@ export interface Subscription {
   url?: string;
   notes?: string;
   categoryId?: string | null;
-  reminderDaysBefore?: number | null;
+  reminderLeadTime?: number | null;
   reminderRepeat?: string | null;
   category?: {
     id: string;

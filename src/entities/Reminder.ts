@@ -84,11 +84,8 @@ export class Reminder extends BaseEntity {
   webhookUrl?: string;
 
   @Property({ nullable: true })
-  daysBefore?: number;
-
-  @Enum({ items: () => ReminderLeadTimeEnum, nullable: true })
-  leadTime?: ReminderLeadTimeEnum;
+  reminderLeadTime?: number;
 
   @Enum({ items: () => ReminderRepeatEnum, nullable: true })
-  repeat?: ReminderRepeatEnum;
+  reminderRepeat?: ReminderRepeatEnum;
 }

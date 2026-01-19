@@ -11,7 +11,6 @@ import {
   DocumentReminderLeadTimes,
   DocumentReminderRepeats,
   SubscriptionReminderRepeats,
-  ReminderLeadTimes,
   ReminderRepeats,
 } from '@/config';
 
@@ -92,7 +91,7 @@ export const createSubscriptionSchema = z.object({
   isActive: z.boolean().default(true),
   url: z.string().url('Invalid URL').optional().or(z.literal('')),
   notes: z.string().optional(),
-  reminderDaysBefore: z.coerce.number().int().min(1).max(10).optional().nullable(),
+  reminderLeadTime: z.coerce.number().int().min(1).max(10).optional().nullable(),
   reminderRepeat: z
     .enum([
       SubscriptionReminderRepeats.NONE,
@@ -171,32 +170,8 @@ export const createReminderSchema = z.object({
   entityType: z.enum(['subscription', 'document', 'manual']).optional().default('manual'),
   entityId: z.string().uuid().optional(),
   isEnabled: z.boolean().default(true),
-  daysBefore: z.coerce.number().int().min(0).optional(),
-  leadTime: z
-    .enum([
-      ReminderLeadTimes.ONE_DAY,
-      ReminderLeadTimes.TWO_DAYS,
-      ReminderLeadTimes.THREE_DAYS,
-      ReminderLeadTimes.FOUR_DAYS,
-      ReminderLeadTimes.FIVE_DAYS,
-      ReminderLeadTimes.SIX_DAYS,
-      ReminderLeadTimes.SEVEN_DAYS,
-      ReminderLeadTimes.EIGHT_DAYS,
-      ReminderLeadTimes.NINE_DAYS,
-      ReminderLeadTimes.TEN_DAYS,
-      ReminderLeadTimes.ONE_WEEK,
-      ReminderLeadTimes.TWO_WEEKS,
-      ReminderLeadTimes.THREE_WEEKS,
-      ReminderLeadTimes.ONE_MONTH,
-      ReminderLeadTimes.TWO_MONTHS,
-      ReminderLeadTimes.THREE_MONTHS,
-      ReminderLeadTimes.FOUR_MONTHS,
-      ReminderLeadTimes.FIVE_MONTHS,
-      ReminderLeadTimes.SIX_MONTHS,
-    ])
-    .optional()
-    .nullable(),
-  repeat: z
+  reminderLeadTime: z.coerce.number().int().min(0).optional(),
+  reminderRepeat: z
     .enum([
       ReminderRepeats.NONE,
       ReminderRepeats.ONCE_DAILY,

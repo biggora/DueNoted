@@ -29,7 +29,6 @@ import { useLocale } from '@/providers/locale-provider';
 import {
   PRIORITY_OPTIONS,
   ReminderPriorities,
-  REMINDER_LEAD_TIME_OPTIONS,
   REMINDER_REPEAT_OPTIONS,
   ReminderRepeats,
 } from '@/config';
@@ -49,8 +48,8 @@ export function ReminderForm({ initialValues, onSubmit, onCancel, isLoading }: R
     description: z.string().optional(),
     dueDate: z.date(),
     priority: z.enum([ReminderPriorities.LOW, ReminderPriorities.MEDIUM, ReminderPriorities.HIGH]),
-    leadTime: z.string().optional().nullable(),
-    repeat: z.string().optional().nullable(),
+    reminderLeadTime: z.number().optional().nullable(),
+    reminderRepeat: z.string().optional().nullable(),
   });
 
   type ReminderFormValues = z.infer<typeof formSchema>;
@@ -62,8 +61,8 @@ export function ReminderForm({ initialValues, onSubmit, onCancel, isLoading }: R
       description: initialValues?.description || '',
       dueDate: initialValues?.dueDate ? new Date(initialValues.dueDate) : new Date(),
       priority: initialValues?.priority || 'medium',
-      leadTime: initialValues?.leadTime || null,
-      repeat: initialValues?.repeat || ReminderRepeats.NONE,
+      reminderLeadTime: initialValues?.reminderLeadTime || null,
+      reminderRepeat: initialValues?.reminderRepeat || ReminderRepeats.NONE,
     },
   });
 
@@ -179,28 +178,20 @@ export function ReminderForm({ initialValues, onSubmit, onCancel, isLoading }: R
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <FormField
               control={form.control}
-              name="leadTime"
+              name="reminderLeadTime"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>{t('reminders.leadTime.label')}</FormLabel>
-                  <Select
-                    onValueChange={(val) => field.onChange(val === 'none' ? null : val)}
-                    value={field.value || 'none'}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder={t('reminders.selectLeadTime')} />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="none">{t('reminders.leadTime.none')}</SelectItem>
-                      {REMINDER_LEAD_TIME_OPTIONS.map((opt) => (
-                        <SelectItem key={opt.value} value={opt.value}>
-                          {t(opt.labelKey)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <FormLabel>{t('reminders.daysBeforeLabel', 'Days Before')}</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      min="0"
+                      placeholder={t('reminders.daysBeforePlaceholder', 'e.g. 1')}
+                      {...field}
+                      value={field.value ?? ''}
+                      onChange={(e) => field.onChange(e.target.valueAsNumber || null)}
+                    />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
@@ -208,7 +199,7 @@ export function ReminderForm({ initialValues, onSubmit, onCancel, isLoading }: R
 
             <FormField
               control={form.control}
-              name="repeat"
+              name="reminderRepeat"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>{t('reminders.repeat.label')}</FormLabel>

@@ -211,9 +211,9 @@ export const POST = apiHandler(async (req: Request) => {
 
   await em.persistAndFlush(subscription);
 
-  // Create reminder if reminderDaysBefore is set
-  if (validatedData.reminderDaysBefore) {
-    const daysBefore = validatedData.reminderDaysBefore;
+  // Create reminder if reminderLeadTime is set
+  if (validatedData.reminderLeadTime) {
+    const daysBefore = validatedData.reminderLeadTime;
     const dueDate = subDays(nextBillingDate, daysBefore);
 
     // Only create reminder if due date is in the future
@@ -232,7 +232,7 @@ export const POST = apiHandler(async (req: Request) => {
         entityId: subscription.id,
         notifyVia: NotifyVia.APP,
         isEnabled: true,
-        daysBefore,
+        reminderLeadTime: daysBefore,
         createdAt: new Date(),
         updatedAt: new Date(),
       } as unknown as Reminder);

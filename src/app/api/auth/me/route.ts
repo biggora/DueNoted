@@ -58,7 +58,7 @@ export const GET = apiHandler(async () => {
       currency: user.currency,
       defaultReminderDays: user.defaultReminderDays || [30, 7, 1],
       defaultSubscriptionReminder: user.defaultSubscriptionReminder || {
-        daysBefore: 3,
+        leadTime: 3,
         repeat: 'once_daily',
       },
       defaultDocumentReminder: user.defaultDocumentReminder || { leadTime: '3m', repeat: 'weekly' },
@@ -152,7 +152,7 @@ export const PATCH = apiHandler(async (request: Request) => {
       currency: user.currency,
       defaultReminderDays: user.defaultReminderDays || [30, 7, 1],
       defaultSubscriptionReminder: user.defaultSubscriptionReminder || {
-        daysBefore: 3,
+        leadTime: 3,
         repeat: 'once_daily',
       },
       defaultDocumentReminder: user.defaultDocumentReminder || { leadTime: '3m', repeat: 'weekly' },

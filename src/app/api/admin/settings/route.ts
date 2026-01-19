@@ -33,7 +33,7 @@ const updateSettingsSchema = z.object({
   reminderDefaults: z
     .object({
       subscription: z.object({
-        daysBefore: z.coerce.number().int().min(1).max(10).optional(),
+        leadTime: z.coerce.number().int().min(1).max(10).optional(),
         repeat: z.string().optional(),
       }),
       document: z.object({
@@ -191,9 +191,9 @@ export const PATCH = apiHandler(async (req: Request) => {
 
   // Process Reminder Defaults settings
   if (data.reminderDefaults) {
-    if (data.reminderDefaults.subscription?.daysBefore !== undefined) {
+    if (data.reminderDefaults.subscription?.leadTime !== undefined) {
       settingsToUpdate['reminder_default_subscription_days_before'] = String(
-        data.reminderDefaults.subscription.daysBefore
+        data.reminderDefaults.subscription.leadTime
       );
     }
     if (data.reminderDefaults.subscription?.repeat !== undefined) {

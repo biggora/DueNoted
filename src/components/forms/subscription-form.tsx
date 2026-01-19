@@ -58,7 +58,7 @@ const formSchema = z.object({
   isActive: z.boolean(),
   url: z.string().url('Invalid URL').optional().or(z.literal('')),
   notes: z.string().optional(),
-  reminderDaysBefore: z.coerce.number().int().min(1).max(10).optional().nullable(),
+  reminderLeadTime: z.coerce.number().int().min(1).max(10).optional().nullable(),
   reminderRepeat: z.string().optional().nullable(),
 });
 
@@ -96,12 +96,12 @@ export function SubscriptionForm({
           const userDefaults = userData.success?.data?.defaultSubscriptionReminder;
           const adminDefaults = adminData.success?.data?.reminderDefaults?.subscription;
           setReminderDefaults(
-            userDefaults || adminDefaults || { daysBefore: 3, repeat: 'once_daily' }
+            userDefaults || adminDefaults || { leadTime: 3, repeat: 'once_daily' }
           );
         })
         .catch(() => {
           // Use hardcoded defaults if API fails
-          setReminderDefaults({ daysBefore: 3, repeat: 'once_daily' });
+          setReminderDefaults({ leadTime: 3, repeat: 'once_daily' });
         });
     }
   }, [initialValues?.id]);
@@ -124,7 +124,7 @@ export function SubscriptionForm({
       url: initialValues?.url || '',
       notes: initialValues?.notes || '',
       // Use reminder defaults for new subscriptions, otherwise use existing values
-      reminderDaysBefore: initialValues?.reminderDaysBefore ?? reminderDefaults?.daysBefore ?? null,
+      reminderLeadTime: initialValues?.reminderLeadTime ?? reminderDefaults?.leadTime ?? null,
       reminderRepeat:
         initialValues?.reminderRepeat ??
         reminderDefaults?.repeat ??
@@ -146,7 +146,7 @@ export function SubscriptionForm({
         isActive: true,
         url: '',
         notes: '',
-        reminderDaysBefore: reminderDefaults.daysBefore,
+        reminderLeadTime: reminderDefaults.leadTime,
         reminderRepeat: reminderDefaults.repeat,
       });
     }
@@ -346,7 +346,7 @@ export function SubscriptionForm({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <FormField
               control={form.control}
-              name="reminderDaysBefore"
+              name="reminderLeadTime"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>{t('reminders.daysBeforeLabel')}</FormLabel>

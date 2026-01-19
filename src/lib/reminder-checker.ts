@@ -35,8 +35,8 @@ export function shouldSendReminder(
   const now = new Date();
   const daysUntil = differenceInDays(targetDate, now);
 
-  // Use leadTimeDays if provided, otherwise fall back to reminder.daysBefore
-  const effectiveLeadTimeDays = leadTimeDays ?? reminder.daysBefore;
+  // Use leadTimeDays if provided, otherwise fall back to reminder.reminderLeadTime
+  const effectiveLeadTimeDays = leadTimeDays ?? reminder.reminderLeadTime;
 
   // Don't send reminders for past events (unless within grace period of 0 days)
   if (daysUntil < 0) {
@@ -51,13 +51,13 @@ export function shouldSendReminder(
   }
 
   // Handle repeat settings
-  const repeat = repeatSetting || 'none';
+  const reminderRepeat = repeatSetting || 'none';
 
   // Check last sent time based on repeat frequency
   if (reminder.lastSentAt) {
     const lastSent = reminder.lastSentAt;
 
-    switch (repeat) {
+    switch (reminderRepeat) {
       case DocumentReminderRepeats.NONE:
       case SubscriptionReminderRepeats.NONE:
         // Already sent, don't send again
@@ -108,9 +108,9 @@ export function shouldSendReminder(
 
   // For first-time sends with no repeat setting
   if (
-    repeat === 'none' ||
-    repeat === DocumentReminderRepeats.NONE ||
-    repeat === SubscriptionReminderRepeats.NONE
+    reminderRepeat === 'none' ||
+    reminderRepeat === DocumentReminderRepeats.NONE ||
+    reminderRepeat === SubscriptionReminderRepeats.NONE
   ) {
     // Only send if daysBefore matches exactly
     if (effectiveLeadTimeDays !== undefined && effectiveLeadTimeDays !== null) {
@@ -174,7 +174,7 @@ export async function getReminderSettings(
     if (subscription) {
       return {
         repeatSetting: subscription.reminderRepeat || null,
-        leadTimeDays: subscription.reminderDaysBefore || null,
+        leadTimeDays: subscription.reminderLeadTime || null,
       };
     }
   }
