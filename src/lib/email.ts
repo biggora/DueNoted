@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import { getSmtpConfig, getEmailConfigSource } from '@/lib/settings';
 
 export interface EmailConfig {
   host: string;
@@ -16,7 +17,10 @@ export interface EmailOptions {
   html?: string;
 }
 
-function getEmailConfig(): EmailConfig | null {
+/**
+ * Get email config from environment variables (fallback)
+ */
+function getEnvEmailConfig(): EmailConfig | null {
   const host = process.env.SMTP_HOST;
   const port = parseInt(process.env.SMTP_PORT || '587', 10);
   const user = process.env.SMTP_USER;
@@ -37,6 +41,27 @@ function getEmailConfig(): EmailConfig | null {
   };
 }
 
+/**
+ * Get email configuration (async - checks database first, then environment)
+ */
+export async function getEmailConfig(): Promise<EmailConfig | null> {
+  // First, try to get config from database
+  const dbConfig = await getSmtpConfig();
+  if (dbConfig && dbConfig.enabled) {
+    return {
+      host: dbConfig.host,
+      port: dbConfig.port,
+      secure: dbConfig.secure,
+      user: dbConfig.user,
+      pass: dbConfig.pass,
+      from: dbConfig.from,
+    };
+  }
+
+  // Fall back to environment variables
+  return getEnvEmailConfig();
+}
+
 function createTransporter(config: EmailConfig) {
   return nodemailer.createTransport({
     host: config.host,
@@ -50,7 +75,7 @@ function createTransporter(config: EmailConfig) {
 }
 
 export async function sendEmail(options: EmailOptions): Promise<boolean> {
-  const config = getEmailConfig();
+  const config = await getEmailConfig();
 
   if (!config) {
     console.warn('Email not configured. Skipping email send.');
@@ -75,6 +100,23 @@ export async function sendEmail(options: EmailOptions): Promise<boolean> {
   }
 }
 
-export function isEmailConfigured(): boolean {
-  return getEmailConfig() !== null;
+/**
+ * Check if email is configured (async)
+ */
+export async function isEmailConfiguredAsync(): Promise<boolean> {
+  const config = await getEmailConfig();
+  return config !== null;
 }
+
+/**
+ * Check if email is configured (sync - environment only, for quick checks)
+ * This is kept for backward compatibility but prefers the async version
+ */
+export function isEmailConfigured(): boolean {
+  return getEnvEmailConfig() !== null;
+}
+
+/**
+ * Get the current email configuration source
+ */
+export { getEmailConfigSource };

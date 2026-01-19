@@ -57,6 +57,11 @@ export const GET = apiHandler(async () => {
       theme: user.theme,
       currency: user.currency,
       defaultReminderDays: user.defaultReminderDays || [30, 7, 1],
+      defaultSubscriptionReminder: user.defaultSubscriptionReminder || {
+        daysBefore: 3,
+        repeat: 'once_daily',
+      },
+      defaultDocumentReminder: user.defaultDocumentReminder || { leadTime: '3m', repeat: 'weekly' },
     },
   });
 });
@@ -128,6 +133,10 @@ export const PATCH = apiHandler(async (request: Request) => {
   if (body.theme !== undefined) user.theme = body.theme;
   if (body.currency !== undefined) user.currency = body.currency;
   if (body.defaultReminderDays !== undefined) user.defaultReminderDays = body.defaultReminderDays;
+  if (body.defaultSubscriptionReminder !== undefined)
+    user.defaultSubscriptionReminder = body.defaultSubscriptionReminder;
+  if (body.defaultDocumentReminder !== undefined)
+    user.defaultDocumentReminder = body.defaultDocumentReminder;
 
   await em.flush();
 
@@ -142,6 +151,11 @@ export const PATCH = apiHandler(async (request: Request) => {
       theme: user.theme,
       currency: user.currency,
       defaultReminderDays: user.defaultReminderDays || [30, 7, 1],
+      defaultSubscriptionReminder: user.defaultSubscriptionReminder || {
+        daysBefore: 3,
+        repeat: 'once_daily',
+      },
+      defaultDocumentReminder: user.defaultDocumentReminder || { leadTime: '3m', repeat: 'weekly' },
     },
   });
 });

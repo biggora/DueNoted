@@ -16,6 +16,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useDocuments, Document } from '@/hooks/use-documents';
+import type { DocumentType } from '@/config';
 import { format, differenceInDays, startOfDay } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { StatusBadge } from '@/components/shared/status-badge';
@@ -23,6 +24,7 @@ import { ConfirmationDialog } from '@/components/shared/confirmation-dialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DocumentForm } from '@/components/forms/document-form';
 import { useLocale } from '@/providers/locale-provider';
+import type { DocumentFormValues } from '@/components/forms/document-form';
 
 export default function DocumentDetailsPage() {
   const router = useRouter();
@@ -58,8 +60,14 @@ export default function DocumentDetailsPage() {
     fetchDocument();
   }, [fetchDocument]);
 
-  const handleUpdate = async (values: Partial<Document>) => {
-    const updated = await updateDocument(id, values);
+  const handleUpdate = async (values: DocumentFormValues) => {
+    const payload: Partial<Document> = {
+      ...values,
+      type: values.type as DocumentType,
+      issueDate: values.issueDate?.toISOString(),
+      expiryDate: values.expiryDate.toISOString(),
+    };
+    const updated = await updateDocument(id, payload);
     if (updated) {
       setDocument(updated);
       setIsFormOpen(false);

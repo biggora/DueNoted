@@ -30,9 +30,28 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { DocumentTypesSettings } from '@/components/settings/document-types-settings';
 import { useLocale } from '@/providers/locale-provider';
-import { CURRENCY_OPTIONS, LOCALE_OPTIONS, THEME_OPTIONS, UserThemes } from '@/config';
+import {
+  CURRENCY_OPTIONS,
+  LOCALE_OPTIONS,
+  THEME_OPTIONS,
+  UserThemes,
+  SUBSCRIPTION_REMINDER_DAYS_OPTIONS,
+  SUBSCRIPTION_REMINDER_REPEAT_OPTIONS,
+  DOCUMENT_REMINDER_LEAD_TIME_OPTIONS,
+  DOCUMENT_REMINDER_REPEAT_OPTIONS,
+} from '@/config';
 import { DEFAULT_CURRENCY } from '@/lib/constants';
 import { toast } from 'sonner';
+
+interface SubscriptionReminderDefault {
+  daysBefore: number;
+  repeat: string;
+}
+
+interface DocumentReminderDefault {
+  leadTime: string;
+  repeat: string;
+}
 
 interface UserSettings {
   name: string;
@@ -40,6 +59,8 @@ interface UserSettings {
   theme: string;
   currency: string;
   defaultReminderDays: number[];
+  defaultSubscriptionReminder: SubscriptionReminderDefault;
+  defaultDocumentReminder: DocumentReminderDefault;
 }
 
 interface PasswordChange {
@@ -56,6 +77,8 @@ export default function SettingsPage() {
     theme: UserThemes.SYSTEM,
     currency: DEFAULT_CURRENCY,
     defaultReminderDays: [30, 7, 1],
+    defaultSubscriptionReminder: { daysBefore: 3, repeat: 'once_daily' },
+    defaultDocumentReminder: { leadTime: '3m', repeat: 'weekly' },
   });
   const [newReminderDay, setNewReminderDay] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -82,6 +105,14 @@ export default function SettingsPage() {
           theme: data.data.theme,
           currency: data.data.currency,
           defaultReminderDays: data.data.defaultReminderDays || [30, 7, 1],
+          defaultSubscriptionReminder: data.data.defaultSubscriptionReminder || {
+            daysBefore: 3,
+            repeat: 'once_daily',
+          },
+          defaultDocumentReminder: data.data.defaultDocumentReminder || {
+            leadTime: '3m',
+            repeat: 'weekly',
+          },
         });
       }
     } catch (error) {
@@ -307,53 +338,195 @@ export default function SettingsPage() {
                 {t('settings.reminderRules', 'Default Reminder Rules')}
               </h2>
             </div>
-            <CardContent className="p-6 space-y-4">
+            <CardContent className="p-6 space-y-6">
               <p className="text-sm text-muted-foreground">
                 {t(
                   'settings.reminderRulesDesc',
-                  'Set default reminder days for new subscriptions and documents. Reminders will be created automatically.'
+                  'Configure default reminder settings for new subscriptions and documents. These will be applied automatically but can be overridden when creating individual items.'
                 )}
               </p>
 
-              <div className="flex flex-wrap gap-2">
-                {settings.defaultReminderDays.map((day) => (
-                  <Badge
-                    key={day}
-                    variant="secondary"
-                    className="flex items-center gap-1 px-3 py-1"
-                  >
-                    {day} {day === 1 ? t('settings.day', 'day') : t('settings.days', 'days')}
-                    <button
-                      type="button"
-                      onClick={() => removeReminderDay(day)}
-                      className="ml-1 hover:text-destructive"
+              {/* Subscription Defaults */}
+              <div className="space-y-3">
+                <h3 className="text-sm font-medium">{t('subscriptions.title', 'Subscriptions')}</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="sub-days-before">
+                      {t('reminders.daysBeforeLabel', 'Days Before')}
+                    </Label>
+                    <Select
+                      value={settings.defaultSubscriptionReminder.daysBefore.toString()}
+                      onValueChange={(value) =>
+                        setSettings({
+                          ...settings,
+                          defaultSubscriptionReminder: {
+                            ...settings.defaultSubscriptionReminder,
+                            daysBefore: parseInt(value, 10),
+                          },
+                        })
+                      }
                     >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </Badge>
-                ))}
-                {settings.defaultReminderDays.length === 0 && (
-                  <span className="text-sm text-muted-foreground">
-                    {t('settings.noRules', 'No reminder rules set')}
-                  </span>
-                )}
+                      <SelectTrigger id="sub-days-before" className="bg-background">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {SUBSCRIPTION_REMINDER_DAYS_OPTIONS.map((opt) => (
+                          <SelectItem key={opt.value} value={opt.value.toString()}>
+                            {opt.value}{' '}
+                            {opt.value === 1
+                              ? t('settings.day', 'day')
+                              : t('settings.days', 'days')}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="sub-repeat">{t('reminders.repeat.label', 'Repeat')}</Label>
+                    <Select
+                      value={settings.defaultSubscriptionReminder.repeat}
+                      onValueChange={(value) =>
+                        setSettings({
+                          ...settings,
+                          defaultSubscriptionReminder: {
+                            ...settings.defaultSubscriptionReminder,
+                            repeat: value,
+                          },
+                        })
+                      }
+                    >
+                      <SelectTrigger id="sub-repeat" className="bg-background">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {SUBSCRIPTION_REMINDER_REPEAT_OPTIONS.map((opt) => (
+                          <SelectItem key={opt.value} value={opt.value}>
+                            {t(opt.labelKey)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
               </div>
 
-              <div className="flex gap-2">
-                <Input
-                  type="number"
-                  min="0"
-                  max="365"
-                  value={newReminderDay}
-                  onChange={(e) => setNewReminderDay(e.target.value)}
-                  placeholder={t('settings.daysBefore', 'Days before')}
-                  className="w-32 bg-background"
-                  onKeyDown={(e) => e.key === 'Enter' && addReminderDay()}
-                />
-                <Button type="button" variant="outline" size="icon" onClick={addReminderDay}>
-                  <Plus className="h-4 w-4" />
-                </Button>
+              {/* Document Defaults */}
+              <div className="space-y-3 border-t pt-4">
+                <h3 className="text-sm font-medium">{t('documents.title', 'Documents')}</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="doc-lead-time">
+                      {t('reminders.leadTime.label', 'Lead Time')}
+                    </Label>
+                    <Select
+                      value={settings.defaultDocumentReminder.leadTime}
+                      onValueChange={(value) =>
+                        setSettings({
+                          ...settings,
+                          defaultDocumentReminder: {
+                            ...settings.defaultDocumentReminder,
+                            leadTime: value,
+                          },
+                        })
+                      }
+                    >
+                      <SelectTrigger id="doc-lead-time" className="bg-background">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {DOCUMENT_REMINDER_LEAD_TIME_OPTIONS.map((opt) => (
+                          <SelectItem key={opt.value} value={opt.value}>
+                            {t(opt.labelKey)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="doc-repeat">{t('reminders.repeat.label', 'Repeat')}</Label>
+                    <Select
+                      value={settings.defaultDocumentReminder.repeat}
+                      onValueChange={(value) =>
+                        setSettings({
+                          ...settings,
+                          defaultDocumentReminder: {
+                            ...settings.defaultDocumentReminder,
+                            repeat: value,
+                          },
+                        })
+                      }
+                    >
+                      <SelectTrigger id="doc-repeat" className="bg-background">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {DOCUMENT_REMINDER_REPEAT_OPTIONS.map((opt) => (
+                          <SelectItem key={opt.value} value={opt.value}>
+                            {t(opt.labelKey)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
               </div>
+
+              {/* Legacy Reminder Days (for backward compatibility) */}
+              <details className="group">
+                <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground list-none flex items-center gap-2">
+                  <span className="group-open:rotate-90 transition-transform">▶</span>
+                  {t('settings.legacyReminderDays', 'Legacy Reminder Days (Optional)')}
+                </summary>
+                <div className="mt-4 space-y-4 pl-4">
+                  <p className="text-xs text-muted-foreground">
+                    {t(
+                      'settings.legacyReminderDaysDesc',
+                      'Additional custom reminder days. The main settings above are recommended.'
+                    )}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {settings.defaultReminderDays.map((day) => (
+                      <Badge
+                        key={day}
+                        variant="secondary"
+                        className="flex items-center gap-1 px-3 py-1"
+                      >
+                        {day} {day === 1 ? t('settings.day', 'day') : t('settings.days', 'days')}
+                        <button
+                          type="button"
+                          onClick={() => removeReminderDay(day)}
+                          className="ml-1 hover:text-destructive"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </Badge>
+                    ))}
+                    {settings.defaultReminderDays.length === 0 && (
+                      <span className="text-sm text-muted-foreground">
+                        {t('settings.noRules', 'No reminder rules set')}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex gap-2">
+                    <Input
+                      type="number"
+                      min="0"
+                      max="365"
+                      value={newReminderDay}
+                      onChange={(e) => setNewReminderDay(e.target.value)}
+                      placeholder={t('settings.daysBefore', 'Days before')}
+                      className="w-32 bg-background"
+                      onKeyDown={(e) => e.key === 'Enter' && addReminderDay()}
+                    />
+                    <Button type="button" variant="outline" size="icon" onClick={addReminderDay}>
+                      <Plus className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              </details>
             </CardContent>
           </div>
 

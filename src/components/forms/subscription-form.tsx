@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -21,15 +22,24 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useCategories, Category } from '@/hooks/use-categories';
+import { useCategories } from '@/hooks/use-categories';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
 import { CalendarIcon, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useLocale } from '@/providers/locale-provider';
-import { CURRENCY_OPTIONS, BILLING_CYCLE_OPTIONS, BillingCycles } from '@/config';
+import {
+  CURRENCY_OPTIONS,
+  BILLING_CYCLE_OPTIONS,
+  BillingCycles,
+  SUBSCRIPTION_REMINDER_DAYS_OPTIONS,
+  SUBSCRIPTION_REMINDER_REPEAT_OPTIONS,
+  SubscriptionReminderRepeats,
+} from '@/config';
 import { DEFAULT_CURRENCY } from '@/lib/constants';
+import type { Subscription } from '@/hooks/use-subscriptions';
+import type { ReminderDefaults } from '@/lib/settings';
 
 const formSchema = z.object({
   name: z.string().min(1, 'Name is required'),
@@ -48,13 +58,15 @@ const formSchema = z.object({
   isActive: z.boolean(),
   url: z.string().url('Invalid URL').optional().or(z.literal('')),
   notes: z.string().optional(),
+  reminderDaysBefore: z.coerce.number().int().min(1).max(10).optional().nullable(),
+  reminderRepeat: z.string().optional().nullable(),
 });
 
 export type SubscriptionFormValues = z.infer<typeof formSchema>;
 
 interface SubscriptionFormProps {
-  initialValues?: Record<string, any> | null; // eslint-disable-line @typescript-eslint/no-explicit-any
-  onSubmit: (values: Record<string, any>) => Promise<void>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  initialValues?: Partial<Subscription> | null;
+  onSubmit: (values: SubscriptionFormValues) => Promise<void>;
   onCancel?: () => void;
   isLoading?: boolean;
 }
@@ -67,29 +79,81 @@ export function SubscriptionForm({
 }: SubscriptionFormProps) {
   const { categories } = useCategories();
   const { t } = useLocale();
+  const [reminderDefaults, setReminderDefaults] = useState<ReminderDefaults['subscription'] | null>(
+    null
+  );
+
+  // Fetch reminder defaults for new subscriptions
+  // User settings take priority over admin defaults
+  useEffect(() => {
+    if (!initialValues?.id) {
+      Promise.all([
+        fetch('/api/auth/me').then((res) => res.json()),
+        fetch('/api/admin/settings').then((res) => res.json()),
+      ])
+        .then(([userData, adminData]) => {
+          // Prioritize user settings over admin defaults
+          const userDefaults = userData.success?.data?.defaultSubscriptionReminder;
+          const adminDefaults = adminData.success?.data?.reminderDefaults?.subscription;
+          setReminderDefaults(
+            userDefaults || adminDefaults || { daysBefore: 3, repeat: 'once_daily' }
+          );
+        })
+        .catch(() => {
+          // Use hardcoded defaults if API fails
+          setReminderDefaults({ daysBefore: 3, repeat: 'once_daily' });
+        });
+    }
+  }, [initialValues?.id]);
 
   const form = useForm<SubscriptionFormValues>({
-    resolver: zodResolver(formSchema),
+    resolver: zodResolver(formSchema) as never,
     defaultValues: {
       name: initialValues?.name || '',
       description: initialValues?.description || '',
       categoryId: initialValues?.category?.id || initialValues?.categoryId || null,
       amount: initialValues?.amount?.toString() || '',
       currency: initialValues?.currency || DEFAULT_CURRENCY,
-      billingCycle: initialValues?.billingCycle || 'monthly',
-      startDate: initialValues?.startDate ? new Date(initialValues.startDate) : new Date(),
+      billingCycle: initialValues?.billingCycle || BillingCycles.MONTHLY,
+      startDate: initialValues?.startDate
+        ? new Date(initialValues.startDate)
+        : initialValues?.nextBillingDate
+          ? new Date(initialValues.nextBillingDate)
+          : new Date(),
       isActive: initialValues?.isActive ?? true,
       url: initialValues?.url || '',
       notes: initialValues?.notes || '',
+      // Use reminder defaults for new subscriptions, otherwise use existing values
+      reminderDaysBefore: initialValues?.reminderDaysBefore ?? reminderDefaults?.daysBefore ?? null,
+      reminderRepeat:
+        initialValues?.reminderRepeat ??
+        reminderDefaults?.repeat ??
+        SubscriptionReminderRepeats.NONE,
     },
   });
 
+  // Update form defaults when reminder defaults are loaded
+  useEffect(() => {
+    if (reminderDefaults && !initialValues?.id) {
+      form.reset({
+        name: '',
+        description: '',
+        categoryId: null,
+        amount: '',
+        currency: DEFAULT_CURRENCY,
+        billingCycle: BillingCycles.MONTHLY,
+        startDate: new Date(),
+        isActive: true,
+        url: '',
+        notes: '',
+        reminderDaysBefore: reminderDefaults.daysBefore,
+        reminderRepeat: reminderDefaults.repeat,
+      });
+    }
+  }, [reminderDefaults, initialValues?.id, form]);
+
   const handleFormSubmit = async (values: SubscriptionFormValues) => {
-    const payload = {
-      ...values,
-      amount: parseFloat(values.amount),
-    };
-    await onSubmit(payload);
+    await onSubmit(values);
   };
 
   return (
@@ -127,7 +191,7 @@ export function SubscriptionForm({
                   </FormControl>
                   <SelectContent>
                     <SelectItem value="none">{t('subscriptions.none')}</SelectItem>
-                    {categories.map((cat: Category) => (
+                    {categories.map((cat) => (
                       <SelectItem key={cat.id} value={cat.id}>
                         <span className="flex items-center gap-2">
                           <span
@@ -275,6 +339,71 @@ export function SubscriptionForm({
             </FormItem>
           )}
         />
+
+        {/* Reminder Settings */}
+        <div className="border-t pt-4 mt-4">
+          <h3 className="text-sm font-medium mb-4">{t('reminders.reminderSettings')}</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <FormField
+              control={form.control}
+              name="reminderDaysBefore"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t('reminders.daysBeforeLabel')}</FormLabel>
+                  <Select
+                    onValueChange={(val) =>
+                      field.onChange(val === 'none' ? null : parseInt(val, 10))
+                    }
+                    value={field.value?.toString() || 'none'}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder={t('reminders.selectLeadTime')} />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="none">{t('reminders.leadTime.none')}</SelectItem>
+                      {SUBSCRIPTION_REMINDER_DAYS_OPTIONS.map((opt) => (
+                        <SelectItem key={opt.value} value={opt.value.toString()}>
+                          {opt.value} {opt.value === 1 ? t('settings.day') : t('settings.days')}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="reminderRepeat"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t('reminders.repeat.label')}</FormLabel>
+                  <Select
+                    onValueChange={field.onChange}
+                    value={field.value || SubscriptionReminderRepeats.NONE}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder={t('reminders.selectRepeat')} />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {SUBSCRIPTION_REMINDER_REPEAT_OPTIONS.map((opt) => (
+                        <SelectItem key={opt.value} value={opt.value}>
+                          {t(opt.labelKey)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+        </div>
 
         <div className="flex justify-end gap-2 pt-4">
           {onCancel && (

@@ -56,6 +56,24 @@ export class User extends BaseEntity {
   @Property({ type: 'json', nullable: true })
   defaultReminderDays?: number[];
 
+  /**
+   * Default reminder settings for subscriptions
+   */
+  @Property({ type: 'json', nullable: true })
+  defaultSubscriptionReminder?: {
+    daysBefore: number;
+    repeat: string;
+  };
+
+  /**
+   * Default reminder settings for documents
+   */
+  @Property({ type: 'json', nullable: true })
+  defaultDocumentReminder?: {
+    leadTime: string;
+    repeat: string;
+  };
+
   /** User's categories */
   @OneToMany('Category', 'user')
   categories = new Collection<Category>(this);

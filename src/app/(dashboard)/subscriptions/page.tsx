@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { SubscriptionForm } from '@/components/forms/subscription-form';
+import type { SubscriptionFormValues } from '@/components/forms/subscription-form';
 import { SubscriptionCard } from '@/components/shared/subscription-card';
 import { Input } from '@/components/ui/input';
 import { CurrencyDisplay } from '@/components/shared/currency-display';
@@ -89,12 +90,17 @@ export default function SubscriptionsPage() {
     setIsFormOpen(true);
   };
 
-  const handleSubmit = async (values: Partial<Subscription>) => {
+  const handleSubmit = async (values: SubscriptionFormValues) => {
+    const payload: Partial<Subscription> = {
+      ...values,
+      amount: parseFloat(values.amount),
+      startDate: values.startDate.toISOString(),
+    };
     if (editingSubscription) {
-      const result = await updateSubscription(editingSubscription.id, values);
+      const result = await updateSubscription(editingSubscription.id, payload);
       if (result) setIsFormOpen(false);
     } else {
-      const result = await createSubscription(values);
+      const result = await createSubscription(payload);
       if (result) setIsFormOpen(false);
     }
   };

@@ -26,8 +26,16 @@ import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
 import { CalendarIcon, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { DOCUMENT_TYPE_OPTIONS, DocumentTypes } from '@/config';
+import {
+  DOCUMENT_TYPE_OPTIONS,
+  DocumentTypes,
+  DOCUMENT_REMINDER_LEAD_TIME_OPTIONS,
+  DOCUMENT_REMINDER_REPEAT_OPTIONS,
+  DocumentReminderRepeats,
+} from '@/config';
 import { useLocale } from '@/providers/locale-provider';
+import type { Document } from '@/hooks/use-documents';
+import type { ReminderDefaults } from '@/lib/settings';
 
 // Define type based on a static schema for export
 const _staticSchema = z.object({
@@ -40,19 +48,47 @@ const _staticSchema = z.object({
   issuingAuthority: z.string().optional(),
   url: z.string().optional(),
   notes: z.string().optional(),
+  reminderLeadTime: z.string().optional().nullable(),
+  reminderRepeat: z.string().optional().nullable(),
 });
 
 export type DocumentFormValues = z.infer<typeof _staticSchema>;
 
 interface DocumentFormProps {
-  initialValues?: Record<string, any> | null; // eslint-disable-line @typescript-eslint/no-explicit-any
-  onSubmit: (values: any) => Promise<void>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  initialValues?: Partial<Document> | null;
+  onSubmit: (values: DocumentFormValues) => Promise<void>;
   onCancel?: () => void;
   isLoading?: boolean;
 }
 
 export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: DocumentFormProps) {
   const { t } = useLocale();
+  const [reminderDefaults, setReminderDefaults] = useState<ReminderDefaults['document'] | null>(
+    null
+  );
+
+  // Fetch reminder defaults for new documents
+  // User settings take priority over admin defaults
+  useEffect(() => {
+    if (!initialValues?.id) {
+      Promise.all([
+        fetch('/api/auth/me').then((res) => res.json()),
+        fetch('/api/admin/settings').then((res) => res.json()),
+      ])
+        .then(([userData, adminData]) => {
+          // Prioritize user settings over admin defaults
+          const userDefaults = userData.success?.data?.defaultDocumentReminder;
+          const adminDefaults = adminData.success?.data?.reminderDefaults?.document;
+          setReminderDefaults(
+            userDefaults || adminDefaults || { leadTime: '3m', repeat: 'weekly' }
+          );
+        })
+        .catch(() => {
+          // Use hardcoded defaults if API fails
+          setReminderDefaults({ leadTime: '3m', repeat: 'weekly' });
+        });
+    }
+  }, [initialValues?.id]);
 
   const formSchema = z.object({
     name: z.string().min(1, t('validation.required', 'Name is required')),
@@ -64,6 +100,8 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
     issuingAuthority: z.string().optional(),
     url: z.string().url(t('validation.urlInvalid', 'Invalid URL')).optional().or(z.literal('')),
     notes: z.string().optional(),
+    reminderLeadTime: z.string().optional().nullable(),
+    reminderRepeat: z.string().optional().nullable(),
   });
 
   const form = useForm<DocumentFormValues>({
@@ -78,8 +116,31 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
       issuingAuthority: initialValues?.issuingAuthority || '',
       url: initialValues?.url || '',
       notes: initialValues?.notes || '',
+      // Use reminder defaults for new documents, otherwise use existing values
+      reminderLeadTime: initialValues?.reminderLeadTime || reminderDefaults?.leadTime || null,
+      reminderRepeat:
+        initialValues?.reminderRepeat || reminderDefaults?.repeat || DocumentReminderRepeats.NONE,
     },
   });
+
+  // Update form defaults when reminder defaults are loaded
+  useEffect(() => {
+    if (reminderDefaults && !initialValues?.id) {
+      form.reset({
+        name: '',
+        type: DocumentTypes.PASSPORT,
+        customType: '',
+        documentNumber: '',
+        issueDate: undefined,
+        expiryDate: new Date(),
+        issuingAuthority: '',
+        url: '',
+        notes: '',
+        reminderLeadTime: reminderDefaults.leadTime,
+        reminderRepeat: reminderDefaults.repeat,
+      });
+    }
+  }, [reminderDefaults, initialValues?.id, form]);
 
   const [customTypes, setCustomTypes] = useState<{ value: string; label: string }[]>([]);
   const selectedType = useWatch({ control: form.control, name: 'type' });
@@ -339,6 +400,69 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
             </FormItem>
           )}
         />
+
+        {/* Reminder Settings */}
+        <div className="border-t pt-4 mt-4">
+          <h3 className="text-sm font-medium mb-4">{t('reminders.reminderSettings')}</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <FormField
+              control={form.control}
+              name="reminderLeadTime"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t('reminders.leadTime.label')}</FormLabel>
+                  <Select
+                    onValueChange={(val) => field.onChange(val === 'none' ? null : val)}
+                    value={field.value || 'none'}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder={t('reminders.selectLeadTime')} />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="none">{t('reminders.leadTime.none')}</SelectItem>
+                      {DOCUMENT_REMINDER_LEAD_TIME_OPTIONS.map((opt) => (
+                        <SelectItem key={opt.value} value={opt.value}>
+                          {t(opt.labelKey)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="reminderRepeat"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t('reminders.repeat.label')}</FormLabel>
+                  <Select
+                    onValueChange={field.onChange}
+                    value={field.value || DocumentReminderRepeats.NONE}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder={t('reminders.selectRepeat')} />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {DOCUMENT_REMINDER_REPEAT_OPTIONS.map((opt) => (
+                        <SelectItem key={opt.value} value={opt.value}>
+                          {t(opt.labelKey)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+        </div>
 
         <div className="flex justify-end gap-2 pt-4">
           {onCancel && (

@@ -5,10 +5,14 @@ import {
   BillingCycles,
   DocumentTypes,
   ReminderPriorities,
-  NotificationMethods,
   UserRoles,
   SUPPORTED_LOCALES,
   UserThemes,
+  DocumentReminderLeadTimes,
+  DocumentReminderRepeats,
+  SubscriptionReminderRepeats,
+  ReminderLeadTimes,
+  ReminderRepeats,
 } from '@/config';
 
 export const idSchema = z.string().uuid();
@@ -88,6 +92,15 @@ export const createSubscriptionSchema = z.object({
   isActive: z.boolean().default(true),
   url: z.string().url('Invalid URL').optional().or(z.literal('')),
   notes: z.string().optional(),
+  reminderDaysBefore: z.coerce.number().int().min(1).max(10).optional().nullable(),
+  reminderRepeat: z
+    .enum([
+      SubscriptionReminderRepeats.NONE,
+      SubscriptionReminderRepeats.ONCE_DAILY,
+      SubscriptionReminderRepeats.TWICE_DAILY,
+    ])
+    .optional()
+    .nullable(),
 });
 
 export const updateSubscriptionSchema = createSubscriptionSchema.partial();
@@ -117,6 +130,29 @@ export const createDocumentSchema = z.object({
   issuingAuthority: z.string().optional(),
   url: z.string().url('Invalid URL').optional().or(z.literal('')),
   notes: z.string().optional(),
+  reminderLeadTime: z
+    .enum([
+      DocumentReminderLeadTimes.ONE_WEEK,
+      DocumentReminderLeadTimes.TWO_WEEKS,
+      DocumentReminderLeadTimes.THREE_WEEKS,
+      DocumentReminderLeadTimes.ONE_MONTH,
+      DocumentReminderLeadTimes.TWO_MONTHS,
+      DocumentReminderLeadTimes.THREE_MONTHS,
+      DocumentReminderLeadTimes.FOUR_MONTHS,
+      DocumentReminderLeadTimes.FIVE_MONTHS,
+      DocumentReminderLeadTimes.SIX_MONTHS,
+    ])
+    .optional()
+    .nullable(),
+  reminderRepeat: z
+    .enum([
+      DocumentReminderRepeats.NONE,
+      DocumentReminderRepeats.DAILY,
+      DocumentReminderRepeats.WEEKLY,
+      DocumentReminderRepeats.MONTHLY,
+    ])
+    .optional()
+    .nullable(),
 });
 
 export const updateDocumentSchema = createDocumentSchema.partial();
@@ -134,12 +170,43 @@ export const createReminderSchema = z.object({
   isCompleted: z.boolean().default(false),
   entityType: z.enum(['subscription', 'document', 'manual']).optional().default('manual'),
   entityId: z.string().uuid().optional(),
-  notifyVia: z
-    .enum([NotificationMethods.APP, NotificationMethods.EMAIL, NotificationMethods.WEBHOOK])
-    .default(NotificationMethods.APP),
-  webhookUrl: z.string().url().optional().or(z.literal('')),
   isEnabled: z.boolean().default(true),
   daysBefore: z.coerce.number().int().min(0).optional(),
+  leadTime: z
+    .enum([
+      ReminderLeadTimes.ONE_DAY,
+      ReminderLeadTimes.TWO_DAYS,
+      ReminderLeadTimes.THREE_DAYS,
+      ReminderLeadTimes.FOUR_DAYS,
+      ReminderLeadTimes.FIVE_DAYS,
+      ReminderLeadTimes.SIX_DAYS,
+      ReminderLeadTimes.SEVEN_DAYS,
+      ReminderLeadTimes.EIGHT_DAYS,
+      ReminderLeadTimes.NINE_DAYS,
+      ReminderLeadTimes.TEN_DAYS,
+      ReminderLeadTimes.ONE_WEEK,
+      ReminderLeadTimes.TWO_WEEKS,
+      ReminderLeadTimes.THREE_WEEKS,
+      ReminderLeadTimes.ONE_MONTH,
+      ReminderLeadTimes.TWO_MONTHS,
+      ReminderLeadTimes.THREE_MONTHS,
+      ReminderLeadTimes.FOUR_MONTHS,
+      ReminderLeadTimes.FIVE_MONTHS,
+      ReminderLeadTimes.SIX_MONTHS,
+    ])
+    .optional()
+    .nullable(),
+  repeat: z
+    .enum([
+      ReminderRepeats.NONE,
+      ReminderRepeats.ONCE_DAILY,
+      ReminderRepeats.TWICE_DAILY,
+      ReminderRepeats.DAILY,
+      ReminderRepeats.WEEKLY,
+      ReminderRepeats.MONTHLY,
+    ])
+    .optional()
+    .nullable(),
 });
 
 export const updateReminderSchema = createReminderSchema.partial();
@@ -175,3 +242,30 @@ export const updateUserSchema = createUserSchema.partial().extend({
 export function mapRoleToEnum(role: 'user' | 'admin'): 'user' | 'admin' {
   return role;
 }
+
+// Admin settings schemas
+export const smtpConfigSchema = z.object({
+  enabled: z.boolean(),
+  host: z.string().optional(),
+  port: z.number().int().min(1).max(65535).optional(),
+  user: z.string().optional(),
+  pass: z.string().optional(),
+  from: z.string().optional(),
+  secure: z.boolean(),
+});
+
+export const webhookConfigSchema = z.object({
+  enabled: z.boolean(),
+  url: z.string().optional(),
+  secret: z.string().optional(),
+  events: z.array(z.enum(['reminder', 'subscription', 'document'])),
+});
+
+export const adminSettingsSchema = z.object({
+  smtp: smtpConfigSchema.optional(),
+  webhook: webhookConfigSchema.optional(),
+});
+
+export type SmtpConfigInput = z.infer<typeof smtpConfigSchema>;
+export type WebhookConfigInput = z.infer<typeof webhookConfigSchema>;
+export type AdminSettingsInput = z.infer<typeof adminSettingsSchema>;

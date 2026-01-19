@@ -4,42 +4,124 @@ import { Subscription } from '@/entities/Subscription';
 import { Document } from '@/entities/Document';
 import { Notification, NotificationType } from '@/entities/Notification';
 import { User } from '@/entities/User';
-import { differenceInDays, format } from 'date-fns';
-import { sendEmail, isEmailConfigured } from '@/lib/email';
+import { differenceInDays, differenceInWeeks, differenceInMonths, format } from 'date-fns';
+import { sendEmail, isEmailConfiguredAsync } from '@/lib/email';
 import { getReminderEmailTemplate } from '@/app/email-templates/reminder';
+import {
+  DocumentReminderRepeats,
+  SubscriptionReminderRepeats,
+  getDocumentLeadTimeDays,
+} from '@/config';
+import { sendWebhook, createReminderWebhookPayload, isEventEnabled } from '@/lib/webhook';
 
 /**
- * Check if a reminder should be sent
+ * Check if a reminder should be sent based on repeat settings
  * @param reminder - The reminder to check
  * @param targetDate - The target date (expiry date or next billing date)
+ * @param repeatSetting - The repeat setting from the document/subscription
+ * @param leadTimeDays - The lead time in days (when to start sending reminders)
  * @returns true if a reminder should be sent, false otherwise
  */
-export function shouldSendReminder(reminder: Reminder, targetDate: Date): boolean {
+export function shouldSendReminder(
+  reminder: Reminder,
+  targetDate: Date,
+  repeatSetting?: string | null,
+  leadTimeDays?: number | null
+): boolean {
   if (!reminder.isEnabled) {
     return false;
   }
 
-  const daysUntil = differenceInDays(targetDate, new Date());
+  const now = new Date();
+  const daysUntil = differenceInDays(targetDate, now);
 
-  // Check if the reminder was already sent today
-  if (reminder.lastSentAt) {
-    const daysSinceLastSent = differenceInDays(new Date(), reminder.lastSentAt);
-    if (daysSinceLastSent < 1) {
-      return false;
+  // Use leadTimeDays if provided, otherwise fall back to reminder.daysBefore
+  const effectiveLeadTimeDays = leadTimeDays ?? reminder.daysBefore;
+
+  // Don't send reminders for past events (unless within grace period of 0 days)
+  if (daysUntil < 0) {
+    return false;
+  }
+
+  // Check if we're within the reminder window (from leadTimeDays until target date)
+  if (effectiveLeadTimeDays !== undefined && effectiveLeadTimeDays !== null) {
+    if (daysUntil > effectiveLeadTimeDays) {
+      return false; // Not yet time to start reminding
     }
   }
 
-  // Check if daysBefore matches (for entity-based reminders)
-  if (reminder.daysBefore !== undefined && reminder.daysBefore !== null) {
-    return daysUntil === reminder.daysBefore;
+  // Handle repeat settings
+  const repeat = repeatSetting || 'none';
+
+  // Check last sent time based on repeat frequency
+  if (reminder.lastSentAt) {
+    const lastSent = reminder.lastSentAt;
+
+    switch (repeat) {
+      case DocumentReminderRepeats.NONE:
+      case SubscriptionReminderRepeats.NONE:
+        // Already sent, don't send again
+        return false;
+
+      case DocumentReminderRepeats.DAILY:
+      case SubscriptionReminderRepeats.ONCE_DAILY: {
+        // Send once per day
+        const daysSinceLastSent = differenceInDays(now, lastSent);
+        if (daysSinceLastSent < 1) {
+          return false;
+        }
+        break;
+      }
+
+      case SubscriptionReminderRepeats.TWICE_DAILY: {
+        // Send twice per day (every 12 hours)
+        const hoursSinceLastSent = (now.getTime() - lastSent.getTime()) / (1000 * 60 * 60);
+        if (hoursSinceLastSent < 12) {
+          return false;
+        }
+        break;
+      }
+
+      case DocumentReminderRepeats.WEEKLY: {
+        // Send once per week
+        const weeksSinceLastSent = differenceInWeeks(now, lastSent);
+        if (weeksSinceLastSent < 1) {
+          return false;
+        }
+        break;
+      }
+
+      case DocumentReminderRepeats.MONTHLY: {
+        // Send once per month
+        const monthsSinceLastSent = differenceInMonths(now, lastSent);
+        if (monthsSinceLastSent < 1) {
+          return false;
+        }
+        break;
+      }
+
+      default:
+        // Unknown repeat setting, treat as no repeat
+        return false;
+    }
   }
 
-  // For manual reminders, check if due today
-  if (daysUntil === 0 && !reminder.lastSentAt) {
-    return true;
+  // For first-time sends with no repeat setting
+  if (
+    repeat === 'none' ||
+    repeat === DocumentReminderRepeats.NONE ||
+    repeat === SubscriptionReminderRepeats.NONE
+  ) {
+    // Only send if daysBefore matches exactly
+    if (effectiveLeadTimeDays !== undefined && effectiveLeadTimeDays !== null) {
+      return daysUntil === effectiveLeadTimeDays;
+    }
+    // For manual reminders, check if due today
+    return daysUntil === 0;
   }
 
-  return false;
+  // For repeating reminders, send if we're within the reminder window
+  return true;
 }
 
 /**
@@ -69,6 +151,47 @@ export async function getTargetDate(
   }
 
   return null;
+}
+
+/**
+ * Get reminder settings from the entity
+ * @param em - EntityManager
+ * @param entityType - Type of entity ('subscription' or 'document')
+ * @param entityId - ID of the entity
+ * @returns Object with repeat setting and lead time days
+ */
+export async function getReminderSettings(
+  em: EntityManager,
+  entityType: string | undefined,
+  entityId: string | undefined
+): Promise<{ repeatSetting: string | null; leadTimeDays: number | null }> {
+  if (!entityType || !entityId) {
+    return { repeatSetting: null, leadTimeDays: null };
+  }
+
+  if (entityType === 'subscription') {
+    const subscription = await em.findOne(Subscription, { id: entityId });
+    if (subscription) {
+      return {
+        repeatSetting: subscription.reminderRepeat || null,
+        leadTimeDays: subscription.reminderDaysBefore || null,
+      };
+    }
+  }
+
+  if (entityType === 'document') {
+    const document = await em.findOne(Document, { id: entityId });
+    if (document) {
+      return {
+        repeatSetting: document.reminderRepeat || null,
+        leadTimeDays: document.reminderLeadTime
+          ? getDocumentLeadTimeDays(document.reminderLeadTime)
+          : null,
+      };
+    }
+  }
+
+  return { repeatSetting: null, leadTimeDays: null };
 }
 
 /**
@@ -137,7 +260,8 @@ async function sendEmailReminder(
   targetDate: Date,
   entityName: string
 ): Promise<boolean> {
-  if (!isEmailConfigured()) {
+  const emailConfigured = await isEmailConfiguredAsync();
+  if (!emailConfigured) {
     console.warn('Email not configured. Skipping email reminder.');
     return false;
   }
@@ -170,9 +294,9 @@ async function sendEmailReminder(
 }
 
 /**
- * Send webhook reminder
+ * Send webhook reminder using per-reminder URL
  */
-async function sendWebhookReminder(
+async function sendWebhookReminderDirect(
   webhookUrl: string,
   data: {
     title: string;
@@ -213,6 +337,28 @@ async function sendWebhookReminder(
     console.error('Error sending webhook:', error);
     return false;
   }
+}
+
+/**
+ * Send webhook reminder using global webhook service
+ */
+async function sendWebhookReminderGlobal(data: {
+  title: string;
+  message: string;
+  targetDate: Date;
+  daysUntil: number;
+  entityType?: string;
+  entityName?: string;
+}): Promise<boolean> {
+  // Check if reminder events are enabled for global webhook
+  const isReminderEventEnabled = await isEventEnabled('reminder');
+  if (!isReminderEventEnabled) {
+    return false;
+  }
+
+  const payload = createReminderWebhookPayload(data);
+  const result = await sendWebhook(payload);
+  return result.success;
 }
 
 /**
@@ -284,16 +430,24 @@ export async function checkAndSendReminders(em: EntityManager): Promise<{
               reminder.title
             );
             if (emailSent) emailsSent++;
-          } else if (reminder.notifyVia === NotifyVia.WEBHOOK && reminder.webhookUrl) {
+          } else if (reminder.notifyVia === NotifyVia.WEBHOOK) {
             const daysUntil = differenceInDays(reminder.dueDate, new Date());
-            const webhookSent = await sendWebhookReminder(reminder.webhookUrl, {
+            const webhookData = {
               title: 'Reminder Due Today',
               message: `${reminder.title} is due today`,
               targetDate: reminder.dueDate,
               daysUntil,
               entityType: 'manual',
               entityName: reminder.title,
-            });
+            };
+
+            // Try per-reminder webhook first, then fall back to global webhook
+            let webhookSent = false;
+            if (reminder.webhookUrl) {
+              webhookSent = await sendWebhookReminderDirect(reminder.webhookUrl, webhookData);
+            } else {
+              webhookSent = await sendWebhookReminderGlobal(webhookData);
+            }
             if (webhookSent) webhooksSent++;
           }
 
@@ -304,7 +458,14 @@ export async function checkAndSendReminders(em: EntityManager): Promise<{
         continue;
       }
 
-      if (shouldSendReminder(reminder, targetDate)) {
+      // Get reminder settings from the entity
+      const { repeatSetting, leadTimeDays } = await getReminderSettings(
+        em,
+        reminder.entityType,
+        reminder.entityId
+      );
+
+      if (shouldSendReminder(reminder, targetDate, repeatSetting, leadTimeDays)) {
         // Always create in-app notification
         await createReminderNotification(em, reminder, targetDate);
 
@@ -318,7 +479,7 @@ export async function checkAndSendReminders(em: EntityManager): Promise<{
             entityName || reminder.title
           );
           if (emailSent) emailsSent++;
-        } else if (reminder.notifyVia === NotifyVia.WEBHOOK && reminder.webhookUrl) {
+        } else if (reminder.notifyVia === NotifyVia.WEBHOOK) {
           const entityName = await getEntityName(em, reminder.entityType, reminder.entityId);
           const daysUntil = differenceInDays(targetDate, new Date());
           const message =
@@ -326,14 +487,22 @@ export async function checkAndSendReminders(em: EntityManager): Promise<{
               ? `${entityName || reminder.title} is due!`
               : `${entityName || reminder.title} is due in ${daysUntil} days`;
 
-          const webhookSent = await sendWebhookReminder(reminder.webhookUrl, {
+          const webhookData = {
             title: 'Upcoming Reminder',
             message,
             targetDate,
             daysUntil,
             entityType: reminder.entityType,
             entityName: entityName || undefined,
-          });
+          };
+
+          // Try per-reminder webhook first, then fall back to global webhook
+          let webhookSent = false;
+          if (reminder.webhookUrl) {
+            webhookSent = await sendWebhookReminderDirect(reminder.webhookUrl, webhookData);
+          } else {
+            webhookSent = await sendWebhookReminderGlobal(webhookData);
+          }
           if (webhookSent) webhooksSent++;
         }
 

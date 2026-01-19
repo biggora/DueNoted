@@ -1,6 +1,6 @@
 'use client';
 
-import { useForm, useWatch } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -28,9 +28,10 @@ import { cn } from '@/lib/utils';
 import { useLocale } from '@/providers/locale-provider';
 import {
   PRIORITY_OPTIONS,
-  NOTIFICATION_METHOD_OPTIONS,
   ReminderPriorities,
-  NotificationMethods,
+  REMINDER_LEAD_TIME_OPTIONS,
+  REMINDER_REPEAT_OPTIONS,
+  ReminderRepeats,
 } from '@/config';
 
 interface ReminderFormProps {
@@ -43,39 +44,14 @@ interface ReminderFormProps {
 export function ReminderForm({ initialValues, onSubmit, onCancel, isLoading }: ReminderFormProps) {
   const { t } = useLocale();
 
-  const formSchema = z
-    .object({
-      title: z.string().min(1, t('validation.titleRequired', 'Title is required')),
-      description: z.string().optional(),
-      dueDate: z.date(),
-      priority: z.enum([
-        ReminderPriorities.LOW,
-        ReminderPriorities.MEDIUM,
-        ReminderPriorities.HIGH,
-      ]),
-      notifyVia: z.enum([
-        NotificationMethods.APP,
-        NotificationMethods.EMAIL,
-        NotificationMethods.WEBHOOK,
-      ]),
-      webhookUrl: z
-        .string()
-        .url(t('validation.urlInvalid', 'Invalid URL'))
-        .optional()
-        .or(z.literal('')),
-    })
-    .refine(
-      (data) => {
-        if (data.notifyVia === 'webhook' && !data.webhookUrl) {
-          return false;
-        }
-        return true;
-      },
-      {
-        message: t('validation.webhookUrlRequired', 'Webhook URL is required'),
-        path: ['webhookUrl'],
-      }
-    );
+  const formSchema = z.object({
+    title: z.string().min(1, t('validation.titleRequired', 'Title is required')),
+    description: z.string().optional(),
+    dueDate: z.date(),
+    priority: z.enum([ReminderPriorities.LOW, ReminderPriorities.MEDIUM, ReminderPriorities.HIGH]),
+    leadTime: z.string().optional().nullable(),
+    repeat: z.string().optional().nullable(),
+  });
 
   type ReminderFormValues = z.infer<typeof formSchema>;
 
@@ -86,12 +62,10 @@ export function ReminderForm({ initialValues, onSubmit, onCancel, isLoading }: R
       description: initialValues?.description || '',
       dueDate: initialValues?.dueDate ? new Date(initialValues.dueDate) : new Date(),
       priority: initialValues?.priority || 'medium',
-      notifyVia: initialValues?.notifyVia || 'app',
-      webhookUrl: initialValues?.webhookUrl || '',
+      leadTime: initialValues?.leadTime || null,
+      repeat: initialValues?.repeat || ReminderRepeats.NONE,
     },
   });
-
-  const notifyVia = useWatch({ control: form.control, name: 'notifyVia' });
 
   return (
     <Form {...form}>
@@ -199,47 +173,67 @@ export function ReminderForm({ initialValues, onSubmit, onCancel, isLoading }: R
           />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <FormField
-            control={form.control}
-            name="notifyVia"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('reminders.notifyVia', 'Notify Via')}</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue placeholder={t('reminders.selectMethod', 'Select method')} />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    {NOTIFICATION_METHOD_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {t(option.labelKey)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          {notifyVia === 'webhook' && (
+        {/* Reminder Settings */}
+        <div className="border-t pt-4 mt-4">
+          <h3 className="text-sm font-medium mb-4">{t('reminders.reminderSettings')}</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <FormField
               control={form.control}
-              name="webhookUrl"
+              name="leadTime"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>{t('reminders.webhookUrl', 'Webhook URL')}</FormLabel>
-                  <FormControl>
-                    <Input placeholder="https://discord.com/api/webhooks/..." {...field} />
-                  </FormControl>
+                  <FormLabel>{t('reminders.leadTime.label')}</FormLabel>
+                  <Select
+                    onValueChange={(val) => field.onChange(val === 'none' ? null : val)}
+                    value={field.value || 'none'}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder={t('reminders.selectLeadTime')} />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="none">{t('reminders.leadTime.none')}</SelectItem>
+                      {REMINDER_LEAD_TIME_OPTIONS.map((opt) => (
+                        <SelectItem key={opt.value} value={opt.value}>
+                          {t(opt.labelKey)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <FormMessage />
                 </FormItem>
               )}
             />
-          )}
+
+            <FormField
+              control={form.control}
+              name="repeat"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t('reminders.repeat.label')}</FormLabel>
+                  <Select
+                    onValueChange={field.onChange}
+                    value={field.value || ReminderRepeats.NONE}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder={t('reminders.selectRepeat')} />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {REMINDER_REPEAT_OPTIONS.map((opt) => (
+                        <SelectItem key={opt.value} value={opt.value}>
+                          {t(opt.labelKey)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
         </div>
 
         <div className="flex justify-end gap-2 pt-4">

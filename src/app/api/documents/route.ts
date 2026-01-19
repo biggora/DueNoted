@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
 import { Document } from '@/entities/Document';
-import { User } from '@/entities/User';
 import { Reminder, ReminderPriority, NotifyVia } from '@/entities/Reminder';
 import { apiHandler } from '@/lib/api-wrapper';
 import { createDocumentSchema, paginationSchema, validateQuery } from '@/lib/validation';
@@ -9,6 +8,7 @@ import { headers } from 'next/headers';
 import { AuthError } from '@/lib/errors';
 import { FilterQuery, QueryOrder } from '@mikro-orm/core';
 import { subDays } from 'date-fns';
+import { getDocumentLeadTimeDays } from '@/config';
 
 /**
  * @swagger
@@ -163,10 +163,6 @@ export const POST = apiHandler(async (req: Request) => {
 
   const em = await getEM();
 
-  // Get user for default reminder days
-  const user = await em.findOne(User, { id: userId });
-  const defaultReminderDays = user?.defaultReminderDays || [30, 7, 1];
-
   const document = em.create(Document, {
     ...validatedData,
     user: userId,
@@ -176,21 +172,22 @@ export const POST = apiHandler(async (req: Request) => {
 
   await em.persistAndFlush(document);
 
-  // Auto-create reminders based on user's default reminder days
-  const expiryDate = new Date(validatedData.expiryDate);
-  for (const daysBefore of defaultReminderDays) {
+  // Create reminder if reminderLeadTime is set
+  if (validatedData.reminderLeadTime) {
+    const expiryDate = new Date(validatedData.expiryDate);
+    const daysBefore = getDocumentLeadTimeDays(validatedData.reminderLeadTime);
     const dueDate = subDays(expiryDate, daysBefore);
 
     // Only create reminder if due date is in the future
     if (dueDate > new Date()) {
       const reminder = em.create(Reminder, {
         user: userId,
-        title: `${document.name} - ${daysBefore} ${daysBefore === 1 ? 'day' : 'days'} before expiry`,
+        title: `${document.name} - reminder before expiry`,
         dueDate,
         priority:
-          daysBefore <= 3
+          daysBefore <= 7
             ? ReminderPriority.HIGH
-            : daysBefore <= 7
+            : daysBefore <= 30
               ? ReminderPriority.MEDIUM
               : ReminderPriority.LOW,
         entityType: 'document',
@@ -203,10 +200,9 @@ export const POST = apiHandler(async (req: Request) => {
       } as unknown as Reminder);
 
       em.persist(reminder);
+      await em.flush();
     }
   }
-
-  await em.flush();
 
   return NextResponse.json({ success: true, data: document }, { status: 201 });
 });

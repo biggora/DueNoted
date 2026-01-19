@@ -1,7 +1,11 @@
 import { Entity, Property, ManyToOne } from '@mikro-orm/core';
 import { BaseEntity } from './BaseEntity';
 import type { User } from './User';
-import { type DocumentType } from '@/config';
+import {
+  type DocumentType,
+  type DocumentReminderLeadTime,
+  type DocumentReminderRepeat,
+} from '@/config';
 
 @Entity()
 export class Document extends BaseEntity {
@@ -34,4 +38,12 @@ export class Document extends BaseEntity {
 
   @Property({ nullable: true })
   notes?: string;
+
+  /** Reminder lead time (1-3 weeks, 1-6 months) - null means no reminder */
+  @Property({ nullable: true })
+  reminderLeadTime?: DocumentReminderLeadTime;
+
+  /** Reminder repeat frequency (none, daily, weekly, monthly) */
+  @Property({ nullable: true })
+  reminderRepeat?: DocumentReminderRepeat;
 }

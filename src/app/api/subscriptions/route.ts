@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
 import { Subscription } from '@/entities/Subscription';
-import { User } from '@/entities/User';
 import { Reminder, ReminderPriority, NotifyVia } from '@/entities/Reminder';
 import { apiHandler } from '@/lib/api-wrapper';
 import { createSubscriptionSchema } from '@/lib/validation';
@@ -196,10 +195,6 @@ export const POST = apiHandler(async (req: Request) => {
 
   const em = await getEM();
 
-  // Get user for default reminder days
-  const user = await em.findOne(User, { id: userId });
-  const defaultReminderDays = user?.defaultReminderDays || [30, 7, 1];
-
   // Calculate next billing date
   const nextBillingDate = calculateNextBillingDate(
     validatedData.startDate,
@@ -216,15 +211,16 @@ export const POST = apiHandler(async (req: Request) => {
 
   await em.persistAndFlush(subscription);
 
-  // Auto-create reminders based on user's default reminder days
-  for (const daysBefore of defaultReminderDays) {
+  // Create reminder if reminderDaysBefore is set
+  if (validatedData.reminderDaysBefore) {
+    const daysBefore = validatedData.reminderDaysBefore;
     const dueDate = subDays(nextBillingDate, daysBefore);
 
     // Only create reminder if due date is in the future
     if (dueDate > new Date()) {
       const reminder = em.create(Reminder, {
         user: userId,
-        title: `${subscription.name} - ${daysBefore} ${daysBefore === 1 ? 'day' : 'days'} before billing`,
+        title: `${subscription.name} - reminder before billing`,
         dueDate,
         priority:
           daysBefore <= 3
@@ -242,10 +238,9 @@ export const POST = apiHandler(async (req: Request) => {
       } as unknown as Reminder);
 
       em.persist(reminder);
+      await em.flush();
     }
   }
-
-  await em.flush();
 
   return NextResponse.json(
     {

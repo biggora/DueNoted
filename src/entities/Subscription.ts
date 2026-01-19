@@ -2,6 +2,7 @@ import { Entity, Property, ManyToOne } from '@mikro-orm/core';
 import { BaseEntity } from './BaseEntity';
 import type { User } from './User';
 import type { Category } from './Category';
+import type { SubscriptionReminderRepeat } from '@/config';
 
 /**
  * Subscription entity for tracking recurring payments
@@ -63,4 +64,12 @@ export class Subscription extends BaseEntity {
   /** Additional notes about the subscription */
   @Property({ nullable: true })
   notes?: string;
+
+  /** Reminder days before billing (1-10) - null means no reminder */
+  @Property({ nullable: true })
+  reminderDaysBefore?: number;
+
+  /** Reminder repeat frequency (none, once_daily, twice_daily) */
+  @Property({ nullable: true })
+  reminderRepeat?: SubscriptionReminderRepeat;
 }

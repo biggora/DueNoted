@@ -25,6 +25,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useDocuments, Document } from '@/hooks/use-documents';
+import type { DocumentFormValues } from '@/components/forms/document-form';
+import type { DocumentType } from '@/config';
 import { useDebounce } from '@/hooks/use-debounce';
 import { DocumentCard } from '@/components/shared/document-card';
 import { DocumentForm } from '@/components/forms/document-form';
@@ -87,12 +89,18 @@ export default function DocumentsPage() {
     setIsFormOpen(true);
   };
 
-  const handleSubmit = async (values: Partial<Document>) => {
+  const handleSubmit = async (values: DocumentFormValues) => {
+    const payload: Partial<Document> = {
+      ...values,
+      type: values.type as DocumentType,
+      issueDate: values.issueDate?.toISOString(),
+      expiryDate: values.expiryDate.toISOString(),
+    };
     if (editingDocument) {
-      const success = await updateDocument(editingDocument.id, values);
+      const success = await updateDocument(editingDocument.id, payload);
       if (success) setIsFormOpen(false);
     } else {
-      const success = await createDocument(values);
+      const success = await createDocument(payload);
       if (success) setIsFormOpen(false);
     }
   };

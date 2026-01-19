@@ -12,12 +12,14 @@ export interface Subscription {
   amount: number;
   currency: string;
   billingCycle: BillingCycle;
-
   startDate: string;
   nextBillingDate: string;
   isActive: boolean;
   url?: string;
   notes?: string;
+  categoryId?: string | null;
+  reminderDaysBefore?: number | null;
+  reminderRepeat?: string | null;
   category?: {
     id: string;
     name: string;
