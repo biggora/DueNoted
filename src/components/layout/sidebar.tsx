@@ -27,6 +27,7 @@ import {
   Calendar,
 } from 'lucide-react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/hooks/use-auth';
 import { useLocale } from '@/providers/locale-provider';
@@ -57,8 +58,8 @@ export function AppSidebar() {
     <Sidebar collapsible="icon">
       <SidebarHeader>
         <div className="flex items-center gap-2 px-2 py-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <span className="text-lg font-bold">N</span>
+          <div className="relative flex h-8 w-8 items-center justify-center rounded-lg">
+            <Image src="/logo.png" alt="Note Me" fill className="object-contain" />
           </div>
           <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
             <span className="truncate font-semibold">{t('common.appName')}</span>

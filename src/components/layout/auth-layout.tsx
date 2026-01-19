@@ -1,6 +1,7 @@
 'use client';
 
 import { useLocale } from '@/providers/locale-provider';
+import Image from 'next/image';
 import React from 'react';
 
 interface AuthLayoutProps {
@@ -21,7 +22,10 @@ export function AuthLayout({ children, heading, subheading }: AuthLayoutProps) {
         <div className="absolute -top-24 -left-24 w-96 h-96 bg-primary/10 rounded-full blur-3xl" />
         <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-primary/10 rounded-full blur-3xl" />
 
-        <div className="max-w-md text-center relative z-10">
+        <div className="max-w-md text-center relative z-10 flex flex-col items-center">
+          <div className="relative h-20 w-20 mb-4 rounded-xl overflow-hidden bg-background/10 backdrop-blur-sm p-2">
+            <Image src="/logo.png" alt="Note Me" fill className="object-contain" />
+          </div>
           <h1 className="text-5xl font-bold text-sidebar-foreground mb-4">Note Me</h1>
           <p className="text-sidebar-foreground/80 text-xl">
             {t('auth.tagline', 'Your personal subscription & document manager')}
@@ -32,7 +36,10 @@ export function AuthLayout({ children, heading, subheading }: AuthLayoutProps) {
       {/* Right Panel - Form */}
       <div className="w-full md:w-1/2 flex items-center justify-center bg-background p-8">
         <div className="w-full max-w-md">
-          <div className="md:hidden text-center mb-8">
+          <div className="md:hidden text-center mb-8 flex flex-col items-center">
+            <div className="relative h-12 w-12 mb-2">
+              <Image src="/logo.png" alt="Note Me" fill className="object-contain" />
+            </div>
             <h1 className="text-3xl font-bold text-foreground mb-2">Note Me</h1>
             <p className="text-muted-foreground">
               {t('auth.tagline', 'Your personal subscription & document manager')}
