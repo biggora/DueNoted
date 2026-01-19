@@ -125,6 +125,8 @@
     "issueDate": "Дата выдачи",
     "expiryDate": "Дата истечения",
     "issuingAuthority": "Орган выдачи",
+    "url": "Ссылка",
+    "urlPlaceholder": "https://example.com",
     "notes": "Заметки",
     "passport": "Паспорт",
     "visa": "Виза",
@@ -137,12 +139,15 @@
     "numberPlaceholder": "ID, Номер, и т.д.",
     "authorityPlaceholder": "Кем выдан?",
     "notesPlaceholder": "Дополнительная информация...",
+    "visitSite": "Перейти на сайт",
     "pickDate": "Выберите дату",
     "expires": "Истекает",
     "subtitle": "Управляйте вашими паспортами, правами, визами и другими важными документами.",
     "filterType": "Фильтр по типу",
     "allTypes": "Все типы",
     "allDocuments": "Все документы",
+    "validDocuments": "Действительные документы",
+    "expiredDocuments": "Истекшие документы",
     "loading": "Загрузка документов...",
     "noFound": "Документы не найдены",
     "noActive": "Нет документов",
@@ -210,7 +215,8 @@
       "education": "Образование",
       "transport": "Транспорт",
       "communication": "Связь",
-      "other": "Другое"
+      "other": "Другое",
+      "uncategorized": "Без категории"
     }
   },
   "reminders": {

@@ -54,8 +54,10 @@ test.describe('Documents Management', () => {
   });
 
   test('Edit Document', async ({ page }) => {
-    // Find the card
-    const card = page.locator('.group', { has: page.locator('h3', { hasText: docName }) }).first();
+    // Find the card using data-slot attribute
+    const card = page
+      .locator('[data-slot="card"]', { has: page.locator('h3', { hasText: docName }) })
+      .first();
     await expect(card).toBeVisible();
 
     // Click the dropdown toggle (the More button)
@@ -71,8 +73,8 @@ test.describe('Documents Management', () => {
     // Update the document name
     await dialog.locator('input[name="name"]').fill(docName + ' (Updated)');
 
-    // Save - the button says "Edit" when editing
-    await dialog.getByRole('button', { name: /edit/i }).click();
+    // Save - the button says "Save" when editing
+    await dialog.getByRole('button', { name: /save/i }).click();
 
     // Wait for dialog to close
     await expect(dialog).not.toBeVisible();
@@ -86,9 +88,9 @@ test.describe('Documents Management', () => {
   });
 
   test('Delete Document', async ({ page }) => {
-    // Find the card (with the updated name)
+    // Find the card (with the updated name) using data-slot attribute
     const card = page
-      .locator('.group', { has: page.locator('h3', { hasText: /E2E Test Document/i }) })
+      .locator('[data-slot="card"]', { has: page.locator('h3', { hasText: /E2E Test Document/i }) })
       .first();
     await expect(card).toBeVisible();
 

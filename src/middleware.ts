@@ -7,6 +7,8 @@ const PROTECTED_ROUTES = [
   '/subscriptions',
   '/documents',
   '/categories',
+  '/notifications',
+  '/reminders',
   '/settings',
   '/admin',
 ];
@@ -15,10 +17,15 @@ const PROTECTED_API_ROUTES = [
   '/api/subscriptions',
   '/api/documents',
   '/api/categories',
+  '/api/notifications',
   '/api/reminders',
   '/api/users',
   '/api/stats',
   '/api/settings',
+  '/api/admin',
+  '/api/document-types',
+  '/api/export',
+  '/api/import',
   '/api/auth/me',
 ];
 
@@ -88,7 +95,8 @@ export async function middleware(request: NextRequest) {
   if (
     pathname.startsWith('/admin') ||
     pathname.startsWith('/api/users') ||
-    pathname.startsWith('/api/settings')
+    pathname.startsWith('/api/settings') ||
+    pathname.startsWith('/api/admin')
   ) {
     if (payload.role !== 'admin') {
       if (isProtectedApiRoute) {

@@ -3,14 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { toast } from 'sonner';
 import { ITEMS_PER_PAGE } from '@/lib/constants';
-
-export type DocumentType =
-  | 'passport'
-  | 'visa'
-  | 'driver_license'
-  | 'insurance'
-  | 'certificate'
-  | 'custom';
+import type { DocumentType } from '@/config';
 
 export interface Document {
   id: string;
@@ -21,6 +14,7 @@ export interface Document {
   issueDate?: string;
   expiryDate: string;
   issuingAuthority?: string;
+  url?: string;
   notes?: string;
   createdAt: string;
   updatedAt: string;
@@ -29,6 +23,7 @@ export interface Document {
 export interface DocumentStats {
   documentCount: number;
   expiringDocumentCount: number;
+  expiredDocumentCount: number;
   validDocumentCount: number;
 }
 

@@ -14,6 +14,7 @@ import {
   LayoutGrid,
   List as ListIcon,
   Loader2,
+  PauseCircle,
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { SubscriptionForm } from '@/components/forms/subscription-form';
@@ -125,7 +126,7 @@ export default function SubscriptionsPage() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid md:grid-cols-3 gap-6">
+      <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
         <div className="bg-card rounded-2xl p-6 shadow-sm border border-border">
           <div className="flex items-center justify-between mb-4">
             <div className="w-12 h-12 bg-teal-100 dark:bg-teal-900/30 rounded-xl flex items-center justify-center">
@@ -135,6 +136,18 @@ export default function SubscriptionsPage() {
           <div className="text-3xl font-bold text-foreground mb-1">{stats?.activeCount || 0}</div>
           <div className="text-sm text-muted-foreground">
             {t('subscriptions.activeServices', 'Active Subscriptions')}
+          </div>
+        </div>
+
+        <div className="bg-card rounded-2xl p-6 shadow-sm border border-border">
+          <div className="flex items-center justify-between mb-4">
+            <div className="w-12 h-12 bg-orange-100 dark:bg-orange-900/30 rounded-xl flex items-center justify-center">
+              <PauseCircle className="h-6 w-6 text-orange-600 dark:text-orange-400" />
+            </div>
+          </div>
+          <div className="text-3xl font-bold text-foreground mb-1">{stats?.inactiveCount || 0}</div>
+          <div className="text-sm text-muted-foreground">
+            {t('subscriptions.inactiveServices', 'Inactive Subscriptions')}
           </div>
         </div>
 

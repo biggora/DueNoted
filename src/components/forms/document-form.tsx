@@ -38,6 +38,7 @@ const _staticSchema = z.object({
   issueDate: z.date().optional(),
   expiryDate: z.date(),
   issuingAuthority: z.string().optional(),
+  url: z.string().optional(),
   notes: z.string().optional(),
 });
 
@@ -61,6 +62,7 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
     issueDate: z.date().optional(),
     expiryDate: z.date(),
     issuingAuthority: z.string().optional(),
+    url: z.string().url(t('validation.urlInvalid', 'Invalid URL')).optional().or(z.literal('')),
     notes: z.string().optional(),
   });
 
@@ -74,6 +76,7 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
       issueDate: initialValues?.issueDate ? new Date(initialValues.issueDate) : undefined,
       expiryDate: initialValues?.expiryDate ? new Date(initialValues.expiryDate) : new Date(),
       issuingAuthority: initialValues?.issuingAuthority || '',
+      url: initialValues?.url || '',
       notes: initialValues?.notes || '',
     },
   });
@@ -305,6 +308,23 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
 
         <FormField
           control={form.control}
+          name="url"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>{t('documents.url')}</FormLabel>
+              <FormControl>
+                <Input
+                  placeholder={t('documents.urlPlaceholder', 'https://example.com')}
+                  {...field}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
           name="notes"
           render={({ field }) => (
             <FormItem>
@@ -328,7 +348,7 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
           )}
           <Button type="submit" disabled={isLoading}>
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {initialValues?.id ? t('actions.edit') : t('actions.add')}
+            {initialValues?.id ? t('actions.save') : t('actions.add')}
           </Button>
         </div>
       </form>

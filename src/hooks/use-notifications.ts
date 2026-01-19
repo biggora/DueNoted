@@ -5,6 +5,8 @@ interface UseNotificationsOptions {
   isRead?: boolean;
   type?: 'info' | 'warning' | 'danger';
   pollingInterval?: number; // milliseconds
+  page?: number;
+  limit?: number;
 }
 
 interface UseNotificationsReturn {
@@ -12,7 +14,14 @@ interface UseNotificationsReturn {
   unreadCount: number;
   isLoading: boolean;
   error: string | null;
+  pagination: {
+    total: number;
+    page: number;
+    limit: number;
+    pages: number;
+  };
   markAsRead: (id: string) => Promise<void>;
+  markAsUnread: (id: string) => Promise<void>;
   markAllAsRead: () => Promise<void>;
   deleteNotification: (id: string) => Promise<void>;
   clearAll: () => Promise<void>;
@@ -20,8 +29,14 @@ interface UseNotificationsReturn {
 }
 
 export function useNotifications(options: UseNotificationsOptions = {}): UseNotificationsReturn {
-  const { isRead, type, pollingInterval = 30000 } = options;
+  const { isRead, type, pollingInterval = 30000, page = 1, limit = 10 } = options;
   const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [pagination, setPagination] = useState({
+    total: 0,
+    page: 1,
+    limit: 10,
+    pages: 1,
+  });
   const [unreadCount, setUnreadCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -29,7 +44,8 @@ export function useNotifications(options: UseNotificationsOptions = {}): UseNoti
   const fetchNotifications = useCallback(async () => {
     try {
       const params = new URLSearchParams();
-      params.append('limit', '50');
+      params.append('page', String(page));
+      params.append('limit', String(limit));
 
       if (isRead !== undefined) {
         params.append('isRead', String(isRead));
@@ -48,13 +64,22 @@ export function useNotifications(options: UseNotificationsOptions = {}): UseNoti
       const data = await response.json();
       setNotifications(data.data || []);
 
+      if (data.pagination) {
+        setPagination(data.pagination);
+      }
+
       // Fetch unread count separately if we're not filtering by read status
       if (isRead === undefined) {
         const unreadResponse = await fetch('/api/notifications?isRead=false&limit=1');
         const unreadData = await unreadResponse.json();
         setUnreadCount(unreadData.pagination?.total || 0);
       } else {
-        setUnreadCount(0);
+        // If we are filtering by unread, the total count in pagination is the unread count
+        // If we are filtering by read, we should probably still fetch unread count, but for now let's keep it simple
+        // Actually, let's always fetch global unread count to keep the badge correct
+        const unreadResponse = await fetch('/api/notifications?isRead=false&limit=1');
+        const unreadData = await unreadResponse.json();
+        setUnreadCount(unreadData.pagination?.total || 0);
       }
 
       setError(null);
@@ -63,12 +88,16 @@ export function useNotifications(options: UseNotificationsOptions = {}): UseNoti
     } finally {
       setIsLoading(false);
     }
-  }, [isRead, type]);
+  }, [isRead, type, page, limit]);
 
   const markAsRead = async (id: string) => {
     try {
       const response = await fetch(`/api/notifications/${id}/read`, {
         method: 'PATCH',
+        body: JSON.stringify({ isRead: true }),
+        headers: {
+          'Content-Type': 'application/json',
+        },
       });
 
       if (!response.ok) {
@@ -84,6 +113,34 @@ export function useNotifications(options: UseNotificationsOptions = {}): UseNoti
 
       // Update unread count
       setUnreadCount((prev) => Math.max(0, prev - 1));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An error occurred');
+    }
+  };
+
+  const markAsUnread = async (id: string) => {
+    try {
+      const response = await fetch(`/api/notifications/${id}/read`, {
+        method: 'PATCH',
+        body: JSON.stringify({ isRead: false }),
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to mark notification as unread');
+      }
+
+      // Update local state
+      setNotifications((prev) =>
+        prev.map((notification) =>
+          notification.id === id ? { ...notification, isRead: false } : notification
+        )
+      );
+
+      // Update unread count
+      setUnreadCount((prev) => prev + 1);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred');
     }
@@ -169,7 +226,9 @@ export function useNotifications(options: UseNotificationsOptions = {}): UseNoti
     unreadCount,
     isLoading,
     error,
+    pagination,
     markAsRead,
+    markAsUnread,
     markAllAsRead,
     deleteNotification,
     clearAll,

@@ -126,7 +126,7 @@ export default function DocumentsPage() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         <div className="bg-card rounded-2xl p-6 shadow-sm border border-border">
           <div className="flex items-center justify-between mb-4">
             <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900/30 rounded-xl flex items-center justify-center">
@@ -150,6 +150,20 @@ export default function DocumentsPage() {
           </div>
           <div className="text-sm text-muted-foreground">
             {t('documents.expiringSoon', 'Expiring Soon (30 days)')}
+          </div>
+        </div>
+
+        <div className="bg-card rounded-2xl p-6 shadow-sm border border-border">
+          <div className="flex items-center justify-between mb-4">
+            <div className="w-12 h-12 bg-red-100 dark:bg-red-900/30 rounded-xl flex items-center justify-center">
+              <AlertTriangle className="h-6 w-6 text-red-600 dark:text-red-400" />
+            </div>
+          </div>
+          <div className="text-3xl font-bold text-foreground mb-1">
+            {stats?.expiredDocumentCount || 0}
+          </div>
+          <div className="text-sm text-muted-foreground">
+            {t('documents.expiredDocuments', 'Expired Documents')}
           </div>
         </div>
 

@@ -125,6 +125,8 @@
     "issueDate": "Issue Date",
     "expiryDate": "Expiry Date",
     "issuingAuthority": "Issuing Authority",
+    "url": "URL",
+    "urlPlaceholder": "https://example.com",
     "notes": "Notes",
     "passport": "Passport",
     "visa": "Visa",
@@ -137,12 +139,15 @@
     "numberPlaceholder": "ID, No., etc.",
     "authorityPlaceholder": "Who issued this?",
     "notesPlaceholder": "Additional information...",
+    "visitSite": "Visit Site",
     "pickDate": "Pick a date",
     "expires": "Expires",
     "subtitle": "Manage your passports, licenses, visas, and other important documents.",
     "filterType": "Filter by Type",
     "allTypes": "All Types",
     "allDocuments": "All Documents",
+    "validDocuments": "Valid Documents",
+    "expiredDocuments": "Expired Documents",
     "loading": "Loading your documents...",
     "noFound": "No documents found",
     "noActive": "No documents yet",
@@ -210,7 +215,8 @@
       "education": "Education",
       "transport": "Transport",
       "communication": "Communication",
-      "other": "Other"
+      "other": "Other",
+      "uncategorized": "Uncategorized"
     }
   },
   "reminders": {

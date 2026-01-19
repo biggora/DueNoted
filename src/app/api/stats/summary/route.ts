@@ -73,9 +73,20 @@ export const GET = apiHandler(async () => {
     user: userId,
   });
 
+  const inactiveCount = await em.count(Subscription, {
+    user: userId,
+    isActive: false,
+    isArchived: false,
+  });
+
   const expiringDocumentCount = await em.count(Document, {
     user: userId,
     expiryDate: { $gte: now, $lte: thirtyDaysFromNow },
+  });
+
+  const expiredDocumentCount = await em.count(Document, {
+    user: userId,
+    expiryDate: { $lt: now },
   });
 
   // Valid is > 30 days (or just total - expired - expiring?)
@@ -120,8 +131,10 @@ export const GET = apiHandler(async () => {
       monthlyTotal: Math.round(monthlyTotal * 100) / 100,
       yearlyTotal: Math.round(yearlyTotal * 100) / 100,
       activeCount: subscriptions.length,
+      inactiveCount,
       documentCount,
       expiringDocumentCount,
+      expiredDocumentCount,
       validDocumentCount,
     },
   });

@@ -12,7 +12,7 @@ import { getReminderEmailTemplate } from '@/app/email-templates/reminder';
  * Check if a reminder should be sent
  * @param reminder - The reminder to check
  * @param targetDate - The target date (expiry date or next billing date)
- * @returns true if reminder should be sent, false otherwise
+ * @returns true if a reminder should be sent, false otherwise
  */
 export function shouldSendReminder(reminder: Reminder, targetDate: Date): boolean {
   if (!reminder.isEnabled) {

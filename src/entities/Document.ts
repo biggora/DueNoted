@@ -1,6 +1,7 @@
 import { Entity, Property, ManyToOne } from '@mikro-orm/core';
 import { BaseEntity } from './BaseEntity';
 import type { User } from './User';
+import { type DocumentType } from '@/config';
 
 @Entity()
 export class Document extends BaseEntity {
@@ -11,7 +12,7 @@ export class Document extends BaseEntity {
   name!: string;
 
   @Property()
-  type!: 'passport' | 'visa' | 'driver_license' | 'insurance' | 'certificate' | 'custom';
+  type!: DocumentType;
 
   @Property({ nullable: true })
   customType?: string;
@@ -27,6 +28,9 @@ export class Document extends BaseEntity {
 
   @Property({ nullable: true })
   issuingAuthority?: string;
+
+  @Property({ nullable: true })
+  url?: string;
 
   @Property({ nullable: true })
   notes?: string;

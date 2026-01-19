@@ -115,6 +115,7 @@ export const createDocumentSchema = z.object({
     return arg;
   }, z.date()),
   issuingAuthority: z.string().optional(),
+  url: z.string().url('Invalid URL').optional().or(z.literal('')),
   notes: z.string().optional(),
 });
 
@@ -146,7 +147,13 @@ export const updateReminderSchema = createReminderSchema.partial();
 // Notification schemas
 export const notificationFilterSchema = z.object({
   type: z.enum(['info', 'warning', 'danger']).optional(),
-  isRead: z.coerce.boolean().optional(),
+  isRead: z
+    .preprocess((val) => {
+      if (val === 'true') return true;
+      if (val === 'false') return false;
+      return val;
+    }, z.boolean().optional())
+    .optional(),
 });
 
 // User schemas

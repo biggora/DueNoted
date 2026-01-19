@@ -36,8 +36,8 @@ export function SubscriptionCard({ subscription, onEdit, onDelete }: Subscriptio
   }
 
   return (
-    <Card className="hover:shadow-lg transition-all cursor-pointer group border-border">
-      <CardContent className="p-6">
+    <Card className="hover:shadow-md transition-all">
+      <CardContent>
         {/* Header */}
         <div className="flex items-start justify-between mb-4">
           <div className="flex-1">

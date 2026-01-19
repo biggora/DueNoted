@@ -3,7 +3,19 @@
 import { useState, useMemo } from 'react';
 import { useNotifications } from '@/hooks/use-notifications';
 import { Button } from '@/components/ui/button';
-import { Bell, Check, Trash2, Loader2, AlertTriangle, BellRing, Mail, Clock } from 'lucide-react';
+import {
+  Bell,
+  Check,
+  Trash2,
+  Loader2,
+  AlertTriangle,
+  BellRing,
+  Mail,
+  Clock,
+  ChevronLeft,
+  ChevronRight,
+  X,
+} from 'lucide-react';
 import { useLocale } from '@/providers/locale-provider';
 import { formatDistanceToNow, isToday } from 'date-fns';
 import { Card, CardContent } from '@/components/ui/card';
@@ -17,6 +29,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { Settings, ArrowRight } from 'lucide-react';
 import { toast } from 'sonner';
@@ -24,27 +43,42 @@ import { EmptyState } from '@/components/shared/empty-state';
 
 export default function NotificationsPage() {
   const { t } = useLocale();
+  const [page, setPage] = useState(1);
+  const [filterType, setFilterType] = useState<string>('all');
+  const [filterRead, setFilterRead] = useState<string>('all');
+  const limit = 10;
+
   const {
     notifications,
     unreadCount,
     isLoading,
+    pagination,
     markAsRead,
+    markAsUnread,
     markAllAsRead,
     deleteNotification,
     clearAll,
-  } = useNotifications({ pollingInterval: 0 });
+  } = useNotifications({
+    page,
+    limit,
+    type: filterType === 'all' ? undefined : (filterType as 'info' | 'warning' | 'danger'),
+    isRead: filterRead === 'all' ? undefined : filterRead === 'read',
+    pollingInterval: 0,
+  });
 
   const [clearDialogOpen, setClearDialogOpen] = useState(false);
 
   // Calculate stats
   const stats = useMemo(() => {
+    // These will only reflect the current page/filter
     const urgentAlerts = notifications.filter((n) => n.type === 'danger').length;
-    const total = notifications.length;
-    const unread = notifications.filter((n) => !n.isRead).length;
     const todayActivity = notifications.filter((n) => isToday(new Date(n.createdAt))).length;
 
-    return { urgentAlerts, total, unread, todayActivity };
-  }, [notifications]);
+    // Use pagination total if available and no filters are applied, otherwise current list length
+    const total = pagination?.total || notifications.length;
+
+    return { urgentAlerts, total, unread: unreadCount, todayActivity };
+  }, [notifications, pagination, unreadCount]);
 
   const handleMarkAllAsRead = async () => {
     await markAllAsRead();
@@ -108,7 +142,7 @@ export default function NotificationsPage() {
             variant="ghost"
             className="text-destructive hover:text-destructive"
             onClick={() => setClearDialogOpen(true)}
-            disabled={notifications.length === 0}
+            disabled={pagination?.total === 0}
           >
             <Trash2 className="w-4 h-4 mr-2" />
             {t('notifications.clearAll', 'Clear All')}
@@ -168,10 +202,63 @@ export default function NotificationsPage() {
         <div className="lg:col-span-2">
           {/* All Notifications Card */}
           <div className="bg-card rounded-2xl shadow-sm border border-border overflow-hidden">
-            <div className="px-6 py-5 border-b border-border">
+            <div className="px-6 py-5 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <h2 className="text-xl font-bold text-foreground">
                 {t('notifications.all', 'All Notifications')}
               </h2>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {(filterType !== 'all' || filterRead !== 'all' || page > 1) && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 px-2 text-muted-foreground hover:text-foreground"
+                    onClick={() => {
+                      setFilterType('all');
+                      setFilterRead('all');
+                      setPage(1);
+                    }}
+                  >
+                    <X className="w-4 h-4 mr-1" />
+                    Reset
+                  </Button>
+                )}
+
+                <Select
+                  value={filterType}
+                  onValueChange={(val) => {
+                    setFilterType(val);
+                    setPage(1);
+                  }}
+                >
+                  <SelectTrigger className="w-[110px] h-8 text-xs">
+                    <SelectValue placeholder="Type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Types</SelectItem>
+                    <SelectItem value="info">Info</SelectItem>
+                    <SelectItem value="warning">Warning</SelectItem>
+                    <SelectItem value="danger">Danger</SelectItem>
+                  </SelectContent>
+                </Select>
+
+                <Select
+                  value={filterRead}
+                  onValueChange={(val) => {
+                    setFilterRead(val);
+                    setPage(1);
+                  }}
+                >
+                  <SelectTrigger className="w-[110px] h-8 text-xs">
+                    <SelectValue placeholder="Status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Status</SelectItem>
+                    <SelectItem value="unread">Unread</SelectItem>
+                    <SelectItem value="read">Read</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
 
             <div className="p-6">
@@ -193,7 +280,7 @@ export default function NotificationsPage() {
                           !notification.isRead && 'border-l-4 border-l-primary'
                         )}
                       >
-                        <CardContent className="p-4">
+                        <CardContent>
                           <div className="flex items-start gap-4">
                             <div className={cn('p-2 rounded-lg flex-shrink-0', iconColor)}>
                               <Icon className="w-5 h-5" />
@@ -226,17 +313,28 @@ export default function NotificationsPage() {
                                   </div>
                                 </div>
                                 <div className="flex items-center gap-2 flex-shrink-0">
-                                  {!notification.isRead && (
-                                    <Button
-                                      variant="ghost"
-                                      size="sm"
-                                      className="text-primary hover:text-primary h-8"
-                                      onClick={() => markAsRead(notification.id)}
-                                    >
-                                      <Check className="w-4 h-4 mr-1" />
-                                      {t('notifications.markRead', 'Mark Read')}
-                                    </Button>
-                                  )}
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="text-primary hover:text-primary h-8"
+                                    onClick={() =>
+                                      notification.isRead
+                                        ? markAsUnread(notification.id)
+                                        : markAsRead(notification.id)
+                                    }
+                                  >
+                                    {notification.isRead ? (
+                                      <>
+                                        <Mail className="w-4 h-4 mr-1" />
+                                        {t('notifications.setUnread', 'Set Unread')}
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Check className="w-4 h-4 mr-1" />
+                                        {t('notifications.markRead', 'Mark Read')}
+                                      </>
+                                    )}
+                                  </Button>
                                   <Button
                                     variant="ghost"
                                     size="icon"
@@ -263,6 +361,35 @@ export default function NotificationsPage() {
                 />
               )}
             </div>
+
+            {/* Pagination Controls */}
+            {pagination && pagination.pages > 1 && (
+              <div className="px-6 py-4 border-t border-border flex items-center justify-between">
+                <div className="text-sm text-muted-foreground">
+                  Page {pagination.page} of {pagination.pages}
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    disabled={pagination.page <= 1 || isLoading}
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                    <span className="sr-only">Previous</span>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setPage((p) => Math.min(pagination.pages, p + 1))}
+                    disabled={pagination.page >= pagination.pages || isLoading}
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                    <span className="sr-only">Next</span>
+                  </Button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 

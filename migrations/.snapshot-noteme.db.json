@@ -889,6 +889,16 @@
           "length": null,
           "mappedType": "text"
         },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "length": null,
+          "mappedType": "text"
+        },
         "notes": {
           "name": "notes",
           "type": "text",

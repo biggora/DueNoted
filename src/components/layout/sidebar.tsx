@@ -24,6 +24,7 @@ import {
   Cog,
   Tags,
   Bell,
+  Calendar,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -40,6 +41,7 @@ export function AppSidebar() {
     { title: t('common.dashboard'), url: '/', icon: Home },
     { title: t('common.subscriptions'), url: '/subscriptions', icon: CreditCard },
     { title: t('common.documents'), url: '/documents', icon: FileText },
+    { title: t('common.reminders'), url: '/reminders', icon: Calendar },
     { title: t('common.notifications'), url: '/notifications', icon: Bell },
     { title: t('common.categories'), url: '/categories', icon: Folder },
     { title: t('common.settings'), url: '/settings', icon: Settings },

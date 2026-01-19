@@ -43,13 +43,17 @@ test.describe('Settings Management', () => {
     await page.getByRole('button', { name: /save settings/i }).click();
 
     // Wait for success toast
-    await expect(page.locator('text=Settings saved successfully')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText('Settings saved successfully').first()).toBeVisible({
+      timeout: 10000,
+    });
 
     // Reset to light theme for other tests
     await themeTrigger.click();
     await page.getByRole('option', { name: /light/i }).click();
     await page.getByRole('button', { name: /save settings/i }).click();
-    await expect(page.locator('text=Settings saved successfully')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText('Settings saved successfully').first()).toBeVisible({
+      timeout: 10000,
+    });
   });
 
   test('Update Profile Name', async ({ page }) => {
@@ -72,7 +76,9 @@ test.describe('Settings Management', () => {
     await page.getByRole('button', { name: /save settings/i }).click();
 
     // Wait for save to complete - look for success toast
-    await expect(page.locator('text=Settings saved successfully')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText('Settings saved successfully').first()).toBeVisible({
+      timeout: 10000,
+    });
 
     // Navigate to dashboard to verify the save persisted
     await page
@@ -108,6 +114,8 @@ test.describe('Settings Management', () => {
     await page.getByRole('button', { name: /save settings/i }).click();
 
     // Wait for save to complete
-    await expect(page.locator('text=Settings saved successfully')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText('Settings saved successfully').first()).toBeVisible({
+      timeout: 10000,
+    });
   });
 });

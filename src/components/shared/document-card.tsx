@@ -72,8 +72,8 @@ export function DocumentCard({ document, onEdit, onDelete, onClick: _onClick }: 
       : t(`documents.${document.type}`, document.type.replace('_', ' '));
 
   return (
-    <Card className="hover:shadow-lg transition-all cursor-pointer group border-border">
-      <CardContent className="p-6">
+    <Card className="hover:shadow-md transition-all">
+      <CardContent>
         {/* Header */}
         <div className="flex items-start justify-between mb-4">
           <div className="flex items-center gap-3 flex-1">
@@ -98,6 +98,12 @@ export function DocumentCard({ document, onEdit, onDelete, onClick: _onClick }: 
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              {document.url && (
+                <DropdownMenuItem onClick={() => window.open(document.url, '_blank')}>
+                  <ExternalLink className="w-4 h-4 mr-2" />
+                  {t('documents.visitSite', 'Visit Site')}
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem onClick={() => onEdit(document)}>
                 <Pencil className="w-4 h-4 mr-2" />
                 {t('actions.edit', 'Edit')}

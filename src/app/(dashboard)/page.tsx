@@ -24,24 +24,9 @@ export default function DashboardPage() {
       {/* Stats Cards */}
       <StatsCards />
 
-      <div className="grid lg:grid-cols-3 gap-8">
+      <div className="grid lg:grid-cols-4 gap-8">
         {/* Main Content Area */}
         <div className="lg:col-span-2 space-y-8">
-          {/* Recent Subscriptions */}
-          <RecentSubscriptions />
-
-          {/* Spending Chart (CategoryChart for now) */}
-          <div className="bg-card rounded-2xl shadow-sm border border-border p-6">
-            <h2 className="text-xl font-bold text-foreground mb-6">
-              {t('dashboard.spendingTrend', 'Spending Trend')}
-            </h2>
-            {/* Use CategoryChart as placeholder for now, or keep it as is */}
-            <CategoryChart />
-          </div>
-        </div>
-
-        {/* Right Sidebar */}
-        <div className="space-y-8">
           {/* Upcoming Deadlines */}
           <div className="bg-card rounded-2xl shadow-sm border border-border overflow-hidden">
             <div className="px-6 py-5 border-b border-border">
@@ -56,7 +41,17 @@ export default function DashboardPage() {
               <UpcomingWidget />
             </div>
           </div>
+        </div>
 
+        {/* Right Sidebar */}
+        <div className="lg:col-span-2 space-y-8">
+          {/* Recent Subscriptions */}
+          <RecentSubscriptions />
+        </div>
+      </div>
+
+      <div className="grid lg:grid-cols-3 gap-8">
+        <div className="space-y-8">
           {/* Quick Actions */}
           <div className="bg-gradient-to-br from-teal-500 to-cyan-400 rounded-2xl p-6 text-white shadow-lg">
             <h3 className="text-xl font-bold mb-2">
@@ -88,6 +83,16 @@ export default function DashboardPage() {
                 {t('dashboard.viewNotifications', 'View Notifications')}
               </Link>
             </div>
+          </div>
+        </div>
+        <div className="lg:col-span-2 space-y-8">
+          {/* Spending Chart (CategoryChart for now) */}
+          <div className="bg-card rounded-2xl shadow-sm border border-border p-6">
+            <h2 className="text-xl font-bold text-foreground mb-6">
+              {t('dashboard.spendingTrend', 'Spending Trend')}
+            </h2>
+            {/* Use CategoryChart as a placeholder for now or keep it as is */}
+            <CategoryChart />
           </div>
         </div>
       </div>

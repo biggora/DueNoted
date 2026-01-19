@@ -9,6 +9,7 @@ interface SummaryStats {
   monthlyTotal: number;
   yearlyTotal: number;
   activeCount: number;
+  inactiveCount: number;
   documentCount: number;
 }
 
@@ -58,10 +59,18 @@ export function StatsCards() {
 
   const cards = [
     {
-      label: t('dashboard.total', 'Total'),
+      label: t('dashboard.total', 'Subscriptions'),
       value: stats?.activeCount || 0,
       subtext: t('dashboard.activeSubscriptions', 'Active Subscriptions'),
       icon: Repeat,
+      color: 'bg-teal-100 dark:bg-teal-900/30',
+      textColor: 'text-teal-600 dark:text-teal-400',
+    },
+    {
+      label: t('dashboard.documents', 'Documents'),
+      value: stats?.documentCount || 0,
+      subtext: t('dashboard.trackedDocuments', 'Tracked Documents'),
+      icon: FileText,
       color: 'bg-teal-100 dark:bg-teal-900/30',
       textColor: 'text-teal-600 dark:text-teal-400',
     },
@@ -80,14 +89,6 @@ export function StatsCards() {
       icon: Calendar,
       color: 'bg-purple-100 dark:bg-purple-900/30',
       textColor: 'text-purple-600 dark:text-purple-400',
-    },
-    {
-      label: t('dashboard.documents', 'Documents'),
-      value: stats?.documentCount || 0,
-      subtext: t('dashboard.trackedDocuments', 'Tracked Documents'),
-      icon: FileText,
-      color: 'bg-red-100 dark:bg-red-900/30',
-      textColor: 'text-red-600 dark:text-red-400',
     },
   ];
 

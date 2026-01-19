@@ -47,6 +47,9 @@ export const PATCH = apiHandler(
     }
 
     const { id } = await params;
+    const body = await req.json().catch(() => ({}));
+    const isRead = body.isRead !== undefined ? body.isRead : true;
+
     const em = await getEM();
 
     const notification = await em.findOne(Notification, {
@@ -58,7 +61,7 @@ export const PATCH = apiHandler(
       throw new NotFoundError('Notification not found');
     }
 
-    notification.isRead = true;
+    notification.isRead = isRead;
     notification.updatedAt = new Date();
 
     await em.persistAndFlush(notification);

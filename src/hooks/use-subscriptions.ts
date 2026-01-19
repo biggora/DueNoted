@@ -31,6 +31,7 @@ export interface SubscriptionStats {
   monthlyTotal: number;
   yearlyTotal: number;
   activeCount: number;
+  inactiveCount: number;
 }
 
 export function useSubscriptions() {

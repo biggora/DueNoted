@@ -5,6 +5,7 @@ import { Subscription } from '@/entities/Subscription';
 import { User } from '@/entities/User';
 import { Notification, NotificationType } from '@/entities/Notification';
 import { RequiredEntityData } from '@mikro-orm/core';
+import { DocumentTypes } from '@/config';
 
 export class DemoDataSeeder extends Seeder {
   async run(em: EntityManager): Promise<void> {
@@ -15,25 +16,16 @@ export class DemoDataSeeder extends Seeder {
       console.warn('Admin user not found. Please run the main DatabaseSeeder first.');
       return;
     }
-
-    // 2. Create 10 Documents
-    const documentTypes = [
-      'passport',
-      'visa',
-      'driver_license',
-      'insurance',
-      'certificate',
-    ] as const;
-
+    const documentsKeys = Object.keys(DocumentTypes);
     for (let i = 1; i <= 10; i++) {
-      const type = documentTypes[(i - 1) % documentTypes.length];
+      const type = documentsKeys[(i - 1) % documentsKeys.length];
       const expiryDate = new Date();
       expiryDate.setFullYear(expiryDate.getFullYear() + i); // Expiring in i years
 
       em.create(Document, {
         user,
         name: `Demo Document ${i}`,
-        type,
+        type: DocumentTypes[type as keyof typeof DocumentTypes],
         documentNumber: `DOC-${1000 + i}`,
         issueDate: new Date(),
         expiryDate,

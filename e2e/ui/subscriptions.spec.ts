@@ -54,8 +54,10 @@ test.describe('Subscriptions Management', () => {
   });
 
   test('Edit Subscription', async ({ page }) => {
-    // Find the card
-    const card = page.locator('.group', { has: page.locator('h3', { hasText: subName }) }).first();
+    // Find the card using data-slot attribute
+    const card = page
+      .locator('[data-slot="card"]', { has: page.locator('h3', { hasText: subName }) })
+      .first();
     await expect(card).toBeVisible();
 
     // Click the dropdown toggle (it's a button in the card)
@@ -81,7 +83,10 @@ test.describe('Subscriptions Management', () => {
   });
 
   test('Delete Subscription', async ({ page }) => {
-    const card = page.locator('.group', { has: page.locator('h3', { hasText: subName }) }).first();
+    // Find the card using data-slot attribute
+    const card = page
+      .locator('[data-slot="card"]', { has: page.locator('h3', { hasText: subName }) })
+      .first();
     await expect(card).toBeVisible();
 
     // Click More
