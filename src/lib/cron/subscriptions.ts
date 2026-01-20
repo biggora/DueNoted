@@ -1,0 +1,109 @@
+import { EntityManager } from '@mikro-orm/core';
+import { Subscription } from '@/entities/Subscription';
+import { Notification, NotificationType } from '@/entities/Notification';
+import { CronStreamStats } from './types';
+import { subDays, isAfter, differenceInDays, format } from 'date-fns';
+import { sendEmail, isEmailConfiguredAsync } from '@/lib/email';
+import { getReminderEmailTemplate } from '@/app/email-templates/reminder';
+
+const DEFAULT_LEAD_TIME = 7;
+
+export async function processSubscriptions(em: EntityManager): Promise<CronStreamStats> {
+  const stats: CronStreamStats = { checked: 0, sent: 0, errors: 0, details: [] };
+
+  try {
+    const subscriptions = await em.find(
+      Subscription,
+      {
+        isActive: true,
+        isArchived: false,
+      },
+      { populate: ['user'] }
+    );
+
+    const now = new Date();
+
+    for (const sub of subscriptions) {
+      stats.checked++;
+      try {
+        // Resolve Config
+        // Access user settings safely
+        const userSettings = sub.user.defaultSubscriptionReminder;
+        const leadTime = sub.reminderLeadTime ?? userSettings?.leadTime ?? DEFAULT_LEAD_TIME;
+        const targetDate = sub.nextBillingDate;
+
+        // Define Window ("Danger Zone")
+        const windowStart = subDays(targetDate, leadTime);
+
+        // Self-Healing Gate
+        // Condition 1: Time - Are we in the danger zone?
+        const inDangerZone = isAfter(now, windowStart) || now.getTime() >= windowStart.getTime();
+
+        if (!inDangerZone) {
+          continue;
+        }
+
+        // Condition 2: Idempotency - Have we sent it for THIS cycle?
+        // If lastSent is strictly AFTER windowStart, we consider it done for this window.
+        const lastSent = sub.lastReminderSentAt;
+        const alreadySentForThisCycle = lastSent && isAfter(lastSent, windowStart);
+
+        if (alreadySentForThisCycle) {
+          continue;
+        }
+
+        // Send In-App Notification
+        const daysUntil = differenceInDays(targetDate, now);
+
+        let type = NotificationType.INFO;
+        if (daysUntil <= 3) type = NotificationType.WARNING;
+        if (daysUntil <= 1) type = NotificationType.DANGER;
+
+        const notification = em.create(Notification, {
+          user: sub.user,
+          title: `Продление подписки: ${sub.name}`,
+          message: `Подписка ${sub.name} будет продлена ${format(targetDate, 'dd.MM.yyyy')} (${daysUntil} дн.)`,
+          type,
+          isRead: false,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        });
+
+        // Send Email
+        const emailConfigured = await isEmailConfiguredAsync();
+        if (emailConfigured) {
+          const emailTemplate = getReminderEmailTemplate({
+            userName: sub.user.name,
+            itemName: sub.name,
+            itemType: 'subscription',
+            daysUntil,
+            targetDate: format(targetDate, 'dd.MM.yyyy'),
+          });
+
+          await sendEmail({
+            to: sub.user.email,
+            subject: emailTemplate.subject,
+            html: emailTemplate.html,
+            text: emailTemplate.text,
+          });
+        }
+
+        // Update State
+        sub.lastReminderSentAt = now;
+
+        await em.persistAndFlush([notification, sub]);
+        stats.sent++;
+      } catch (err) {
+        const errorMessage = err instanceof Error ? err.message : String(err);
+        stats.errors++;
+        stats.details?.push(`Sub ${sub.id}: ${errorMessage}`);
+      }
+    }
+  } catch (err) {
+    const errorMessage = err instanceof Error ? err.message : String(err);
+    stats.errors++;
+    stats.details?.push(`Fatal: ${errorMessage}`);
+  }
+
+  return stats;
+}

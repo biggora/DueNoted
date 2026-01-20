@@ -1,10 +1,28 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
-import { checkAndSendReminders } from '@/lib/reminder-checker';
 import { apiHandler } from '@/lib/api-wrapper';
+import { processSubscriptions } from '@/lib/cron/subscriptions';
+import { processDocuments } from '@/lib/cron/documents';
+import { processReminders } from '@/lib/cron/reminders';
+import { CronResult } from '@/lib/cron/types';
 
 /**
  * @swagger
+ * components:
+ *   schemas:
+ *     CronStreamStats:
+ *       type: object
+ *       properties:
+ *         checked:
+ *           type: integer
+ *         sent:
+ *           type: integer
+ *         errors:
+ *           type: integer
+ *         details:
+ *           type: array
+ *           items:
+ *             type: string
  * /api/cron/check-reminders:
  *   post:
  *     tags:
@@ -25,37 +43,49 @@ import { apiHandler } from '@/lib/api-wrapper';
  *                 data:
  *                   type: object
  *                   properties:
- *                     checked:
- *                       type: integer
- *                     sent:
- *                       type: integer
- *                     emailsSent:
- *                       type: integer
- *                     webhooksSent:
- *                       type: integer
- *                     errors:
- *                       type: array
- *                       items:
- *                         type: any
+ *                     subscriptions:
+ *                       $ref: '#/components/schemas/CronStreamStats'
+ *                     documents:
+ *                       $ref: '#/components/schemas/CronStreamStats'
+ *                     reminders:
+ *                       $ref: '#/components/schemas/CronStreamStats'
  *                     message:
  *                       type: string
  *       500:
  *         description: Internal Server Error
  */
-export const POST = apiHandler(async () => {
+export const POST = apiHandler(async (req) => {
+  // Security Check
+  const authHeader = req.headers.get('authorization');
+  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+    return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
+  }
+
   const em = await getEM();
 
-  const result = await checkAndSendReminders(em);
+  // Execute Streams in Parallel
+  const [subscriptions, documents, reminders] = await Promise.all([
+    processSubscriptions(em),
+    processDocuments(em),
+    processReminders(em),
+  ]);
+
+  const result: CronResult = {
+    subscriptions,
+    documents,
+    reminders,
+  };
+
+  // Aggregate message
+  const details = [
+    `Subs: ${subscriptions.sent}/${subscriptions.checked}`,
+    `Docs: ${documents.sent}/${documents.checked}`,
+    `Rems: ${reminders.sent}/${reminders.checked}`,
+  ].join(', ');
 
   return NextResponse.json({
     success: true,
-    data: {
-      checked: result.checked,
-      sent: result.sent,
-      errors: result.errors,
-      emailsSent: result.emailsSent,
-      webhooksSent: result.webhooksSent,
-      message: `Checked ${result.checked} reminders, sent ${result.sent} notifications (Emails: ${result.emailsSent}, Webhooks: ${result.webhooksSent})`,
-    },
+    data: result,
+    message: `Cron processed: ${details}`,
   });
 });

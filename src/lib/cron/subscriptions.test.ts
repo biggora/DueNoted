@@ -1,0 +1,181 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { processSubscriptions } from './subscriptions';
+import { Subscription } from '@/entities/Subscription';
+import { User } from '@/entities/User';
+import { EntityManager } from '@mikro-orm/core';
+
+// Mock DB and Email
+const persistAndFlushMock = vi.fn();
+const createMock = vi.fn();
+const findMock = vi.fn();
+
+const mockEm = {
+  find: findMock,
+  create: createMock,
+  persistAndFlush: persistAndFlushMock,
+} as unknown as EntityManager;
+
+vi.mock('@/lib/email', () => ({
+  sendEmail: vi.fn(),
+  isEmailConfiguredAsync: vi.fn(() => Promise.resolve(true)),
+}));
+
+describe('processSubscriptions', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('should send notification when entering the window (Missed Cron scenario)', async () => {
+    // Setup:
+    // Today: 2026-06-10
+    // NextBilling: 2026-06-15 (5 days away)
+    // LeadTime: 7 days
+    // WindowStart: 2026-06-08 (Opened 2 days ago)
+    // lastSent: null (Never sent)
+    const today = new Date('2026-06-10T10:00:00Z');
+    vi.setSystemTime(today);
+
+    const nextBilling = new Date('2026-06-15T10:00:00Z');
+
+    const mockUser = {
+      name: 'John Doe',
+      email: 'john@example.com',
+      defaultSubscriptionReminder: { leadTime: 7 },
+    } as User;
+
+    const mockSub = {
+      id: 'sub-1',
+      name: 'Netflix',
+      isActive: true,
+      nextBillingDate: nextBilling,
+      reminderLeadTime: 7, // Default
+      lastReminderSentAt: null, // Never sent
+      user: mockUser,
+    } as unknown as Subscription;
+
+    findMock.mockResolvedValue([mockSub]);
+
+    // Act
+    const stats = await processSubscriptions(mockEm);
+
+    // Assert
+    expect(stats.sent).toBe(1);
+    expect(createMock).toHaveBeenCalledTimes(1);
+    expect(persistAndFlushMock).toHaveBeenCalledTimes(1);
+
+    // Check if LastReminderSentAt was updated to "Now"
+    expect(mockSub.lastReminderSentAt).toEqual(today);
+  });
+
+  it('should NOT send notification if already sent within this window (Idempotency)', async () => {
+    // Setup:
+    // Today: 2026-06-10
+    // NextBilling: 2026-06-15
+    // WindowStart: 2026-06-08
+    // LastSent: 2026-06-09 (Yesterday, so inside window)
+    const today = new Date('2026-06-10T10:00:00Z');
+    vi.setSystemTime(today);
+
+    const nextBilling = new Date('2026-06-15T10:00:00Z');
+    const lastSent = new Date('2026-06-09T10:00:00Z');
+
+    const mockUser = {
+      name: 'John Doe',
+      email: 'john@example.com',
+    } as User;
+
+    const mockSub = {
+      id: 'sub-idempotent',
+      name: 'Spotify',
+      isActive: true,
+      nextBillingDate: nextBilling,
+      reminderLeadTime: 7,
+      lastReminderSentAt: lastSent, // Already sent inside window
+      user: mockUser,
+    } as unknown as Subscription;
+
+    findMock.mockResolvedValue([mockSub]);
+
+    // Act
+    const stats = await processSubscriptions(mockEm);
+
+    // Assert
+    expect(stats.sent).toBe(0);
+    expect(persistAndFlushMock).not.toHaveBeenCalled();
+  });
+
+  it('should NOT send notification if outside window (Too Early)', async () => {
+    // Setup:
+    // Today: 2026-06-01
+    // NextBilling: 2026-06-15
+    // WindowStart: 2026-06-08
+    // LastSent: null
+    // Result: Not in danger zone yet
+    const today = new Date('2026-06-01T10:00:00Z');
+    vi.setSystemTime(today);
+
+    const nextBilling = new Date('2026-06-15T10:00:00Z');
+
+    const mockUser = { name: 'John Doe' } as User;
+
+    const mockSub = {
+      id: 'sub-early',
+      name: 'Spotify',
+      isActive: true,
+      nextBillingDate: nextBilling,
+      reminderLeadTime: 7,
+      lastReminderSentAt: null,
+      user: mockUser,
+    } as unknown as Subscription;
+
+    findMock.mockResolvedValue([mockSub]);
+
+    // Act
+    const stats = await processSubscriptions(mockEm);
+
+    // Assert
+    expect(stats.sent).toBe(0);
+  });
+
+  it('should send again if lastSent was BEFORE the current window (Previous Cycle)', async () => {
+    // Setup:
+    // Today: 2026-06-10
+    // NextBilling: 2026-06-15
+    // WindowStart: 2026-06-08
+    // LastSent: 2026-05-15 (Last month's reminder)
+    const today = new Date('2026-06-10T10:00:00Z');
+    vi.setSystemTime(today);
+
+    const nextBilling = new Date('2026-06-15T10:00:00Z');
+    const lastSent = new Date('2026-05-15T10:00:00Z');
+
+    const mockUser = {
+      name: 'John Doe',
+      email: 'john@example.com',
+    } as User;
+
+    const mockSub = {
+      id: 'sub-recur',
+      name: 'Monthly Sub',
+      isActive: true,
+      nextBillingDate: nextBilling,
+      reminderLeadTime: 7,
+      lastReminderSentAt: lastSent, // Sent long ago (valid for checking again)
+      user: mockUser,
+    } as unknown as Subscription;
+
+    findMock.mockResolvedValue([mockSub]);
+
+    // Act
+    const stats = await processSubscriptions(mockEm);
+
+    // Assert
+    expect(stats.sent).toBe(1);
+    expect(mockSub.lastReminderSentAt).toEqual(today);
+  });
+});

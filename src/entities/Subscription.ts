@@ -72,4 +72,8 @@ export class Subscription extends BaseEntity {
   /** Reminder repeat frequency (none, once_daily, twice_daily) */
   @Property({ nullable: true })
   reminderRepeat?: SubscriptionReminderRepeat;
+
+  /** When the last reminder was successfully sent for the current cycle */
+  @Property({ nullable: true })
+  lastReminderSentAt?: Date;
 }

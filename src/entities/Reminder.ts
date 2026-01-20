@@ -45,7 +45,7 @@ export class Reminder extends BaseEntity {
   entityId?: string;
 
   @Property({ nullable: true })
-  lastSentAt?: Date;
+  lastReminderSentAt?: Date;
 
   @Enum(() => NotifyVia)
   notifyVia: NotifyVia = NotifyVia.APP;

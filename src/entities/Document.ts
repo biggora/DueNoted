@@ -50,4 +50,8 @@ export class Document extends BaseEntity {
   /** Reminder repeat frequency (none, daily, weekly, monthly) */
   @Property({ nullable: true })
   reminderRepeat?: DocumentReminderRepeat;
+
+  /** When the last reminder was successfully sent for the current expiry cycle */
+  @Property({ nullable: true })
+  lastReminderSentAt?: Date;
 }
