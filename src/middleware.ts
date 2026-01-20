@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { verifyToken } from './lib/jwt';
+import { logger } from './lib/logger';
 
 const PROTECTED_ROUTES = [
   '/dashboard',
@@ -50,6 +51,7 @@ function checkRateLimit(ip: string, limit: number = 60): boolean {
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  logger.info({ msg: 'Incoming Request', method: request.method, url: pathname });
 
   // Rate Limiting for Auth Routes
   if (pathname.startsWith('/api/auth/') && process.env.SKIP_RATE_LIMIT !== 'true') {
@@ -58,6 +60,7 @@ export async function middleware(request: NextRequest) {
 
     // Use a stricter limit for auth (10 req/min)
     if (checkRateLimit(`auth:${ip}`, 10)) {
+      logger.warn({ msg: 'Rate Limit Exceeded', ip, url: pathname });
       return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
     }
   }
@@ -77,6 +80,7 @@ export async function middleware(request: NextRequest) {
 
   if (!token) {
     if (isProtectedApiRoute) {
+      logger.warn({ msg: 'Unauthorized Access Attempt', url: pathname, reason: 'No token' });
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     return NextResponse.redirect(new URL('/login', request.url));
@@ -86,6 +90,7 @@ export async function middleware(request: NextRequest) {
 
   if (!payload) {
     if (isProtectedApiRoute) {
+      logger.warn({ msg: 'Unauthorized Access Attempt', url: pathname, reason: 'Invalid token' });
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     return NextResponse.redirect(new URL('/login', request.url));
@@ -100,6 +105,12 @@ export async function middleware(request: NextRequest) {
   ) {
     if (payload.role !== 'admin') {
       if (isProtectedApiRoute) {
+        logger.warn({
+          msg: 'Forbidden Access Attempt',
+          url: pathname,
+          userId: payload.userId,
+          role: payload.role,
+        });
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
       return NextResponse.redirect(new URL('/', request.url));

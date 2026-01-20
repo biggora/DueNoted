@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { ZodError } from 'zod';
 import { AppError } from './errors';
+import { logger } from './logger';
 
 export type ApiContext = { params: Promise<any> }; // eslint-disable-line @typescript-eslint/no-explicit-any
 type ApiHandler = (req: Request, context: ApiContext) => Promise<Response | NextResponse>;
@@ -10,9 +11,11 @@ export function apiHandler(handler: ApiHandler): ApiHandler {
     try {
       return await handler(req, context);
     } catch (error: unknown) {
-      console.error('API Error:', error);
+      const url = req.url;
+      const method = req.method;
 
       if (error instanceof ZodError) {
+        logger.warn({ msg: 'Validation Error', url, method, errors: error.issues });
         return NextResponse.json(
           {
             success: false,
@@ -24,6 +27,12 @@ export function apiHandler(handler: ApiHandler): ApiHandler {
       }
 
       if (error instanceof AppError) {
+        if (error.statusCode >= 500) {
+          logger.error({ msg: 'App Error', url, method, error });
+        } else {
+          logger.warn({ msg: 'Client Error', url, method, error });
+        }
+
         return NextResponse.json(
           {
             success: false,
@@ -33,6 +42,8 @@ export function apiHandler(handler: ApiHandler): ApiHandler {
           { status: error.statusCode }
         );
       }
+
+      logger.error({ msg: 'Unhandled API Error', url, method, error });
 
       return NextResponse.json(
         {
