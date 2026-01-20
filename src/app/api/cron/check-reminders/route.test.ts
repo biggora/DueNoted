@@ -28,7 +28,7 @@ describe('POST /api/cron/check-reminders', () => {
     (processReminders as Mock).mockResolvedValue(mockRemindersResult);
 
     const request = new Request('http://localhost', {
-      headers: { authorization: `Bearer ${process.env.CRON_SECRET}` },
+      headers: { 'x-cron-secret': process.env.CRON_SECRET || '' },
     });
     const response = await POST(request, { params: Promise.resolve({}) });
     const data = await response.json();
@@ -49,7 +49,6 @@ describe('POST /api/cron/check-reminders', () => {
     const data = await response.json();
 
     expect(response.status).toBe(401);
-    expect(data.success).toBe(false);
-    expect(data.message).toBe('Unauthorized');
+    expect(data.error).toBe('Unauthorized');
   });
 });
