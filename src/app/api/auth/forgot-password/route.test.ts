@@ -44,10 +44,12 @@ describe('POST /api/auth/forgot-password', () => {
       body: JSON.stringify({ email: 'test@example.com' }),
     });
 
-    const response = await POST(request);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const response = await POST(request, { params: Promise.resolve({}) } as any);
     const data = await response.json();
 
     expect(response.status).toBe(200);
+    expect(data.success).toBe(true);
     expect(data.message).toBe('If the email exists, a reset link has been sent');
     expect(mockEM.findOne).toHaveBeenCalledWith(User, { email: 'test@example.com' });
     expect(mockEM.persistAndFlush).toHaveBeenCalled();
@@ -61,10 +63,12 @@ describe('POST /api/auth/forgot-password', () => {
       body: JSON.stringify({ email: 'nonexistent@example.com' }),
     });
 
-    const response = await POST(request);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const response = await POST(request, { params: Promise.resolve({}) } as any);
     const data = await response.json();
 
     expect(response.status).toBe(200);
+    expect(data.success).toBe(true);
     expect(data.message).toBe('If the email exists, a reset link has been sent');
     expect(mockEM.persistAndFlush).not.toHaveBeenCalled();
   });
@@ -75,11 +79,13 @@ describe('POST /api/auth/forgot-password', () => {
       body: JSON.stringify({ email: 'invalid-email' }),
     });
 
-    const response = await POST(request);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const response = await POST(request, { params: Promise.resolve({}) } as any);
     const data = await response.json();
 
     expect(response.status).toBe(400);
-    expect(data.error).toBe('Validation Error');
+    expect(data.success).toBe(false);
+    expect(data.message).toBe('Validation Error');
   });
 
   it('should return 400 for missing email', async () => {
@@ -88,10 +94,12 @@ describe('POST /api/auth/forgot-password', () => {
       body: JSON.stringify({}),
     });
 
-    const response = await POST(request);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const response = await POST(request, { params: Promise.resolve({}) } as any);
     const data = await response.json();
 
     expect(response.status).toBe(400);
-    expect(data.error).toBe('Validation Error');
+    expect(data.success).toBe(false);
+    expect(data.message).toBe('Validation Error');
   });
 });

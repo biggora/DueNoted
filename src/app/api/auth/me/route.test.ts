@@ -40,7 +40,8 @@ describe('/api/auth/me', () => {
       mockEM.findOne.mockResolvedValue(mockUser);
 
       const request = new Request('http://localhost/api/auth/me');
-      const response = await GET(request, { params: Promise.resolve({}) });
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const response = await GET(request, { params: Promise.resolve({}) } as any);
       const data = await response.json();
 
       expect(response.status).toBe(200);
@@ -54,7 +55,8 @@ describe('/api/auth/me', () => {
       });
 
       const request = new Request('http://localhost/api/auth/me');
-      const response = await GET(request, { params: Promise.resolve({}) });
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const response = await GET(request, { params: Promise.resolve({}) } as any);
       const data = await response.json();
 
       expect(response.status).toBe(401);
@@ -75,7 +77,8 @@ describe('/api/auth/me', () => {
         body: JSON.stringify({ name: 'Updated Name' }),
       });
 
-      const response = await PATCH(request, { params: Promise.resolve({}) });
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const response = await PATCH(request, { params: Promise.resolve({}) } as any);
       const data = await response.json();
 
       expect(response.status).toBe(200);

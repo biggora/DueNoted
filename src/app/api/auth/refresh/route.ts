@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { verifyToken, signAccessToken } from '@/lib/jwt';
+import { apiHandler } from '@/lib/api-wrapper';
+import { AuthError } from '@/lib/errors';
 
 /**
  * @swagger
@@ -23,18 +25,18 @@ import { verifyToken, signAccessToken } from '@/lib/jwt';
  *       401:
  *         description: Invalid or missing refresh token
  */
-export async function POST() {
+export const POST = apiHandler(async () => {
   const cookieStore = await cookies();
   const refreshToken = cookieStore.get('refresh_token')?.value;
 
   if (!refreshToken) {
-    return NextResponse.json({ error: 'No refresh token provided' }, { status: 401 });
+    throw new AuthError('No refresh token provided');
   }
 
   const payload = await verifyToken(refreshToken);
 
   if (!payload) {
-    return NextResponse.json({ error: 'Invalid refresh token' }, { status: 401 });
+    throw new AuthError('Invalid refresh token');
   }
 
   // Issue new access token
@@ -53,5 +55,10 @@ export async function POST() {
     path: '/',
   });
 
-  return NextResponse.json({ accessToken: newAccessToken });
-}
+  return NextResponse.json({
+    success: true,
+    data: {
+      accessToken: newAccessToken,
+    },
+  });
+});

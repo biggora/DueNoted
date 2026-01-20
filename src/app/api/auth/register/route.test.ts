@@ -44,12 +44,14 @@ describe('POST /api/auth/register', () => {
       }),
     });
 
-    const response = await POST(request);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const response = await POST(request, { params: Promise.resolve({}) } as any);
     const data = await response.json();
 
     expect(response.status).toBe(201);
-    expect(data.user.email).toBe('new@example.com');
-    expect(data.accessToken).toBe('access-token');
+    expect(data.success).toBe(true);
+    expect(data.data.user.email).toBe('new@example.com');
+    expect(data.data.accessToken).toBe('access-token');
     expect(mockEM.persistAndFlush).toHaveBeenCalled();
   });
 
@@ -65,11 +67,13 @@ describe('POST /api/auth/register', () => {
       }),
     });
 
-    const response = await POST(request);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const response = await POST(request, { params: Promise.resolve({}) } as any);
     const data = await response.json();
 
     expect(response.status).toBe(409);
-    expect(data.error).toBe('User already exists');
+    expect(data.success).toBe(false);
+    expect(data.message).toBe('User already exists');
   });
 
   it('should return 400 for validation error', async () => {
@@ -81,10 +85,12 @@ describe('POST /api/auth/register', () => {
       }),
     });
 
-    const response = await POST(request);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const response = await POST(request, { params: Promise.resolve({}) } as any);
     const data = await response.json();
 
     expect(response.status).toBe(400);
-    expect(data.error).toBe('Validation Error');
+    expect(data.success).toBe(false);
+    expect(data.message).toBe('Validation Error');
   });
 });

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
+import { apiHandler } from '@/lib/api-wrapper';
 
 /**
  * @swagger
@@ -20,10 +21,13 @@ import { cookies } from 'next/headers';
  *                 message:
  *                   type: string
  */
-export async function POST() {
+export const POST = apiHandler(async () => {
   const cookieStore = await cookies();
   cookieStore.delete('token');
   cookieStore.delete('refresh_token');
 
-  return NextResponse.json({ message: 'Logged out successfully' });
-}
+  return NextResponse.json({
+    success: true,
+    message: 'Logged out successfully',
+  });
+});

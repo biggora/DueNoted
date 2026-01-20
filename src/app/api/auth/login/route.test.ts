@@ -40,12 +40,14 @@ describe('POST /api/auth/login', () => {
       }),
     });
 
-    const response = await POST(request);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const response = await POST(request, { params: Promise.resolve({}) } as any);
     const data = await response.json();
 
     expect(response.status).toBe(200);
-    expect(data.user.id).toBe('1');
-    expect(data.accessToken).toBe('access-token');
+    expect(data.success).toBe(true);
+    expect(data.data.user.id).toBe('1');
+    expect(data.data.accessToken).toBe('access-token');
     expect(mockEM.findOne).toHaveBeenCalledWith(User, { email: 'test@example.com' });
   });
 
@@ -60,11 +62,13 @@ describe('POST /api/auth/login', () => {
       }),
     });
 
-    const response = await POST(request);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const response = await POST(request, { params: Promise.resolve({}) } as any);
     const data = await response.json();
 
     expect(response.status).toBe(401);
-    expect(data.error).toBe('Invalid credentials');
+    expect(data.success).toBe(false);
+    expect(data.message).toBe('Invalid credentials');
   });
 
   it('should return 401 for invalid password', async () => {
@@ -85,11 +89,13 @@ describe('POST /api/auth/login', () => {
       }),
     });
 
-    const response = await POST(request);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const response = await POST(request, { params: Promise.resolve({}) } as any);
     const data = await response.json();
 
     expect(response.status).toBe(401);
-    expect(data.error).toBe('Invalid credentials');
+    expect(data.success).toBe(false);
+    expect(data.message).toBe('Invalid credentials');
   });
 
   it('should return 400 for validation error', async () => {
@@ -101,10 +107,12 @@ describe('POST /api/auth/login', () => {
       }),
     });
 
-    const response = await POST(request);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const response = await POST(request, { params: Promise.resolve({}) } as any);
     const data = await response.json();
 
     expect(response.status).toBe(400);
-    expect(data.error).toBe('Validation Error');
+    expect(data.success).toBe(false);
+    expect(data.message).toBe('Validation Error');
   });
 });

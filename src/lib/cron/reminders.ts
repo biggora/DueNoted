@@ -2,7 +2,7 @@ import { EntityManager } from '@mikro-orm/core';
 import { Reminder, NotifyVia } from '@/entities/Reminder';
 import { Notification, NotificationType } from '@/entities/Notification';
 import { CronStreamStats } from './types';
-import { differenceInDays, differenceInWeeks, differenceInMonths, format } from 'date-fns';
+import { differenceInDays, isSameDay, isSameWeek, isSameMonth, getHours, format } from 'date-fns';
 import { sendEmail, isEmailConfiguredAsync } from '@/lib/email';
 import { getReminderEmailTemplate } from '@/app/email-templates/reminder';
 import { ReminderRepeats } from '@/config';
@@ -11,16 +11,19 @@ import { sendWebhook, createReminderWebhookPayload, isEventEnabled } from '@/lib
 /**
  * Check if a reminder should be sent based on repeat settings
  */
-function shouldSendReminder(reminder: Reminder, targetDate: Date): boolean {
+export function shouldSendReminder(
+  reminder: Reminder,
+  targetDate: Date,
+  now: Date = new Date()
+): boolean {
   if (!reminder.isActive) return false;
 
-  const now = new Date();
   const daysUntil = differenceInDays(targetDate, now);
 
   // Lead time check
   const leadTimeDays = reminder.reminderLeadTime;
 
-  // Don't send if past due
+  // Don't send if past due (allow 0 for due today)
   if (daysUntil < 0) return false;
 
   if (leadTimeDays !== undefined && leadTimeDays !== null) {
@@ -34,17 +37,46 @@ function shouldSendReminder(reminder: Reminder, targetDate: Date): boolean {
     switch (reminderRepeat) {
       case ReminderRepeats.NONE:
         return false; // Already sent once
+
       case ReminderRepeats.DAILY:
       case ReminderRepeats.ONCE_DAILY:
-        // Send once per day
-        return differenceInDays(now, lastSent) >= 1;
+        // Send if it's a new calendar day
+        return !isSameDay(now, lastSent);
+
       case ReminderRepeats.TWICE_DAILY:
-        const hoursSince = (now.getTime() - lastSent.getTime()) / (1000 * 60 * 60);
-        return hoursSince >= 12;
+        // Window 1: AM (00:00 - 11:59)
+        // Window 2: PM (12:00 - 23:59)
+        const currentHour = getHours(now);
+        const lastSentHour = getHours(lastSent);
+
+        const isCurrentAM = currentHour < 12;
+        const isLastSentAM = lastSentHour < 12;
+
+        // If days are different, we can definitely send (it's a new day)
+        if (!isSameDay(now, lastSent)) return true;
+
+        // If same day:
+        // If current is PM and last sent was AM, we can send.
+        // If current is PM and last sent was PM, don't send.
+        // If current is AM and last sent was AM, don't send.
+        if (!isCurrentAM && isLastSentAM) return true;
+
+        return false;
+
       case ReminderRepeats.WEEKLY:
-        return differenceInWeeks(now, lastSent) >= 1;
+        // Use !isSameWeek to ensure it sends once per calendar week?
+        // Or strictly 7 days? "Weekly" usually implies "Same day next week".
+        // To avoid drift, we can allow sending if it's a different calendar week AND at least 6 days have passed?
+        // Let's stick to simple "New Calendar Week" for now as requested,
+        // OR better: if difference is >= 7 days but using calendar days to be safe?
+        // Let's use simple !isSameWeek from date-fns which respects locale (Sunday/Monday start).
+        // Warning: !isSameWeek(Sat, Sun) is true. That might be too fast.
+        // Let's use internal logic: Is it the same ISO week?
+        return !isSameWeek(now, lastSent, { weekStartsOn: 1 }); // Monday start standard
+
       case ReminderRepeats.MONTHLY:
-        return differenceInMonths(now, lastSent) >= 1;
+        return !isSameMonth(now, lastSent);
+
       default:
         return false;
     }
@@ -53,15 +85,8 @@ function shouldSendReminder(reminder: Reminder, targetDate: Date): boolean {
   // First time send
   if (reminderRepeat === ReminderRepeats.NONE) {
     if (leadTimeDays !== undefined && leadTimeDays !== null) {
-      // Strict match or window start?
-      // Previous logic: return daysUntil === leadTimeDays;
-      // But cron might run later. Better: return daysUntil <= leadTimeDays;
-      // But if simple reminder, we want to send it ONCE when it enters window.
-      // Since lastSent is null, we send it.
-      // Then lastSent becomes set, and repeat=none prevents future sends.
       return daysUntil <= leadTimeDays;
     }
-    // For manual w/o lead time, usually due today?
     return daysUntil === 0;
   }
 
@@ -88,7 +113,7 @@ export async function processReminders(em: EntityManager): Promise<CronStreamSta
       try {
         const targetDate = reminder.dueDate;
 
-        if (!shouldSendReminder(reminder, targetDate)) {
+        if (!shouldSendReminder(reminder, targetDate, new Date())) {
           continue;
         }
 

@@ -46,7 +46,8 @@ describe('PATCH /api/auth/me/password', () => {
       }),
     });
 
-    const response = await PATCH(request, { params: Promise.resolve({}) });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const response = await PATCH(request, { params: Promise.resolve({}) } as any);
     const data = await response.json();
 
     expect(response.status).toBe(200);
@@ -65,7 +66,8 @@ describe('PATCH /api/auth/me/password', () => {
       }),
     });
 
-    const response = await PATCH(request, { params: Promise.resolve({}) });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const response = await PATCH(request, { params: Promise.resolve({}) } as any);
 
     expect(response.status).toBe(401);
   });
@@ -90,7 +92,8 @@ describe('PATCH /api/auth/me/password', () => {
       }),
     });
 
-    const response = await PATCH(request, { params: Promise.resolve({}) });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const response = await PATCH(request, { params: Promise.resolve({}) } as any);
     const data = await response.json();
 
     expect(response.status).toBe(400);
@@ -109,7 +112,8 @@ describe('PATCH /api/auth/me/password', () => {
       }),
     });
 
-    const response = await PATCH(request, { params: Promise.resolve({}) });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const response = await PATCH(request, { params: Promise.resolve({}) } as any);
     const data = await response.json();
 
     expect(response.status).toBe(400);
@@ -125,7 +129,8 @@ describe('PATCH /api/auth/me/password', () => {
       body: JSON.stringify({}),
     });
 
-    const response = await PATCH(request, { params: Promise.resolve({}) });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const response = await PATCH(request, { params: Promise.resolve({}) } as any);
     const data = await response.json();
 
     expect(response.status).toBe(400);

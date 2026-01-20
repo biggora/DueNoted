@@ -45,10 +45,12 @@ describe('POST /api/auth/reset-password', () => {
       }),
     });
 
-    const response = await POST(request);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const response = await POST(request, { params: Promise.resolve({}) } as any);
     const data = await response.json();
 
     expect(response.status).toBe(200);
+    expect(data.success).toBe(true);
     expect(data.message).toBe('Password has been reset successfully');
     expect(mockResetToken.used).toBe(true);
     expect(mockUser.passwordHash).toBe('new-hashed-password');
@@ -66,11 +68,13 @@ describe('POST /api/auth/reset-password', () => {
       }),
     });
 
-    const response = await POST(request);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const response = await POST(request, { params: Promise.resolve({}) } as any);
     const data = await response.json();
 
     expect(response.status).toBe(400);
-    expect(data.error).toBe('Invalid or expired reset token');
+    expect(data.success).toBe(false);
+    expect(data.message).toBe('Invalid or expired reset token');
   });
 
   it('should return 400 for missing token', async () => {
@@ -81,11 +85,13 @@ describe('POST /api/auth/reset-password', () => {
       }),
     });
 
-    const response = await POST(request);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const response = await POST(request, { params: Promise.resolve({}) } as any);
     const data = await response.json();
 
     expect(response.status).toBe(400);
-    expect(data.error).toBe('Validation Error');
+    expect(data.success).toBe(false);
+    expect(data.message).toBe('Validation Error');
   });
 
   it('should return 400 for missing password', async () => {
@@ -96,10 +102,12 @@ describe('POST /api/auth/reset-password', () => {
       }),
     });
 
-    const response = await POST(request);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const response = await POST(request, { params: Promise.resolve({}) } as any);
     const data = await response.json();
 
     expect(response.status).toBe(400);
-    expect(data.error).toBe('Validation Error');
+    expect(data.success).toBe(false);
+    expect(data.message).toBe('Validation Error');
   });
 });

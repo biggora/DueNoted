@@ -4,6 +4,8 @@ import { User, UserRole } from '@/entities/User';
 import { hashPassword } from '@/lib/password';
 import { signAccessToken, signRefreshToken } from '@/lib/jwt';
 import { validateBody, registerSchema } from '@/lib/validation';
+import { apiHandler } from '@/lib/api-wrapper';
+import { AppError } from '@/lib/errors';
 import { cookies } from 'next/headers';
 import { UserThemes } from '@/config';
 import { DEFAULT_CURRENCY, DEFAULT_LOCALE } from '@/lib/constants';
@@ -59,72 +61,66 @@ import { DEFAULT_CURRENCY, DEFAULT_LOCALE } from '@/lib/constants';
  *       409:
  *         description: User already exists
  */
-export async function POST(request: Request) {
-  try {
-    const body = await request.json();
-    const { email, password, name } = validateBody(registerSchema, body);
+export const POST = apiHandler(async (request: Request) => {
+  const body = await request.json();
+  const { email, password, name } = validateBody(registerSchema, body);
 
-    const em = await getEM();
+  const em = await getEM();
 
-    // Check if user exists
-    const existingUser = await em.findOne(User, { email });
-    if (existingUser) {
-      return NextResponse.json({ error: 'User already exists' }, { status: 409 });
-    }
+  // Check if user exists
+  const existingUser = await em.findOne(User, { email });
+  if (existingUser) {
+    throw new AppError(409, 'User already exists', 'USER_EXISTS');
+  }
 
-    const passwordHash = await hashPassword(password);
+  const passwordHash = await hashPassword(password);
 
-    const user = em.create(User, {
-      email,
-      passwordHash,
-      name,
-      role: UserRole.USER,
-      locale: DEFAULT_LOCALE,
-      theme: UserThemes.SYSTEM,
-      currency: DEFAULT_CURRENCY,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    });
+  const user = em.create(User, {
+    email,
+    passwordHash,
+    name,
+    role: UserRole.USER,
+    locale: DEFAULT_LOCALE,
+    theme: UserThemes.SYSTEM,
+    currency: DEFAULT_CURRENCY,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  });
 
-    await em.persistAndFlush(user);
+  await em.persistAndFlush(user);
 
-    const payload = { userId: user.id, email: user.email, role: user.role };
-    const accessToken = await signAccessToken(payload);
-    const refreshToken = await signRefreshToken(payload);
+  const payload = { userId: user.id, email: user.email, role: user.role };
+  const accessToken = await signAccessToken(payload);
+  const refreshToken = await signRefreshToken(payload);
 
-    // Set cookies
-    const cookieStore = await cookies();
-    cookieStore.set('token', accessToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 15 * 60, // 15 mins
-      path: '/',
-    });
+  // Set cookies
+  const cookieStore = await cookies();
+  cookieStore.set('token', accessToken, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    maxAge: 15 * 60, // 15 mins
+    path: '/',
+  });
 
-    cookieStore.set('refresh_token', refreshToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 7 * 24 * 60 * 60, // 7 days
-      path: '/',
-    });
+  cookieStore.set('refresh_token', refreshToken, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    maxAge: 7 * 24 * 60 * 60, // 7 days
+    path: '/',
+  });
 
-    const { passwordHash: _, ...userWithoutPassword } = user;
+  const { passwordHash: _, ...userWithoutPassword } = user;
 
-    return NextResponse.json(
-      {
+  return NextResponse.json(
+    {
+      success: true,
+      data: {
         user: userWithoutPassword,
         accessToken,
       },
-      { status: 201 }
-    );
-  } catch (error) {
-    // Check for Zod error structure roughly
-    if (error && typeof error === 'object' && 'issues' in error) {
-      return NextResponse.json({ error: 'Validation Error', details: error }, { status: 400 });
-    }
-    console.error('Registration error:', error);
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
-  }
-}
+    },
+    { status: 201 }
+  );
+});

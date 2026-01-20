@@ -3,7 +3,7 @@ import { getEM } from '@/lib/db';
 import { User } from '@/entities/User';
 import { apiHandler } from '@/lib/api-wrapper';
 import { headers } from 'next/headers';
-import { AuthError } from '@/lib/errors';
+import { AuthError, ValidationError } from '@/lib/errors';
 
 /**
  * @swagger
@@ -57,17 +57,11 @@ export const PATCH = apiHandler(async (req: Request) => {
   const { currentPassword, newPassword } = body;
 
   if (!currentPassword || !newPassword) {
-    return NextResponse.json(
-      { success: false, message: 'Current password and new password are required' },
-      { status: 400 }
-    );
+    throw new ValidationError('Current password and new password are required');
   }
 
   if (newPassword.length < 6) {
-    return NextResponse.json(
-      { success: false, message: 'New password must be at least 6 characters' },
-      { status: 400 }
-    );
+    throw new ValidationError('New password must be at least 6 characters');
   }
 
   const em = await getEM();
@@ -82,10 +76,7 @@ export const PATCH = apiHandler(async (req: Request) => {
   const isValidPassword = await comparePassword(currentPassword, user.passwordHash);
 
   if (!isValidPassword) {
-    return NextResponse.json(
-      { success: false, message: 'Current password is incorrect' },
-      { status: 400 }
-    );
+    throw new ValidationError('Current password is incorrect');
   }
 
   // Hash new password

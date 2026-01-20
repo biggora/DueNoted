@@ -5,6 +5,8 @@ import { PasswordResetToken } from '@/entities/PasswordResetToken';
 import { hashResetToken } from '@/lib/token';
 import { hashPassword } from '@/lib/password';
 import { validateBody, resetPasswordSchema } from '@/lib/validation';
+import { apiHandler } from '@/lib/api-wrapper';
+import { ValidationError } from '@/lib/errors';
 
 /**
  * @swagger
@@ -41,44 +43,39 @@ import { validateBody, resetPasswordSchema } from '@/lib/validation';
  *       400:
  *         description: Invalid or expired token / Validation error
  */
-export async function POST(request: Request) {
-  try {
-    const body = await request.json();
-    const { token, password } = validateBody(resetPasswordSchema, body);
+export const POST = apiHandler(async (request: Request) => {
+  const body = await request.json();
+  const { token, password } = validateBody(resetPasswordSchema, body);
 
-    const em = await getEM();
-    const hashedToken = hashResetToken(token);
+  const em = await getEM();
+  const hashedToken = hashResetToken(token);
 
-    // Find valid reset token
-    const resetToken = await em.findOne(
-      PasswordResetToken,
-      {
-        token: hashedToken,
-        used: false,
-        expiresAt: { $gt: new Date() },
-      },
-      { populate: ['user'] }
-    );
+  // Find valid reset token
+  const resetToken = await em.findOne(
+    PasswordResetToken,
+    {
+      token: hashedToken,
+      used: false,
+      expiresAt: { $gt: new Date() },
+    },
+    { populate: ['user'] }
+  );
 
-    if (!resetToken) {
-      return NextResponse.json({ error: 'Invalid or expired reset token' }, { status: 400 });
-    }
-
-    // Update user password
-    const user = resetToken.user as User;
-    user.passwordHash = await hashPassword(password);
-
-    // Mark token as used
-    resetToken.used = true;
-
-    await em.flush();
-
-    return NextResponse.json({ message: 'Password has been reset successfully' }, { status: 200 });
-  } catch (error) {
-    if (error && typeof error === 'object' && 'issues' in error) {
-      return NextResponse.json({ error: 'Validation Error', details: error }, { status: 400 });
-    }
-    console.error('Reset password error:', error);
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+  if (!resetToken) {
+    throw new ValidationError('Invalid or expired reset token');
   }
-}
+
+  // Update user password
+  const user = resetToken.user as User;
+  user.passwordHash = await hashPassword(password);
+
+  // Mark token as used
+  resetToken.used = true;
+
+  await em.flush();
+
+  return NextResponse.json({
+    success: true,
+    message: 'Password has been reset successfully',
+  });
+});

@@ -4,6 +4,8 @@ import { User } from '@/entities/User';
 import { comparePassword } from '@/lib/password';
 import { signAccessToken, signRefreshToken } from '@/lib/jwt';
 import { validateBody, loginSchema } from '@/lib/validation';
+import { apiHandler } from '@/lib/api-wrapper';
+import { AuthError } from '@/lib/errors';
 import { cookies } from 'next/headers';
 
 /**
@@ -53,58 +55,53 @@ import { cookies } from 'next/headers';
  *       401:
  *         description: Invalid credentials
  */
-export async function POST(request: Request) {
-  try {
-    const body = await request.json();
-    const { email, password } = validateBody(loginSchema, body);
+export const POST = apiHandler(async (request: Request) => {
+  const body = await request.json();
+  const { email, password } = validateBody(loginSchema, body);
 
-    const em = await getEM();
+  const em = await getEM();
 
-    const user = await em.findOne(User, { email });
-    if (!user) {
-      return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
-    }
+  const user = await em.findOne(User, { email });
+  if (!user) {
+    throw new AuthError('Invalid credentials');
+  }
 
-    const isValid = await comparePassword(password, user.passwordHash);
-    if (!isValid) {
-      return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
-    }
+  const isValid = await comparePassword(password, user.passwordHash);
+  if (!isValid) {
+    throw new AuthError('Invalid credentials');
+  }
 
-    const payload = { userId: user.id, email: user.email, role: user.role };
-    const accessToken = await signAccessToken(payload);
-    const refreshToken = await signRefreshToken(payload);
+  const payload = { userId: user.id, email: user.email, role: user.role };
+  const accessToken = await signAccessToken(payload);
+  const refreshToken = await signRefreshToken(payload);
 
-    const cookieStore = await cookies();
-    cookieStore.set('token', accessToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 15 * 60, // 15 mins
-      path: '/',
-    });
+  const cookieStore = await cookies();
+  cookieStore.set('token', accessToken, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    maxAge: 15 * 60, // 15 mins
+    path: '/',
+  });
 
-    cookieStore.set('refresh_token', refreshToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 7 * 24 * 60 * 60, // 7 days
-      path: '/',
-    });
+  cookieStore.set('refresh_token', refreshToken, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    maxAge: 7 * 24 * 60 * 60, // 7 days
+    path: '/',
+  });
 
-    const { passwordHash: _, ...userWithoutPassword } = user;
+  const { passwordHash: _, ...userWithoutPassword } = user;
 
-    return NextResponse.json(
-      {
+  return NextResponse.json(
+    {
+      success: true,
+      data: {
         user: userWithoutPassword,
         accessToken,
       },
-      { status: 200 }
-    );
-  } catch (error) {
-    if (error && typeof error === 'object' && 'issues' in error) {
-      return NextResponse.json({ error: 'Validation Error', details: error }, { status: 400 });
-    }
-    console.error('Login error:', error);
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
-  }
-}
+    },
+    { status: 200 }
+  );
+});

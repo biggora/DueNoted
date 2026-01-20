@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { ZodError } from 'zod';
 import { AppError } from './errors';
 
-type ApiContext = { params: Promise<any> }; // eslint-disable-line @typescript-eslint/no-explicit-any
+export type ApiContext = { params: Promise<any> }; // eslint-disable-line @typescript-eslint/no-explicit-any
 type ApiHandler = (req: Request, context: ApiContext) => Promise<Response | NextResponse>;
 
 export function apiHandler(handler: ApiHandler): ApiHandler {

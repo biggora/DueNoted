@@ -28,11 +28,14 @@ describe('POST /api/auth/refresh', () => {
     (verifyToken as Mock).mockResolvedValue(mockPayload);
     (signAccessToken as Mock).mockResolvedValue('new-access-token');
 
-    const response = await POST();
+    const response = await POST(new Request('http://localhost'), {
+      params: Promise.resolve({}),
+    } as never);
     const data = await response.json();
 
     expect(response.status).toBe(200);
-    expect(data.accessToken).toBe('new-access-token');
+    expect(data.success).toBe(true);
+    expect(data.data.accessToken).toBe('new-access-token');
     expect(mockCookieStore.set).toHaveBeenCalledWith(
       'token',
       'new-access-token',
@@ -47,21 +50,27 @@ describe('POST /api/auth/refresh', () => {
   it('should return 401 when no refresh token provided', async () => {
     mockCookieStore.get.mockReturnValue(undefined);
 
-    const response = await POST();
+    const response = await POST(new Request('http://localhost'), {
+      params: Promise.resolve({}),
+    } as never);
     const data = await response.json();
 
     expect(response.status).toBe(401);
-    expect(data.error).toBe('No refresh token provided');
+    expect(data.success).toBe(false);
+    expect(data.message).toBe('No refresh token provided');
   });
 
   it('should return 401 for invalid refresh token', async () => {
     mockCookieStore.get.mockReturnValue({ value: 'invalid-token' });
     (verifyToken as Mock).mockResolvedValue(null);
 
-    const response = await POST();
+    const response = await POST(new Request('http://localhost'), {
+      params: Promise.resolve({}),
+    } as never);
     const data = await response.json();
 
     expect(response.status).toBe(401);
-    expect(data.error).toBe('Invalid refresh token');
+    expect(data.success).toBe(false);
+    expect(data.message).toBe('Invalid refresh token');
   });
 });
