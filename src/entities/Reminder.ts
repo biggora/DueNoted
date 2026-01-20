@@ -18,7 +18,7 @@ export enum NotifyVia {
 @Entity()
 export class Reminder extends BaseEntity {
   @Property()
-  isEnabled: boolean = true;
+  isActive: boolean = true;
 
   @ManyToOne('User')
   user!: User;

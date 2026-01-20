@@ -3,7 +3,7 @@ import { shouldSendReminder, getTargetDate, createReminderNotification } from '.
 import { Reminder } from '@/entities/Reminder';
 import { Subscription } from '@/entities/Subscription';
 import { Document } from '@/entities/Document';
-import { addDays, subDays } from 'date-fns';
+import { addDays } from 'date-fns';
 import { EntityManager } from '@mikro-orm/sqlite';
 
 type MockedEntityManager = {
@@ -18,13 +18,13 @@ type MockedEntityManager = {
 describe('reminder-checker', () => {
   describe('shouldSendReminder', () => {
     it('should return false if reminder is disabled', () => {
-      const reminder = { isEnabled: false } as unknown as Reminder;
+      const reminder = { isActive: false } as unknown as Reminder;
       expect(shouldSendReminder(reminder, new Date())).toBe(false);
     });
 
     it('should return false if reminder was already sent today', () => {
       const reminder = {
-        isEnabled: true,
+        isActive: true,
         lastSentAt: new Date(),
       } as unknown as Reminder;
       expect(shouldSendReminder(reminder, new Date())).toBe(false);
@@ -33,9 +33,8 @@ describe('reminder-checker', () => {
     it('should return true if daysBefore matches daysUntil', () => {
       const targetDate = addDays(new Date(), 5);
       const reminder = {
-        isEnabled: true,
-        daysBefore: 5,
-        lastSentAt: subDays(new Date(), 2),
+        isActive: true,
+        reminderLeadTime: 5,
       } as unknown as Reminder;
       expect(shouldSendReminder(reminder, targetDate)).toBe(true);
     });
@@ -43,8 +42,8 @@ describe('reminder-checker', () => {
     it('should return true for manual reminders due today', () => {
       const today = new Date();
       const reminder = {
-        isEnabled: true,
-        daysBefore: null,
+        isActive: true,
+        reminderLeadTime: null,
         lastSentAt: null,
       } as unknown as Reminder;
       expect(shouldSendReminder(reminder, today)).toBe(true);

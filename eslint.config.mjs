@@ -13,6 +13,8 @@ const eslintConfig = defineConfig([
     'build/**',
     'specs/**',
     'next-env.d.ts',
+    'playwright-report/**',
+    'test-results/**',
   ]),
   {
     rules: {

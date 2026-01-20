@@ -21,7 +21,7 @@ interface Reminder {
   id?: string;
   reminderLeadTime: number;
   notifyVia: 'app' | 'email' | 'webhook';
-  isEnabled: boolean;
+  isActive: boolean;
 }
 
 interface ReminderSettingsProps {
@@ -32,9 +32,9 @@ interface ReminderSettingsProps {
 }
 
 const defaultReminders: Reminder[] = [
-  { reminderLeadTime: 30, notifyVia: 'app', isEnabled: true },
-  { reminderLeadTime: 7, notifyVia: 'app', isEnabled: true },
-  { reminderLeadTime: 1, notifyVia: 'app', isEnabled: true },
+  { reminderLeadTime: 30, notifyVia: 'app', isActive: true },
+  { reminderLeadTime: 7, notifyVia: 'app', isActive: true },
+  { reminderLeadTime: 1, notifyVia: 'app', isActive: true },
 ];
 
 export function ReminderSettings({ existingReminders = [], onSave }: ReminderSettingsProps) {
@@ -45,7 +45,7 @@ export function ReminderSettings({ existingReminders = [], onSave }: ReminderSet
   const [isSaving, setIsSaving] = useState(false);
 
   const addReminder = () => {
-    setReminders([...reminders, { reminderLeadTime: 7, notifyVia: 'app', isEnabled: true }]);
+    setReminders([...reminders, { reminderLeadTime: 7, notifyVia: 'app', isActive: true }]);
   };
 
   const removeReminder = (index: number) => {
@@ -118,8 +118,8 @@ export function ReminderSettings({ existingReminders = [], onSave }: ReminderSet
                 <div className="flex items-center h-10">
                   <Switch
                     id={`enabled-${index}`}
-                    checked={reminder.isEnabled}
-                    onCheckedChange={(value: boolean) => updateReminder(index, 'isEnabled', value)}
+                    checked={reminder.isActive}
+                    onCheckedChange={(value: boolean) => updateReminder(index, 'isActive', value)}
                   />
                 </div>
               </div>

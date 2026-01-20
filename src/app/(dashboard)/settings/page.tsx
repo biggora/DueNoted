@@ -44,7 +44,7 @@ import { DEFAULT_CURRENCY } from '@/lib/constants';
 import { toast } from 'sonner';
 
 interface SubscriptionReminderDefault {
-  daysBefore: number;
+  leadTime: number;
   repeat: string;
 }
 
@@ -77,7 +77,7 @@ export default function SettingsPage() {
     theme: UserThemes.SYSTEM,
     currency: DEFAULT_CURRENCY,
     defaultReminderDays: [30, 7, 1],
-    defaultSubscriptionReminder: { daysBefore: 3, repeat: 'once_daily' },
+    defaultSubscriptionReminder: { leadTime: 3, repeat: 'once_daily' },
     defaultDocumentReminder: { leadTime: '3m', repeat: 'weekly' },
   });
   const [newReminderDay, setNewReminderDay] = useState('');
@@ -106,7 +106,7 @@ export default function SettingsPage() {
           currency: data.data.currency,
           defaultReminderDays: data.data.defaultReminderDays || [30, 7, 1],
           defaultSubscriptionReminder: data.data.defaultSubscriptionReminder || {
-            daysBefore: 3,
+            leadTime: 3,
             repeat: 'once_daily',
           },
           defaultDocumentReminder: data.data.defaultDocumentReminder || {
@@ -355,13 +355,13 @@ export default function SettingsPage() {
                       {t('reminders.daysBeforeLabel', 'Days Before')}
                     </Label>
                     <Select
-                      value={settings.defaultSubscriptionReminder.daysBefore.toString()}
+                      value={settings.defaultSubscriptionReminder.leadTime.toString()}
                       onValueChange={(value) =>
                         setSettings({
                           ...settings,
                           defaultSubscriptionReminder: {
                             ...settings.defaultSubscriptionReminder,
-                            daysBefore: parseInt(value, 10),
+                            leadTime: parseInt(value, 10),
                           },
                         })
                       }

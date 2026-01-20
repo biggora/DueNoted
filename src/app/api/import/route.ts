@@ -156,6 +156,7 @@ export const POST = apiHandler(async (req: Request) => {
             const document = em.create(Document, {
               ...rest,
               user: em.getReference(User, userId),
+              isActive: true,
               createdAt: new Date(),
               updatedAt: new Date(),
             });
@@ -233,6 +234,7 @@ export const POST = apiHandler(async (req: Request) => {
           issuingAuthority: record['Issuing Authority'],
           notes: record['Notes'],
           user: em.getReference(User, userId),
+          isActive: true,
           createdAt: new Date(),
           updatedAt: new Date(),
         });

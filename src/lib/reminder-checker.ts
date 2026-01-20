@@ -28,7 +28,7 @@ export function shouldSendReminder(
   repeatSetting?: string | null,
   leadTimeDays?: number | null
 ): boolean {
-  if (!reminder.isEnabled) {
+  if (!reminder.isActive) {
     return false;
   }
 
@@ -400,7 +400,7 @@ export async function checkAndSendReminders(em: EntityManager): Promise<{
 }> {
   const reminders = await em.find(Reminder, {
     isCompleted: false,
-    isEnabled: true,
+    isActive: true,
   });
 
   let checked = 0;

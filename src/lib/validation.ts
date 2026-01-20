@@ -170,7 +170,7 @@ export const createReminderSchema = z.object({
   isCompleted: z.boolean().default(false),
   entityType: z.enum(['subscription', 'document', 'manual']).optional().default('manual'),
   entityId: z.string().uuid().optional(),
-  isEnabled: z.boolean().default(true),
+  isActive: z.boolean().default(true),
   reminderLeadTime: z.coerce.number().int().min(0).optional(),
   reminderRepeat: z
     .enum([

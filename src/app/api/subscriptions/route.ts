@@ -231,7 +231,7 @@ export const POST = apiHandler(async (req: Request) => {
         entityType: 'subscription',
         entityId: subscription.id,
         notifyVia: NotifyVia.APP,
-        isEnabled: true,
+        isActive: true,
         reminderLeadTime: daysBefore,
         createdAt: new Date(),
         updatedAt: new Date(),

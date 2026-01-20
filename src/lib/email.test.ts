@@ -2,6 +2,12 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import nodemailer from 'nodemailer';
 import { sendEmail, isEmailConfigured } from './email';
 
+// Mock settings to avoid DB calls and force env var usage
+vi.mock('@/lib/settings', () => ({
+  getSmtpConfig: vi.fn().mockResolvedValue(null),
+  getEmailConfigSource: vi.fn().mockResolvedValue('environment'),
+}));
+
 vi.mock('nodemailer', () => ({
   default: {
     createTransport: vi.fn(() => ({

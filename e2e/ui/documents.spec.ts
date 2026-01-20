@@ -16,6 +16,9 @@ test.describe('Documents Management', () => {
     // Navigate via sidebar to preserve session
     await page.getByRole('link', { name: /documents/i }).click();
     await expect(page).toHaveURL(/\/documents/);
+
+    // Wait for loading to finish
+    await expect(page.locator('.animate-spin')).not.toBeVisible();
   });
 
   test('Create Document', async ({ page }) => {
@@ -44,7 +47,9 @@ test.describe('Documents Management', () => {
     // Or we can pick a specific date from the calendar
 
     // Submit - the button says "Add" when creating
-    await dialog.getByRole('button', { name: /add/i }).click();
+    const submitButton = dialog.getByRole('button', { name: /add/i });
+    await expect(submitButton).toBeEnabled();
+    await submitButton.click();
 
     // Wait for dialog to close
     await expect(dialog).not.toBeVisible();

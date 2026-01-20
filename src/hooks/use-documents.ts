@@ -16,6 +16,7 @@ export interface Document {
   issuingAuthority?: string;
   url?: string;
   notes?: string;
+  isActive: boolean;
   reminderLeadTime?: string | null;
   reminderRepeat?: string | null;
   createdAt: string;

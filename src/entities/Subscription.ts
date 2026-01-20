@@ -9,6 +9,10 @@ import type { SubscriptionReminderRepeat } from '@/config';
  */
 @Entity()
 export class Subscription extends BaseEntity {
+  /** Whether the subscription is currently active */
+  @Property()
+  isActive: boolean = true;
+
   /** Owner of the subscription */
   @ManyToOne('User')
   user!: User;
@@ -44,10 +48,6 @@ export class Subscription extends BaseEntity {
   /** When the next billing date is scheduled */
   @Property()
   nextBillingDate!: Date;
-
-  /** Whether the subscription is currently active */
-  @Property()
-  isActive: boolean = true;
 
   /** Whether the subscription has been archived */
   @Property()

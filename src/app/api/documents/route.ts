@@ -193,8 +193,8 @@ export const POST = apiHandler(async (req: Request) => {
         entityType: 'document',
         entityId: document.id,
         notifyVia: NotifyVia.APP,
-        isEnabled: true,
-        daysBefore,
+        isActive: true,
+        reminderLeadTime: daysBefore,
         createdAt: new Date(),
         updatedAt: new Date(),
       } as unknown as Reminder);
