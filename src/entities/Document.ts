@@ -39,6 +39,10 @@ export class Document extends BaseEntity {
   @Property({ nullable: true })
   notes?: string;
 
+  /** Whether the document is currently active/valid */
+  @Property()
+  isActive: boolean = true;
+
   /** Reminder lead time (1-3 weeks, 1-6 months) - null means no reminder */
   @Property({ nullable: true })
   reminderLeadTime?: DocumentReminderLeadTime;

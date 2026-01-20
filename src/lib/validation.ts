@@ -129,6 +129,7 @@ export const createDocumentSchema = z.object({
   issuingAuthority: z.string().optional(),
   url: z.string().url('Invalid URL').optional().or(z.literal('')),
   notes: z.string().optional(),
+  isActive: z.boolean().default(true),
   reminderLeadTime: z
     .enum([
       DocumentReminderLeadTimes.ONE_WEEK,

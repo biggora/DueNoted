@@ -14,6 +14,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
 import {
   Select,
   SelectContent,
@@ -48,6 +49,7 @@ const _staticSchema = z.object({
   issuingAuthority: z.string().optional(),
   url: z.string().optional(),
   notes: z.string().optional(),
+  isActive: z.boolean(),
   reminderLeadTime: z.string().optional().nullable(),
   reminderRepeat: z.string().optional().nullable(),
 });
@@ -100,6 +102,7 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
     issuingAuthority: z.string().optional(),
     url: z.string().url(t('validation.urlInvalid', 'Invalid URL')).optional().or(z.literal('')),
     notes: z.string().optional(),
+    isActive: z.boolean(),
     reminderLeadTime: z.string().optional().nullable(),
     reminderRepeat: z.string().optional().nullable(),
   });
@@ -116,6 +119,7 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
       issuingAuthority: initialValues?.issuingAuthority || '',
       url: initialValues?.url || '',
       notes: initialValues?.notes || '',
+      isActive: initialValues?.isActive ?? true,
       // Use reminder defaults for new documents, otherwise use existing values
       reminderLeadTime: initialValues?.reminderLeadTime || reminderDefaults?.leadTime || null,
       reminderRepeat:
@@ -136,6 +140,7 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
         issuingAuthority: '',
         url: '',
         notes: '',
+        isActive: true,
         reminderLeadTime: reminderDefaults.leadTime,
         reminderRepeat: reminderDefaults.repeat,
       });
@@ -397,6 +402,24 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
                 />
               </FormControl>
               <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="isActive"
+          render={({ field }) => (
+            <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+              <div className="space-y-0.5">
+                <FormLabel className="text-base">{t('subscriptions.active', 'Active')}</FormLabel>
+                <div className="text-sm text-muted-foreground">
+                  {t('documents.activeDesc', 'Disable to archive this document')}
+                </div>
+              </div>
+              <FormControl>
+                <Switch checked={field.value} onCheckedChange={field.onChange} />
+              </FormControl>
             </FormItem>
           )}
         />

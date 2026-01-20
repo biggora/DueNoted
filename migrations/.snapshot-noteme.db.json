@@ -280,6 +280,17 @@
           "length": null,
           "mappedType": "datetime"
         },
+        "is_enabled": {
+          "name": "is_enabled",
+          "type": "integer",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "length": null,
+          "default": "true",
+          "mappedType": "integer"
+        },
         "user_id": {
           "name": "user_id",
           "type": "text",
@@ -384,17 +395,6 @@
           "default": "'app'",
           "enumItems": ["app", "email", "webhook"],
           "mappedType": "enum"
-        },
-        "is_enabled": {
-          "name": "is_enabled",
-          "type": "integer",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "length": null,
-          "default": "true",
-          "mappedType": "integer"
         },
         "webhook_url": {
           "name": "webhook_url",
@@ -939,6 +939,17 @@
           "nullable": true,
           "length": null,
           "mappedType": "text"
+        },
+        "is_active": {
+          "name": "is_active",
+          "type": "integer",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "length": null,
+          "default": "true",
+          "mappedType": "integer"
         },
         "reminder_lead_time": {
           "name": "reminder_lead_time",
