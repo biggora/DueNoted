@@ -57,7 +57,7 @@ import { cookies } from 'next/headers';
  */
 export const POST = apiHandler(async (request: Request) => {
   const body = await request.json();
-  const { email, password } = validateBody(loginSchema, body);
+  const { email, password, remember } = validateBody(loginSchema, body);
 
   const em = await getEM();
 
@@ -80,7 +80,7 @@ export const POST = apiHandler(async (request: Request) => {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
-    maxAge: 15 * 60, // 15 mins
+    maxAge: remember ? 30 * 24 * 60 * 60 : 15 * 60, // 30 days or 15 mins
     path: '/',
   });
 
@@ -88,7 +88,16 @@ export const POST = apiHandler(async (request: Request) => {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
-    maxAge: 7 * 24 * 60 * 60, // 7 days
+    maxAge: remember ? 60 * 24 * 60 * 60 : 7 * 24 * 60 * 60, // 60 days or 7 days
+    path: '/',
+  });
+
+  // Store remember state for the client to know if it should auto-refresh
+  cookieStore.set('remember_me', remember ? 'true' : 'false', {
+    httpOnly: false, // accessible by js
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    maxAge: remember ? 60 * 24 * 60 * 60 : 7 * 24 * 60 * 60,
     path: '/',
   });
 

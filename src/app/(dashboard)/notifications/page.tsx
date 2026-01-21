@@ -31,9 +31,11 @@ import { ConfirmationDialog } from '@/components/shared/confirmation-dialog';
 import { EmptyState } from '@/components/shared/empty-state';
 import { toast } from 'sonner';
 import { Settings, ArrowRight } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 
 export default function NotificationsPage() {
   const { t } = useLocale();
+  const router = useRouter();
   const [page, setPage] = useState(1);
   const [filterType, setFilterType] = useState<string>('all');
   const [filterRead, setFilterRead] = useState<string>('all');
@@ -417,7 +419,7 @@ export default function NotificationsPage() {
               variant="secondary"
               className="w-full bg-white/20 backdrop-blur-sm text-white hover:bg-white/30 border-0"
               onClick={() => {
-                /* TODO: Navigate to settings */
+                router.push('/settings#notification-settings');
               }}
             >
               {t('notifications.configureSettings', 'Configure Settings')}

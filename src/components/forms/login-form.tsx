@@ -155,6 +155,38 @@ export function LoginForm() {
           {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
           {loading ? t('auth.signingIn', 'Signing in...') : t('auth.loginButton', 'Sign in')}
         </Button>
+
+        {/* Social Login Divider */}
+        <div className="relative my-6 text-center">
+          <div className="absolute inset-0 flex items-center">
+            <span className="w-full border-t border-gray-300"></span>
+          </div>
+          <span className="relative px-4 bg-white text-sm text-muted-foreground">
+            {t('auth.orContinueWith', 'Or continue with')}
+          </span>
+        </div>
+
+        {/* Social Login Buttons */}
+        <div className="grid grid-cols-2 gap-4">
+          <Button variant="outline" type="button" className="w-full font-medium" disabled>
+            <svg className="w-4 h-4 mr-2" viewBox="0 0 24 24">
+              <path
+                fill="currentColor"
+                d="M12.48 10.92v3.28h7.84c-.24 1.84-.91 3.22-1.91 4.22c-1.12 1.12-2.8 2.33-5.93 2.33c-5.13 0-9.23-4.14-9.23-9.27S7.35 2.21 12.48 2.21c2.75 0 4.9 1.08 6.39 2.52l2.34-2.33c-2.1-2.02-4.91-3.21-8.73-3.21C5.65 1.19 0 6.84 0 13.68S5.65 26.17 12.48 26.17c3.67 0 6.64-1.21 8.87-3.56c2.3-2.3 3.12-5.54 3.12-8.31c0-.85-.05-1.66-.16-2.38z"
+              />
+            </svg>
+            Google
+          </Button>
+          <Button variant="outline" type="button" className="w-full font-medium" disabled>
+            <svg className="w-4 h-4 mr-2" viewBox="0 0 24 24">
+              <path
+                fill="currentColor"
+                d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"
+              />
+            </svg>
+            GitHub
+          </Button>
+        </div>
       </form>
     </Form>
   );

@@ -96,6 +96,12 @@ export function DocumentTypesSettings() {
         <CardDescription>{t('settings.manageDocTypes')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
+        <p className="text-sm text-muted-foreground">
+          {t(
+            'documents.typeExplanation',
+            'Document types help categorize your documents and provide specialized validation rules for dates and identifiers.'
+          )}
+        </p>
         <div className="flex gap-2">
           <Input
             placeholder={t('documents.type')}

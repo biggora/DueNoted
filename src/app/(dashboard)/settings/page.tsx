@@ -70,7 +70,7 @@ interface PasswordChange {
 }
 
 export default function SettingsPage() {
-  const { t } = useLocale();
+  const { t, setLocale, locale: currentLocale } = useLocale();
   const [settings, setSettings] = useState<UserSettings>({
     name: '',
     locale: 'ru',
@@ -133,6 +133,10 @@ export default function SettingsPage() {
       const data = await response.json();
       if (data.success) {
         toast.success(t('settings.success', 'Settings saved successfully'));
+        // Sync local UI locale if it changed
+        if (settings.locale !== currentLocale) {
+          setLocale(settings.locale as 'ru' | 'en');
+        }
       }
     } catch (error) {
       console.error('Failed to save settings:', error);
@@ -330,12 +334,15 @@ export default function SettingsPage() {
             </CardContent>
           </div>
 
-          {/* Reminder Rules */}
-          <div className="bg-card rounded-2xl shadow-sm border border-border overflow-hidden">
+          {/* Notification Preferences */}
+          <div
+            id="notification-settings"
+            className="bg-card rounded-2xl shadow-sm border border-border overflow-hidden scroll-mt-6"
+          >
             <div className="px-6 py-5 border-b border-border">
               <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
                 <Bell className="h-5 w-5" />
-                {t('settings.reminderRules', 'Default Reminder Rules')}
+                {t('notifications.preferences', 'Notification Preferences')}
               </h2>
             </div>
             <CardContent className="p-6 space-y-6">

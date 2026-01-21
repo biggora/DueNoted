@@ -43,7 +43,8 @@
     "loginSuccess": "Logged in successfully",
     "signingIn": "Signing in...",
     "registerSuccess": "Account created successfully",
-    "creatingAccount": "Creating account..."
+    "creatingAccount": "Creating account...",
+    "orContinueWith": "Or continue with"
   },
   "dashboard": {
     "welcome": "Welcome to NoteMe.",
@@ -183,7 +184,8 @@
       "failedDeleteType": "Failed to delete document type",
       "typeAdded": "Document type added successfully",
       "typeDeleted": "Document type deleted successfully"
-    }
+    },
+    "typeExplanation": "Document types help categorize your documents and provide specialized validation rules for dates and identifiers."
   },
   "notifications": {
     "title": "Notifications",

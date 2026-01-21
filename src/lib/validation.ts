@@ -32,6 +32,7 @@ export const registerSchema = z.object({
 export const loginSchema = z.object({
   email: z.string().email(),
   password: z.string(),
+  remember: z.boolean().optional(),
 });
 
 export const forgotPasswordSchema = z.object({
