@@ -5,7 +5,7 @@ services:
       context: .
       dockerfile: Dockerfile
       args:
-        - JWT_SECRET=this-is-a-dummy-secret-for-build-time
+        - JWT_SECRET=${JWT_SECRET}
     container_name: noteme
     ports:
       - '3000:3000'
