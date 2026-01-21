@@ -18,6 +18,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Eye, EyeOff } from 'lucide-react';
 import { useLocale } from '@/providers/locale-provider';
+import { PasswordStrengthIndicator } from '@/components/shared/password-strength-indicator';
 
 const resetPasswordFormSchema = z
   .object({
@@ -109,20 +110,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
               </FormControl>
               <FormMessage />
               {/* Password Strength Indicator */}
-              <div className="flex gap-1 h-1 mt-2">
-                <div
-                  className={`flex-1 rounded-full bg-gray-200 ${form.watch('password')?.length > 0 ? (form.watch('password')?.length >= 8 ? 'bg-red-500' : 'bg-red-500') : ''}`}
-                />
-                <div
-                  className={`flex-1 rounded-full bg-gray-200 ${form.watch('password')?.length >= 8 ? 'bg-yellow-500' : ''}`}
-                />
-                <div
-                  className={`flex-1 rounded-full bg-gray-200 ${form.watch('password')?.length >= 10 && /[A-Z]/.test(form.watch('password')) && /[0-9]/.test(form.watch('password')) ? 'bg-green-500' : ''}`}
-                />
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">
-                {t('validation.passwordStrength', 'Use 8+ chars, mix numbers & capitals')}
-              </p>
+              <PasswordStrengthIndicator password={form.watch('password')} />
             </FormItem>
           )}
         />

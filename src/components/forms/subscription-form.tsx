@@ -95,8 +95,10 @@ export function SubscriptionForm({
       ])
         .then(([userData, adminData]) => {
           // Prioritize user settings over admin defaults
-          const userDefaults = userData.success?.data?.defaultSubscriptionReminder;
-          const adminDefaults = adminData.success?.data?.reminderDefaults?.subscription;
+          const userDefaults = userData.success ? userData.data?.defaultSubscriptionReminder : null;
+          const adminDefaults = adminData.success
+            ? adminData.data?.reminderDefaults?.subscription
+            : null;
           setReminderDefaults(
             userDefaults || adminDefaults || { leadTime: 3, repeat: 'once_daily' }
           );
@@ -297,7 +299,7 @@ export function SubscriptionForm({
                     <Button
                       variant={'outline'}
                       className={cn(
-                        'w-full pl-3 text-left font-normal justify-between',
+                        'w-full pl-3 text-left font-normal justify-between h-10 border-input bg-background px-3 py-2 text-sm ring-offset-background hover:bg-background',
                         !field.value && 'text-muted-foreground'
                       )}
                     >

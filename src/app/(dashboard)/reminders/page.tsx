@@ -18,7 +18,8 @@ import { ReminderItem } from '@/components/shared/reminder-item';
 import { ReminderForm } from '@/components/forms/reminder-form';
 import { EmptyState } from '@/components/shared/empty-state';
 import { ConfirmationDialog } from '@/components/shared/confirmation-dialog';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { PageHeader } from '@/components/shared/page-header';
+import { FormModal } from '@/components/shared/form-modal';
 import { useLocale } from '@/providers/locale-provider';
 
 export default function RemindersPage() {
@@ -65,17 +66,14 @@ export default function RemindersPage() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">{t('reminders.title', 'Reminders')}</h1>
-          <p className="text-muted-foreground">
-            {t('reminders.subtitle', 'Keep track of your tasks and upcoming events.')}
-          </p>
-        </div>
-        <Button onClick={handleOpenCreate} className="w-full md:w-auto">
+      <PageHeader
+        title={t('reminders.title', 'Reminders')}
+        description={t('reminders.subtitle', 'Keep track of your tasks and upcoming events.')}
+      >
+        <Button onClick={handleOpenCreate}>
           <Plus size={18} className="mr-2" /> {t('reminders.add', 'Add Reminder')}
         </Button>
-      </div>
+      </PageHeader>
 
       <div className="flex flex-col sm:flex-row gap-4 items-center justify-between">
         <Tabs
@@ -194,24 +192,23 @@ export default function RemindersPage() {
         />
       )}
 
-      {/* Modals */}
-      <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-        <DialogContent className="sm:max-w-[500px]">
-          <DialogHeader>
-            <DialogTitle>
-              {editingReminder
-                ? t('reminders.edit', 'Edit Reminder')
-                : t('reminders.addNew', 'Add New Reminder')}
-            </DialogTitle>
-          </DialogHeader>
-          <ReminderForm
-            initialValues={editingReminder}
-            onSubmit={handleSubmit}
-            onCancel={() => setIsFormOpen(false)}
-            isLoading={isLoading}
-          />
-        </DialogContent>
-      </Dialog>
+      <FormModal
+        open={isFormOpen}
+        onOpenChange={setIsFormOpen}
+        title={
+          editingReminder
+            ? t('reminders.edit', 'Edit Reminder')
+            : t('reminders.addNew', 'Add New Reminder')
+        }
+        maxWidth="md"
+      >
+        <ReminderForm
+          initialValues={editingReminder}
+          onSubmit={handleSubmit}
+          onCancel={() => setIsFormOpen(false)}
+          isLoading={isLoading}
+        />
+      </FormModal>
 
       <ConfirmationDialog
         open={!!deletingId}

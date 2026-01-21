@@ -18,6 +18,7 @@ import { toast } from 'sonner';
 import { useState } from 'react';
 import { useLocale } from '@/providers/locale-provider';
 import { Loader2, User, Mail, Lock, Eye, EyeOff } from 'lucide-react';
+import { PasswordStrengthIndicator } from '@/components/shared/password-strength-indicator';
 
 export function RegisterForm() {
   const { register } = useAuth();
@@ -138,20 +139,7 @@ export function RegisterForm() {
               </FormControl>
               <FormMessage />
               {/* Password Strength Indicator */}
-              <div className="flex gap-1 h-1 mt-2">
-                <div
-                  className={`flex-1 rounded-full bg-gray-200 ${form.watch('password')?.length > 0 ? (form.watch('password')?.length >= 8 ? 'bg-red-500' : 'bg-red-500') : ''}`}
-                />
-                <div
-                  className={`flex-1 rounded-full bg-gray-200 ${form.watch('password')?.length >= 8 ? 'bg-yellow-500' : ''}`}
-                />
-                <div
-                  className={`flex-1 rounded-full bg-gray-200 ${form.watch('password')?.length >= 10 && /[A-Z]/.test(form.watch('password')) && /[0-9]/.test(form.watch('password')) ? 'bg-green-500' : ''}`}
-                />
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">
-                {t('validation.passwordStrength', 'Use 8+ chars, mix numbers & capitals')}
-              </p>
+              <PasswordStrengthIndicator password={form.watch('password')} />
             </FormItem>
           )}
         />

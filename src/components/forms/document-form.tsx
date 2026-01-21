@@ -25,7 +25,8 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
-import { CalendarIcon, Loader2 } from 'lucide-react';
+import { CalendarIcon, Loader2, ChevronsUpDown } from 'lucide-react';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { cn } from '@/lib/utils';
 import {
   DOCUMENT_TYPE_OPTIONS,
@@ -79,8 +80,10 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
       ])
         .then(([userData, adminData]) => {
           // Prioritize user settings over admin defaults
-          const userDefaults = userData.success?.data?.defaultDocumentReminder;
-          const adminDefaults = adminData.success?.data?.reminderDefaults?.document;
+          const userDefaults = userData.success ? userData.data?.defaultDocumentReminder : null;
+          const adminDefaults = adminData.success
+            ? adminData.data?.reminderDefaults?.document
+            : null;
           setReminderDefaults(
             userDefaults || adminDefaults || { leadTime: '3m', repeat: 'weekly' }
           );
@@ -92,7 +95,9 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
     }
   }, [initialValues?.id]);
 
-  const formSchema = z.object({
+  const [isReminderOpen, setIsReminderOpen] = useState(false);
+
+  const documentSchema = z.object({
     name: z.string().min(1, t('validation.required', 'Name is required')),
     type: z.string().min(1, t('validation.required', 'Type is required')),
     customType: z.string().optional(),
@@ -108,7 +113,7 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
   });
 
   const form = useForm<DocumentFormValues>({
-    resolver: zodResolver(formSchema),
+    resolver: zodResolver(documentSchema),
     defaultValues: {
       name: initialValues?.name || '',
       type: initialValues?.type || DocumentTypes.PASSPORT,
@@ -303,7 +308,7 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
                       <Button
                         variant={'outline'}
                         className={cn(
-                          'w-full pl-3 text-left font-normal justify-between',
+                          'w-full pl-3 text-left font-normal justify-between h-10 border-input bg-background px-3 py-2 text-sm ring-offset-background hover:bg-background',
                           !field.value && 'text-muted-foreground'
                         )}
                       >
@@ -343,7 +348,7 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
                       <Button
                         variant={'outline'}
                         className={cn(
-                          'w-full pl-3 text-left font-normal justify-between',
+                          'w-full pl-3 text-left font-normal justify-between h-10 border-input bg-background px-3 py-2 text-sm ring-offset-background hover:bg-background',
                           !field.value && 'text-muted-foreground'
                         )}
                       >
@@ -426,65 +431,77 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
 
         {/* Reminder Settings */}
         <div className="border-t pt-4 mt-4">
-          <h3 className="text-sm font-medium mb-4">{t('reminders.reminderSettings')}</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <FormField
-              control={form.control}
-              name="reminderLeadTime"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('reminders.leadTime.label')}</FormLabel>
-                  <Select
-                    onValueChange={(val) => field.onChange(val === 'none' ? null : val)}
-                    value={field.value || 'none'}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder={t('reminders.selectLeadTime')} />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="none">{t('reminders.leadTime.none')}</SelectItem>
-                      {DOCUMENT_REMINDER_LEAD_TIME_OPTIONS.map((opt) => (
-                        <SelectItem key={opt.value} value={opt.value}>
-                          {t(opt.labelKey)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+          <Collapsible open={isReminderOpen} onOpenChange={setIsReminderOpen}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-sm font-medium">{t('reminders.reminderSettings')}</h3>
+              <CollapsibleTrigger asChild>
+                <Button variant="ghost" size="sm" className="w-9 p-0">
+                  <ChevronsUpDown className="h-4 w-4" />
+                  <span className="sr-only">Toggle</span>
+                </Button>
+              </CollapsibleTrigger>
+            </div>
+            <CollapsibleContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="reminderLeadTime"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('reminders.leadTime.label')}</FormLabel>
+                      <Select
+                        onValueChange={(val) => field.onChange(val === 'none' ? null : val)}
+                        value={field.value || 'none'}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder={t('reminders.selectLeadTime')} />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="none">{t('reminders.leadTime.none')}</SelectItem>
+                          {DOCUMENT_REMINDER_LEAD_TIME_OPTIONS.map((opt) => (
+                            <SelectItem key={opt.value} value={opt.value}>
+                              {t(opt.labelKey)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-            <FormField
-              control={form.control}
-              name="reminderRepeat"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('reminders.repeat.label')}</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    value={field.value || DocumentReminderRepeats.NONE}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder={t('reminders.selectRepeat')} />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {DOCUMENT_REMINDER_REPEAT_OPTIONS.map((opt) => (
-                        <SelectItem key={opt.value} value={opt.value}>
-                          {t(opt.labelKey)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
+                <FormField
+                  control={form.control}
+                  name="reminderRepeat"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('reminders.repeat.label')}</FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value || DocumentReminderRepeats.NONE}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder={t('reminders.selectRepeat')} />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {DOCUMENT_REMINDER_REPEAT_OPTIONS.map((opt) => (
+                            <SelectItem key={opt.value} value={opt.value}>
+                              {t(opt.labelKey)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </CollapsibleContent>
+          </Collapsible>
         </div>
 
         <div className="flex justify-end gap-2 pt-4">

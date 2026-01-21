@@ -6,19 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Plus, Pencil, Trash2, Lock, Loader2, Folder, Shield, FolderOpen } from 'lucide-react';
 import { useLocale } from '@/providers/locale-provider';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { CategoryForm } from '@/components/forms/category-form';
 import { Badge } from '@/components/ui/badge';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,6 +15,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { MoreHorizontal } from 'lucide-react';
+import { PageHeader } from '@/components/shared/page-header';
+import { StatCard } from '@/components/shared/stat-card';
+import { FormModal } from '@/components/shared/form-modal';
+import { ConfirmationDialog } from '@/components/shared/confirmation-dialog';
 
 export default function CategoriesPage() {
   const { t } = useLocale();
@@ -65,55 +58,36 @@ export default function CategoriesPage() {
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">{t('categories.title')}</h1>
-          <p className="text-muted-foreground mt-1">{t('categories.subtitle')}</p>
-        </div>
-
-        <Button onClick={() => setIsCreateOpen(true)} className="w-full md:w-auto">
+      <PageHeader title={t('categories.title')} description={t('categories.subtitle')}>
+        <Button onClick={() => setIsCreateOpen(true)}>
           <Plus className="w-4 h-4 mr-2" />
           {t('categories.addCategory')}
         </Button>
-      </div>
+      </PageHeader>
 
       {/* Stats Cards */}
-      <div className="grid md:grid-cols-3 gap-6">
-        <div className="bg-card rounded-2xl p-6 shadow-sm border border-border">
-          <div className="flex items-center justify-between mb-4">
-            <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900/30 rounded-xl flex items-center justify-center">
-              <FolderOpen className="h-6 w-6 text-blue-600 dark:text-blue-400" />
-            </div>
-          </div>
-          <div className="text-3xl font-bold text-foreground mb-1">{stats.total}</div>
-          <div className="text-sm text-muted-foreground">
-            {t('categories.total', 'Total Categories')}
-          </div>
-        </div>
-
-        <div className="bg-card rounded-2xl p-6 shadow-sm border border-border">
-          <div className="flex items-center justify-between mb-4">
-            <div className="w-12 h-12 bg-purple-100 dark:bg-purple-900/30 rounded-xl flex items-center justify-center">
-              <Shield className="h-6 w-6 text-purple-600 dark:text-purple-400" />
-            </div>
-          </div>
-          <div className="text-3xl font-bold text-foreground mb-1">{stats.systemCategories}</div>
-          <div className="text-sm text-muted-foreground">
-            {t('categories.systemCategories', 'System Categories')}
-          </div>
-        </div>
-
-        <div className="bg-card rounded-2xl p-6 shadow-sm border border-border">
-          <div className="flex items-center justify-between mb-4">
-            <div className="w-12 h-12 bg-teal-100 dark:bg-teal-900/30 rounded-xl flex items-center justify-center">
-              <Folder className="h-6 w-6 text-teal-600 dark:text-teal-400" />
-            </div>
-          </div>
-          <div className="text-3xl font-bold text-foreground mb-1">{stats.customCategories}</div>
-          <div className="text-sm text-muted-foreground">
-            {t('categories.customCategories', 'Custom Categories')}
-          </div>
-        </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <StatCard
+          label={t('categories.total', 'Total Categories')}
+          value={stats.total}
+          icon={FolderOpen}
+          iconColorClass="text-blue-600 dark:text-blue-400"
+          iconBgClass="bg-blue-100 dark:bg-blue-900/30"
+        />
+        <StatCard
+          label={t('categories.systemCategories', 'System Categories')}
+          value={stats.systemCategories}
+          icon={Shield}
+          iconColorClass="text-purple-600 dark:text-purple-400"
+          iconBgClass="bg-purple-100 dark:bg-purple-900/30"
+        />
+        <StatCard
+          label={t('categories.customCategories', 'Custom Categories')}
+          value={stats.customCategories}
+          icon={Folder}
+          iconColorClass="text-teal-600 dark:text-teal-400"
+          iconBgClass="bg-teal-100 dark:bg-teal-900/30"
+        />
       </div>
 
       {/* Main Content Card */}
@@ -239,48 +213,35 @@ export default function CategoriesPage() {
         </div>
       </div>
 
-      {/* Create Dialog */}
-      <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-        <DialogContent className="sm:max-w-[425px]">
-          <DialogHeader>
-            <DialogTitle>{t('categories.createCategory')}</DialogTitle>
-          </DialogHeader>
-          <CategoryForm onSubmit={handleCreate} onCancel={() => setIsCreateOpen(false)} />
-        </DialogContent>
-      </Dialog>
+      <FormModal
+        open={isCreateOpen}
+        onOpenChange={setIsCreateOpen}
+        title={t('categories.createCategory')}
+      >
+        <CategoryForm onSubmit={handleCreate} onCancel={() => setIsCreateOpen(false)} />
+      </FormModal>
 
-      {/* Edit Dialog */}
-      <Dialog open={!!editingCategory} onOpenChange={(open) => !open && setEditingCategory(null)}>
-        <DialogContent className="sm:max-w-[425px]">
-          <DialogHeader>
-            <DialogTitle>{t('categories.editCategory')}</DialogTitle>
-          </DialogHeader>
-          <CategoryForm
-            initialValues={editingCategory || {}}
-            onSubmit={handleUpdate}
-            onCancel={() => setEditingCategory(null)}
-          />
-        </DialogContent>
-      </Dialog>
+      <FormModal
+        open={!!editingCategory}
+        onOpenChange={(open) => !open && setEditingCategory(null)}
+        title={t('categories.editCategory')}
+      >
+        <CategoryForm
+          initialValues={editingCategory || {}}
+          onSubmit={handleUpdate}
+          onCancel={() => setEditingCategory(null)}
+        />
+      </FormModal>
 
-      {/* Delete Confirmation */}
-      <AlertDialog open={!!deletingId} onOpenChange={(open) => !open && setDeletingId(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('categories.deleteQuestion')}</AlertDialogTitle>
-            <AlertDialogDescription>{t('categories.deleteConfirm')}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t('actions.cancel')}</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDelete}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              {t('actions.delete')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmationDialog
+        open={!!deletingId}
+        onOpenChange={(open) => !open && setDeletingId(null)}
+        onConfirm={handleDelete}
+        title={t('categories.deleteQuestion')}
+        description={t('categories.deleteConfirm')}
+        confirmText={t('actions.delete')}
+        variant="destructive"
+      />
     </div>
   );
 }

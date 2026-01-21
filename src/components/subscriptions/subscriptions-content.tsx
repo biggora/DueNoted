@@ -5,30 +5,13 @@ import { useSubscriptions, Subscription } from '@/hooks/use-subscriptions';
 import { useCategories, Category } from '@/hooks/use-categories';
 import { useDebounce } from '@/hooks/use-debounce';
 import { Button } from '@/components/ui/button';
-import {
-  Plus,
-  Search,
-  Activity,
-  DollarSign,
-  Calendar,
-  LayoutGrid,
-  List as ListIcon,
-  Loader2,
-  PauseCircle,
-} from 'lucide-react';
+import { Plus, DollarSign, Calendar, CheckCircle, PauseCircle } from 'lucide-react';
 import { PageHeader } from '@/components/shared/page-header';
 import { StatCard } from '@/components/shared/stat-card';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from '@/components/ui/dialog';
 import { SubscriptionForm } from '@/components/forms/subscription-form';
+import { FormModal } from '@/components/shared/form-modal';
 import type { SubscriptionFormValues } from '@/components/forms/subscription-form';
 import { SubscriptionCard } from '@/components/shared/subscription-card';
-import { Input } from '@/components/ui/input';
 import {
   Select,
   SelectContent,
@@ -36,9 +19,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { EmptyState } from '@/components/shared/empty-state';
+import { DataView } from '@/components/shared/data-view';
 import { ConfirmationDialog } from '@/components/shared/confirmation-dialog';
 import { PaginationControls } from '@/components/shared/pagination-controls';
+import { StatCardsSkeleton } from '@/components/shared/skeletons'; // Added StatCardsSkeleton
 import { cn } from '@/lib/utils';
 import { useLocale } from '@/providers/locale-provider';
 import { DEFAULT_CURRENCY, ITEMS_PER_PAGE } from '@/lib/constants';
@@ -140,178 +124,133 @@ export function SubscriptionsContent() {
         </Button>
       </PageHeader>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <StatCard
-          label={t('common.active', 'Active')}
-          value={stats?.activeCount || 0}
-          subtext={t('subscriptions.activeServices', 'Active Subscriptions')}
-          icon={Activity}
-          iconColorClass="text-teal-600 dark:text-teal-400"
-          iconBgClass="bg-teal-100 dark:bg-teal-900/30"
-        />
-        <StatCard
-          label={t('common.inactive', 'Inactive')}
-          value={stats?.inactiveCount || 0}
-          subtext={t('subscriptions.inactiveServices', 'Inactive Subscriptions')}
-          icon={PauseCircle}
-          iconColorClass="text-orange-600 dark:text-orange-400"
-          iconBgClass="bg-orange-100 dark:bg-orange-900/30"
-        />
-        <StatCard
-          label={t('dashboard.monthly', 'Monthly')}
-          value={formatCurrency(stats?.monthlyTotal || 0)}
-          subtext={t('subscriptions.monthlyAvg', 'Monthly Total')}
-          icon={DollarSign}
-          iconColorClass="text-blue-600 dark:text-blue-400"
-          iconBgClass="bg-blue-100 dark:bg-blue-900/30"
-        />
-        <StatCard
-          label={t('dashboard.yearly', 'Yearly')}
-          value={formatCurrency(stats?.yearlyTotal || 0)}
-          subtext={t('subscriptions.yearlyProjection', 'Yearly Total')}
-          icon={Calendar}
-          iconColorClass="text-purple-600 dark:text-purple-400"
-          iconBgClass="bg-purple-100 dark:bg-purple-900/30"
-        />
-      </div>
+      {/* Stats Cards */}
+      {isLoading && !stats ? (
+        <StatCardsSkeleton />
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <StatCard
+            label={t('subscriptions.active', 'Active')}
+            value={stats?.activeCount || 0}
+            subtext={t('subscriptions.activeServices', 'Active Subscriptions')}
+            icon={CheckCircle}
+            iconColorClass="text-emerald-600 dark:text-emerald-400"
+            iconBgClass="bg-emerald-100 dark:bg-emerald-900/30"
+          />
+          <StatCard
+            label={t('subscriptions.inactive', 'Inactive')}
+            value={stats?.inactiveCount || 0}
+            subtext={t('subscriptions.inactiveServices', 'Inactive Subscriptions')}
+            icon={PauseCircle}
+            iconColorClass="text-orange-600 dark:text-orange-400"
+            iconBgClass="bg-orange-100 dark:bg-orange-900/30"
+          />
+          <StatCard
+            label={t('dashboard.monthly', 'Monthly')}
+            value={formatCurrency(stats?.monthlyTotal || 0)}
+            subtext={t('subscriptions.monthlyAvg', 'Monthly Total')}
+            icon={DollarSign}
+            iconColorClass="text-blue-600 dark:text-blue-400"
+            iconBgClass="bg-blue-100 dark:bg-blue-900/30"
+          />
+          <StatCard
+            label={t('dashboard.yearly', 'Yearly')}
+            value={formatCurrency(stats?.yearlyTotal || 0)}
+            subtext={t('subscriptions.yearlyProjection', 'Yearly Total')}
+            icon={Calendar}
+            iconColorClass="text-purple-600 dark:text-purple-400"
+            iconBgClass="bg-purple-100 dark:bg-purple-900/30"
+          />
+        </div>
+      )}
 
-      {/* Main Content Card */}
-      <div className="bg-card rounded-2xl shadow-sm border border-border overflow-hidden">
-        <div className="px-6 py-5 border-b border-border flex flex-col md:flex-row gap-4 justify-between items-center">
-          <div className="flex flex-col text-center md:text-left">
-            <h2 className="text-xl font-bold text-foreground">
-              {t('subscriptions.all', 'All Subscriptions')}
-            </h2>
-            {subscriptions.length > 0 && (
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {t('common.showing', 'Showing')} {(page - 1) * ITEMS_PER_PAGE + 1}-
-                {Math.min(page * ITEMS_PER_PAGE, total)} {t('common.of', 'of')} {total}
-              </p>
-            )}
-          </div>
-
-          {/* Filters */}
-          <div className="flex flex-col md:flex-row gap-3 w-full md:w-auto">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input
-                placeholder={t('actions.search', 'Search...')}
-                className="pl-10 w-full md:w-64 bg-background"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-
-            <Select value={categoryId} onValueChange={setCategoryId}>
-              <SelectTrigger className="w-full md:w-[180px] bg-background">
-                <SelectValue placeholder={t('subscriptions.category', 'Category')} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">
-                  {t('subscriptions.allCategories', 'All Categories')}
+      <DataView
+        title={t('subscriptions.all', 'All Subscriptions')}
+        total={total}
+        page={page}
+        itemsPerPage={ITEMS_PER_PAGE}
+        search={search}
+        onSearchChange={setSearch}
+        view={view}
+        onViewChange={setView}
+        isLoading={isLoading}
+        filters={
+          <Select value={categoryId} onValueChange={setCategoryId}>
+            <SelectTrigger className="w-full md:w-[180px] bg-background">
+              <SelectValue placeholder={t('subscriptions.category', 'Category')} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">
+                {t('subscriptions.allCategories', 'All Categories')}
+              </SelectItem>
+              {categories.map((cat: Category) => (
+                <SelectItem key={cat.id} value={cat.id}>
+                  {cat.isSystem
+                    ? t(`categories.names.${cat.name.toLowerCase()}`, cat.name)
+                    : cat.name}
                 </SelectItem>
-                {categories.map((cat: Category) => (
-                  <SelectItem key={cat.id} value={cat.id}>
-                    {cat.isSystem
-                      ? t(`categories.names.${cat.name.toLowerCase()}`, cat.name)
-                      : cat.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <div className="flex bg-background rounded-lg p-1 shadow-sm border border-border">
-              <Button
-                variant={view === 'grid' ? 'secondary' : 'ghost'}
-                size="icon"
-                className="h-8 w-8 rounded-md"
-                onClick={() => setView('grid')}
-              >
-                <LayoutGrid className="w-4 h-4" />
-              </Button>
-              <Button
-                variant={view === 'list' ? 'secondary' : 'ghost'}
-                size="icon"
-                className="h-8 w-8 rounded-md"
-                onClick={() => setView('list')}
-              >
-                <ListIcon className="w-4 h-4" />
-              </Button>
-            </div>
-          </div>
-        </div>
-
-        <div className="p-6">
-          {isLoading ? (
-            <div className="flex items-center justify-center p-20">
-              <Loader2 className="w-8 h-8 animate-spin text-primary" />
-            </div>
-          ) : subscriptions.length > 0 ? (
-            <>
-              <div
-                className={cn(
-                  'grid gap-6',
-                  view === 'grid' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3' : 'grid-cols-1'
-                )}
-              >
-                {subscriptions.map((sub) => (
-                  <SubscriptionCard
-                    key={sub.id}
-                    subscription={sub}
-                    onEdit={handleOpenEdit}
-                    onDelete={setDeletingId}
-                  />
-                ))}
-              </div>
-              <PaginationControls
-                currentPage={page}
-                totalPages={totalPages}
-                onPageChange={handlePageChange}
-                isLoading={isLoading}
-              />
-            </>
-          ) : (
-            <EmptyState
-              title={t('subscriptions.noFound', 'No subscriptions found')}
-              description={
-                search || categoryId !== 'all'
-                  ? t('subscriptions.adjustFilters', 'Try adjusting your filters.')
-                  : t('subscriptions.noActive', "You haven't added any subscriptions yet.")
-              }
-              action={
-                !(search || categoryId !== 'all') && (
-                  <Button onClick={handleOpenCreate}>
-                    {t('subscriptions.addFirst', 'Add your first subscription')}
-                  </Button>
-                )
-              }
-            />
-          )}
-        </div>
-      </div>
-
-      {/* Modals */}
-      <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-        <DialogContent className="sm:max-w-[600px] overflow-y-auto max-h-[90vh]">
-          <DialogHeader>
-            <DialogTitle>
-              {editingSubscription
-                ? t('subscriptions.edit', 'Edit Subscription')
-                : t('subscriptions.add', 'Add Subscription')}
-            </DialogTitle>
-            <DialogDescription>
-              {t('subscriptions.formDescription', 'Enter the details of your subscription.')}
-            </DialogDescription>
-          </DialogHeader>
-          <SubscriptionForm
-            initialValues={editingSubscription}
-            onSubmit={handleSubmit}
-            onCancel={() => setIsFormOpen(false)}
+              ))}
+            </SelectContent>
+          </Select>
+        }
+        pagination={
+          <PaginationControls
+            currentPage={page}
+            totalPages={totalPages}
+            onPageChange={handlePageChange}
             isLoading={isLoading}
           />
-        </DialogContent>
-      </Dialog>
+        }
+        emptyStateTitle={t('subscriptions.noFound', 'No subscriptions found')}
+        emptyStateDescription={
+          search || categoryId !== 'all'
+            ? t('subscriptions.adjustFilters', 'Try adjusting your filters.')
+            : t('subscriptions.noActive', "You haven't added any subscriptions yet.")
+        }
+        emptyStateAction={
+          !(search || categoryId !== 'all') && (
+            <Button onClick={handleOpenCreate}>
+              {t('subscriptions.addFirst', 'Add your first subscription')}
+            </Button>
+          )
+        }
+      >
+        <div
+          className={cn(
+            'grid gap-6',
+            view === 'grid' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3' : 'grid-cols-1'
+          )}
+        >
+          {subscriptions.map((sub) => (
+            <SubscriptionCard
+              key={sub.id}
+              subscription={sub}
+              onEdit={() => handleOpenEdit(sub)}
+              onDelete={() => setDeletingId(sub.id)}
+            />
+          ))}
+        </div>
+      </DataView>
+
+      {/* Modals */}
+      <FormModal
+        open={isFormOpen}
+        onOpenChange={setIsFormOpen}
+        title={
+          editingSubscription
+            ? t('subscriptions.edit', 'Edit Subscription')
+            : t('subscriptions.add', 'Add Subscription')
+        }
+        description={t('subscriptions.formDescription', 'Enter the details of your subscription.')}
+        maxWidth="lg"
+      >
+        <SubscriptionForm
+          initialValues={editingSubscription}
+          onSubmit={handleSubmit}
+          onCancel={() => setIsFormOpen(false)}
+          isLoading={isLoading}
+        />
+      </FormModal>
 
       <ConfirmationDialog
         open={!!deletingId}

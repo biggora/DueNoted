@@ -30,6 +30,8 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { DocumentTypesSettings } from '@/components/settings/document-types-settings';
 import { useLocale } from '@/providers/locale-provider';
+import { PageHeader } from '@/components/shared/page-header';
+import { PasswordStrengthIndicator } from '@/components/shared/password-strength-indicator';
 import {
   CURRENCY_OPTIONS,
   LOCALE_OPTIONS,
@@ -216,12 +218,10 @@ export default function SettingsPage() {
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold text-foreground">{t('settings.title', 'Settings')}</h1>
-        <p className="text-muted-foreground mt-1">
-          {t('settings.subtitle', 'Manage your preferences')}
-        </p>
-      </div>
+      <PageHeader
+        title={t('settings.title', 'Settings')}
+        description={t('settings.subtitle', 'Manage your preferences')}
+      />
 
       <div className="grid lg:grid-cols-3 gap-8">
         {/* Main Content */}
@@ -574,6 +574,7 @@ export default function SettingsPage() {
                   placeholder={t('settings.enterNewPassword')}
                   className="bg-background"
                 />
+                <PasswordStrengthIndicator password={passwordChange.newPassword} />
               </div>
 
               <div className="space-y-2">

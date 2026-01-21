@@ -11,7 +11,6 @@ interface StatCardProps {
   iconColorClass?: string;
   iconBgClass?: string;
   trend?: number;
-  _trendLabel?: string;
   borderColorClass?: string;
   className?: string;
 }
@@ -24,7 +23,6 @@ export function StatCard({
   iconColorClass = 'text-primary',
   iconBgClass = 'bg-primary/10',
   trend,
-  _trendLabel,
   borderColorClass,
   className,
 }: StatCardProps) {
