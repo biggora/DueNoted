@@ -1,11 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Repeat, DollarSign, Calendar, FileText, ArrowUpRight, ArrowDownRight } from 'lucide-react';
+import { Repeat, DollarSign, Calendar, FileText } from 'lucide-react';
 import { useLocale } from '@/providers/locale-provider';
 import { DEFAULT_CURRENCY } from '@/lib/constants';
 import { Skeleton } from '@/components/ui/skeleton';
-import { cn } from '@/lib/utils';
+import { StatCard } from '@/components/shared/stat-card';
 
 interface SummaryStats {
   monthlyTotal: number;
@@ -114,40 +114,17 @@ export function StatsCards() {
   return (
     <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
       {cards.map((card, index) => (
-        <div
+        <StatCard
           key={index}
-          className={cn(
-            'bg-card rounded-2xl p-6 shadow-sm border transition-all',
-            card.borderColor || 'border-border'
-          )}
-        >
-          <div className="flex items-center justify-between mb-4">
-            <div className={`w-12 h-12 ${card.color} rounded-xl flex items-center justify-center`}>
-              <card.icon className={`h-6 w-6 ${card.textColor}`} />
-            </div>
-            <span className="text-xs font-medium text-muted-foreground uppercase">
-              {card.label}
-            </span>
-          </div>
-          <div className="flex items-baseline gap-2 mb-1">
-            <div className="text-3xl font-bold text-foreground">{card.value}</div>
-            {card.trend !== undefined && card.trend !== 0 && (
-              <div
-                className={`flex items-center text-xs font-medium ${
-                  card.trend > 0 ? 'text-red-500' : 'text-emerald-500'
-                }`}
-              >
-                {card.trend > 0 ? (
-                  <ArrowUpRight className="h-3 w-3 mr-0.5" />
-                ) : (
-                  <ArrowDownRight className="h-3 w-3 mr-0.5" />
-                )}
-                {Math.abs(card.trend)}%
-              </div>
-            )}
-          </div>
-          <div className="text-sm text-muted-foreground">{card.subtext}</div>
-        </div>
+          label={card.label}
+          value={card.value}
+          subtext={card.subtext}
+          icon={card.icon}
+          iconColorClass={card.textColor}
+          iconBgClass={card.color}
+          trend={card.trend}
+          borderColorClass={card.borderColor}
+        />
       ))}
     </div>
   );

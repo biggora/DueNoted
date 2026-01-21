@@ -7,6 +7,7 @@ import { RecentSubscriptions } from '@/components/dashboard/recent-subscriptions
 import { useLocale } from '@/providers/locale-provider';
 import Link from 'next/link';
 import { Plus, FilePlus, Bell } from 'lucide-react';
+import { PageHeader } from '@/components/shared/page-header';
 
 export function DashboardContent() {
   const { t } = useLocale();
@@ -14,12 +15,10 @@ export function DashboardContent() {
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold text-foreground">{t('common.dashboard')}</h1>
-        <p className="text-muted-foreground mt-1">
-          {t('dashboard.welcome', "Welcome back! Here's your overview.")}
-        </p>
-      </div>
+      <PageHeader
+        title={t('common.dashboard')}
+        description={t('dashboard.welcome', "Welcome back! Here's your overview.")}
+      />
 
       {/* Stats Cards */}
       <StatsCards />
@@ -63,21 +62,21 @@ export function DashboardContent() {
             <div className="space-y-3">
               <Link
                 href="/subscriptions?new=true"
-                className="block w-full py-3 bg-white/20 backdrop-blur-sm text-white text-center font-medium rounded-lg hover:bg-white/30 transition-colors whitespace-nowrap flex items-center justify-center"
+                className="block w-full py-3 bg-white/20 backdrop-blur-sm text-white text-center font-medium rounded-lg hover:bg-white/30 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none transition-colors whitespace-nowrap flex items-center justify-center"
               >
                 <Plus className="mr-2 h-5 w-5" />
                 {t('dashboard.addSubscription', 'Add Subscription')}
               </Link>
               <Link
                 href="/documents?new=true"
-                className="block w-full py-3 bg-white/20 backdrop-blur-sm text-white text-center font-medium rounded-lg hover:bg-white/30 transition-colors whitespace-nowrap flex items-center justify-center"
+                className="block w-full py-3 bg-white/20 backdrop-blur-sm text-white text-center font-medium rounded-lg hover:bg-white/30 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none transition-colors whitespace-nowrap flex items-center justify-center"
               >
                 <FilePlus className="mr-2 h-5 w-5" />
                 {t('dashboard.addDocument', 'Add Document')}
               </Link>
               <Link
                 href="/notifications"
-                className="block w-full py-3 bg-white/20 backdrop-blur-sm text-white text-center font-medium rounded-lg hover:bg-white/30 transition-colors whitespace-nowrap flex items-center justify-center"
+                className="block w-full py-3 bg-white/20 backdrop-blur-sm text-white text-center font-medium rounded-lg hover:bg-white/30 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none transition-colors whitespace-nowrap flex items-center justify-center"
               >
                 <Bell className="mr-2 h-5 w-5" />
                 {t('dashboard.viewNotifications', 'View Notifications')}

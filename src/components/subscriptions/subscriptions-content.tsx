@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import {
   Plus,
   Search,
-  Repeat,
+  Activity,
   DollarSign,
   Calendar,
   LayoutGrid,
@@ -16,6 +16,8 @@ import {
   Loader2,
   PauseCircle,
 } from 'lucide-react';
+import { PageHeader } from '@/components/shared/page-header';
+import { StatCard } from '@/components/shared/stat-card';
 import {
   Dialog,
   DialogContent,
@@ -27,7 +29,6 @@ import { SubscriptionForm } from '@/components/forms/subscription-form';
 import type { SubscriptionFormValues } from '@/components/forms/subscription-form';
 import { SubscriptionCard } from '@/components/shared/subscription-card';
 import { Input } from '@/components/ui/input';
-import { CurrencyDisplay } from '@/components/shared/currency-display';
 import {
   Select,
   SelectContent,
@@ -43,7 +44,7 @@ import { useLocale } from '@/providers/locale-provider';
 import { DEFAULT_CURRENCY, ITEMS_PER_PAGE } from '@/lib/constants';
 
 export function SubscriptionsContent() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const {
     subscriptions,
     stats,
@@ -64,9 +65,17 @@ export function SubscriptionsContent() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const [search, setSearch] = useState('');
-  const debouncedSearch = useDebounce(search, 500);
   const [categoryId, setCategoryId] = useState<string>('all');
   const [view, setView] = useState<'grid' | 'list'>('grid');
+
+  const debouncedSearch = useDebounce(search, 500);
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat(locale === 'ru' ? 'ru-RU' : 'en-US', {
+      style: 'currency',
+      currency: DEFAULT_CURRENCY,
+    }).format(amount);
+  };
 
   // Server-side filtering and pagination
   useEffect(() => {
@@ -121,77 +130,50 @@ export function SubscriptionsContent() {
 
   return (
     <div className="space-y-8">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">
-            {t('subscriptions.title', 'Subscriptions')}
-          </h1>
-          <p className="text-muted-foreground mt-1">
-            {t('subscriptions.subtitle', 'Manage all your recurring subscriptions')}
-          </p>
-        </div>
-
-        <Button onClick={handleOpenCreate} className="w-full md:w-auto">
-          <Plus className="w-4 h-4 mr-2" />
-          <span className="md:hidden">{t('actions.add', 'Add')}</span>
-          <span className="hidden md:inline">{t('subscriptions.add', 'Add Subscription')}</span>
+      <PageHeader
+        title={t('subscriptions.title', 'Subscriptions')}
+        description={t('subscriptions.subtitle', 'Manage all your recurring subscriptions')}
+      >
+        <Button onClick={handleOpenCreate}>
+          <Plus className="mr-2 h-4 w-4" />
+          {t('subscriptions.add', 'Add Subscription')}
         </Button>
-      </div>
+      </PageHeader>
 
-      {/* Stats Cards */}
-      <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className="bg-card rounded-2xl p-6 shadow-sm border border-border">
-          <div className="flex items-center justify-between mb-4">
-            <div className="w-12 h-12 bg-teal-100 dark:bg-teal-900/30 rounded-xl flex items-center justify-center">
-              <Repeat className="h-6 w-6 text-teal-600 dark:text-teal-400" />
-            </div>
-          </div>
-          <div className="text-3xl font-bold text-foreground mb-1">{stats?.activeCount || 0}</div>
-          <div className="text-sm text-muted-foreground">
-            {t('subscriptions.activeServices', 'Active Subscriptions')}
-          </div>
-        </div>
-
-        <div className="bg-card rounded-2xl p-6 shadow-sm border border-border">
-          <div className="flex items-center justify-between mb-4">
-            <div className="w-12 h-12 bg-orange-100 dark:bg-orange-900/30 rounded-xl flex items-center justify-center">
-              <PauseCircle className="h-6 w-6 text-orange-600 dark:text-orange-400" />
-            </div>
-          </div>
-          <div className="text-3xl font-bold text-foreground mb-1">{stats?.inactiveCount || 0}</div>
-          <div className="text-sm text-muted-foreground">
-            {t('subscriptions.inactiveServices', 'Inactive Subscriptions')}
-          </div>
-        </div>
-
-        <div className="bg-card rounded-2xl p-6 shadow-sm border border-border">
-          <div className="flex items-center justify-between mb-4">
-            <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900/30 rounded-xl flex items-center justify-center">
-              <DollarSign className="h-6 w-6 text-blue-600 dark:text-blue-400" />
-            </div>
-          </div>
-          <div className="text-3xl font-bold text-foreground mb-1">
-            <CurrencyDisplay amount={stats?.monthlyTotal || 0} currency={DEFAULT_CURRENCY} />
-          </div>
-          <div className="text-sm text-muted-foreground">
-            {t('subscriptions.monthlyAvg', 'Monthly Total')}
-          </div>
-        </div>
-
-        <div className="bg-card rounded-2xl p-6 shadow-sm border border-border">
-          <div className="flex items-center justify-between mb-4">
-            <div className="w-12 h-12 bg-purple-100 dark:bg-purple-900/30 rounded-xl flex items-center justify-center">
-              <Calendar className="h-6 w-6 text-purple-600 dark:text-purple-400" />
-            </div>
-          </div>
-          <div className="text-3xl font-bold text-foreground mb-1">
-            <CurrencyDisplay amount={stats?.yearlyTotal || 0} currency={DEFAULT_CURRENCY} />
-          </div>
-          <div className="text-sm text-muted-foreground">
-            {t('subscriptions.yearlyProjection', 'Yearly Total')}
-          </div>
-        </div>
+      {/* Stats Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <StatCard
+          label={t('common.active', 'Active')}
+          value={stats?.activeCount || 0}
+          subtext={t('subscriptions.activeServices', 'Active Subscriptions')}
+          icon={Activity}
+          iconColorClass="text-teal-600 dark:text-teal-400"
+          iconBgClass="bg-teal-100 dark:bg-teal-900/30"
+        />
+        <StatCard
+          label={t('common.inactive', 'Inactive')}
+          value={stats?.inactiveCount || 0}
+          subtext={t('subscriptions.inactiveServices', 'Inactive Subscriptions')}
+          icon={PauseCircle}
+          iconColorClass="text-orange-600 dark:text-orange-400"
+          iconBgClass="bg-orange-100 dark:bg-orange-900/30"
+        />
+        <StatCard
+          label={t('dashboard.monthly', 'Monthly')}
+          value={formatCurrency(stats?.monthlyTotal || 0)}
+          subtext={t('subscriptions.monthlyAvg', 'Monthly Total')}
+          icon={DollarSign}
+          iconColorClass="text-blue-600 dark:text-blue-400"
+          iconBgClass="bg-blue-100 dark:bg-blue-900/30"
+        />
+        <StatCard
+          label={t('dashboard.yearly', 'Yearly')}
+          value={formatCurrency(stats?.yearlyTotal || 0)}
+          subtext={t('subscriptions.yearlyProjection', 'Yearly Total')}
+          icon={Calendar}
+          iconColorClass="text-purple-600 dark:text-purple-400"
+          iconBgClass="bg-purple-100 dark:bg-purple-900/30"
+        />
       </div>
 
       {/* Main Content Card */}
