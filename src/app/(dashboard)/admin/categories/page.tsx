@@ -7,6 +7,7 @@ import { Plus } from 'lucide-react';
 import { CategoryForm, CategoryFormValues } from '@/components/forms/category-form';
 import { toast } from 'sonner';
 import { useLocale } from '@/providers/locale-provider';
+import { useDocumentTitle } from '@/hooks/use-document-title';
 import { FormModal } from '@/components/shared/form-modal';
 import { ConfirmationDialog } from '@/components/shared/confirmation-dialog';
 import { SortableCategoryList } from '@/components/admin/sortable-category-list';
@@ -25,6 +26,7 @@ interface Category {
 
 export default function AdminCategoriesPage() {
   const { t } = useLocale();
+  useDocumentTitle(t('admin.categories', 'System Categories'));
   const [categories, setCategories] = useState<Category[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState('');

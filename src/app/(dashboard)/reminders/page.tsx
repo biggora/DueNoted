@@ -25,6 +25,7 @@ import {
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useReminders, Reminder } from '@/hooks/use-reminders';
 import { useKeyShortcut } from '@/hooks/use-keyboard-shortcut';
+import { useDocumentTitle } from '@/hooks/use-document-title';
 import { ReminderItem } from '@/components/shared/reminder-item';
 import { ReminderCalendar } from '@/components/shared/reminder-calendar';
 import { ReminderForm } from '@/components/forms/reminder-form';
@@ -39,6 +40,7 @@ type ViewMode = 'list' | 'calendar';
 
 export default function RemindersPage() {
   const { t } = useLocale();
+  useDocumentTitle(t('reminders.title'));
   const [activeTab, setActiveTab] = useState<'pending' | 'completed' | 'all'>('pending');
   const [viewMode, setViewMode] = useState<ViewMode>('list');
   const { reminders, isLoading, createReminder, updateReminder, deleteReminder, toggleComplete } =

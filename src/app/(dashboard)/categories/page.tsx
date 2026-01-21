@@ -19,9 +19,11 @@ import { PageHeader } from '@/components/shared/page-header';
 import { StatCard } from '@/components/shared/stat-card';
 import { FormModal } from '@/components/shared/form-modal';
 import { ConfirmationDialog } from '@/components/shared/confirmation-dialog';
+import { useDocumentTitle } from '@/hooks/use-document-title';
 
 export default function CategoriesPage() {
   const { t } = useLocale();
+  useDocumentTitle(t('categories.title'));
   const { categories, isLoading, createCategory, updateCategory, deleteCategory } = useCategories();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);

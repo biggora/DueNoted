@@ -19,6 +19,7 @@ import { SmtpConfigForm } from '@/components/forms/smtp-config-form';
 import { WebhookConfigForm } from '@/components/forms/webhook-config-form';
 import { ReminderDefaultsForm } from '@/components/forms/reminder-defaults-form';
 import { useLocale } from '@/providers/locale-provider';
+import { useDocumentTitle } from '@/hooks/use-document-title';
 import type { ReminderDefaults } from '@/lib/settings';
 
 interface SmtpConfig {
@@ -47,6 +48,7 @@ interface SettingsData {
 
 export default function AdminSettingsPage() {
   const { t } = useLocale();
+  useDocumentTitle(t('admin.systemSettings', 'System Settings'));
   const [settings, setSettings] = useState<SettingsData | null>(null);
   const [loading, setLoading] = useState(true);
 

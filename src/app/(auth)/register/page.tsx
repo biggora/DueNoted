@@ -3,10 +3,12 @@
 import { RegisterForm } from '@/components/forms/register-form';
 import Link from 'next/link';
 import { useLocale } from '@/providers/locale-provider';
+import { useDocumentTitle } from '@/hooks/use-document-title';
 import { AuthLayout } from '@/components/layout/auth-layout';
 
 export default function RegisterPage() {
   const { t } = useLocale();
+  useDocumentTitle(t('auth.register', 'Register'));
 
   return (
     <AuthLayout

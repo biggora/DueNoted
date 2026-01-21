@@ -9,6 +9,7 @@ import { format } from 'date-fns';
 import { UserForm, UserFormValues } from '@/components/forms/user-form';
 import { toast } from 'sonner';
 import { useLocale } from '@/providers/locale-provider';
+import { useDocumentTitle } from '@/hooks/use-document-title';
 import { LocaleCode, UserTheme } from '@/config';
 import { DataTable } from '@/components/shared/data-table';
 import { FormModal } from '@/components/shared/form-modal';
@@ -29,6 +30,7 @@ interface User {
 
 export default function AdminUsersPage() {
   const { t } = useLocale();
+  useDocumentTitle(t('admin.users', 'Users'));
   const [users, setUsers] = useState<User[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState('');

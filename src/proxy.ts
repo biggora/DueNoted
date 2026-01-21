@@ -49,7 +49,7 @@ function checkRateLimit(ip: string, limit: number = 60): boolean {
   return record.count > limit;
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   logger.info({ msg: 'Incoming Request', method: request.method, url: pathname });
 

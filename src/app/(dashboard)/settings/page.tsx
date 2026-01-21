@@ -30,6 +30,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { DocumentTypesSettings } from '@/components/settings/document-types-settings';
 import { useLocale } from '@/providers/locale-provider';
+import { useDocumentTitle } from '@/hooks/use-document-title';
 import { PageHeader } from '@/components/shared/page-header';
 import { PasswordStrengthIndicator } from '@/components/shared/password-strength-indicator';
 import {
@@ -73,6 +74,7 @@ interface PasswordChange {
 
 export default function SettingsPage() {
   const { t, setLocale, locale: currentLocale } = useLocale();
+  useDocumentTitle(t('settings.title', 'Settings'));
   const [settings, setSettings] = useState<UserSettings>({
     name: '',
     locale: 'ru',

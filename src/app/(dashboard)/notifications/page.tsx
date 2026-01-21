@@ -32,9 +32,11 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { toast } from 'sonner';
 import { Settings, ArrowRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { useDocumentTitle } from '@/hooks/use-document-title';
 
 export default function NotificationsPage() {
   const { t } = useLocale();
+  useDocumentTitle(t('notifications.title'));
   const router = useRouter();
   const [page, setPage] = useState(1);
   const [filterType, setFilterType] = useState<string>('all');
