@@ -1,15 +1,17 @@
 version: '3.8'
 services:
-  noteme:
-    build: .
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        - JWT_SECRET=this-is-a-dummy-secret-for-build-time
+    container_name: noteme
     ports:
       - '3000:3000'
     volumes:
       - ./data:/app/data # SQLite database
+    env_file:
+      - .env
     environment:
-      - DATABASE_URL=file:./data/noteme.db
-      - JWT_SECRET=${JWT_SECRET}
-      - SMTP_HOST=${SMTP_HOST}
-      - SMTP_PORT=${SMTP_PORT}
-      - SMTP_USER=${SMTP_USER}
-      - SMTP_PASS=${SMTP_PASS}
+      - DATABASE_URL=file:/app/data/noteme.db

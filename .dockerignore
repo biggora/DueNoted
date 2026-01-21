@@ -1,0 +1,53 @@
+
+# See https://docs.docker.com/engine/reference/builder/#dockerignore-file
+# For more information, please see the documentation for DotNet
+# https://docs.microsoft.com/en-us/dotnet/core/docker/docker-basics-dotnet-core
+#
+# Bins, Objs, and other build artifacts
+**/bin
+**/obj
+**/out
+
+# Project/Solution files
+**/*.sln
+**/*.sln.DotSettings.user
+
+# User-specific files
+**/*.user
+**/*.suo
+
+# Build-related files
+.build/
+.next/
+.swc/
+
+# IDE/Editor files
+.idea/
+.vscode/
+*.code-workspace
+
+# Other
+.env
+.env*.local
+.git/
+.gitignore
+.dockerignore
+Dockerfile
+docker-compose.yml
+README.md
+LICENSE
+
+# Node
+node_modules/
+npm-debug.log
+.pnpm-store/
+      
+# Playwright
+playwright-report/
+test-results/
+
+# Mikro-orm
+temp/
+**/temp/
+.cache
+!**/migrations/.snapshot-*.json
