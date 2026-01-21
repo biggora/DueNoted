@@ -3,12 +3,12 @@ import { BaseEntity } from './BaseEntity';
 
 @Entity()
 export class Setting extends BaseEntity {
-  @Property({ unique: true })
+  @Property({ type: 'string', unique: true })
   key!: string;
 
   @Property({ type: 'text' })
   value!: string;
 
-  @Property({ nullable: true })
+  @Property({ type: 'string', nullable: true })
   description?: string;
 }

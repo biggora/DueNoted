@@ -5,9 +5,9 @@ export abstract class BaseEntity {
   @PrimaryKey({ type: 'uuid' })
   id: string = v4();
 
-  @Property()
+  @Property({ type: 'datetime' })
   createdAt: Date = new Date();
 
-  @Property({ onUpdate: () => new Date() })
+  @Property({ type: 'datetime', onUpdate: () => new Date() })
   updatedAt: Date = new Date();
 }

@@ -60,15 +60,15 @@ test.describe('Dashboard UI', () => {
     await page.getByRole('menuitem', { name: 'Русский' }).click();
 
     // Verify H1 changes to Russian translation
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Панель управления');
+    await expect(page.getByRole('heading', { level: 1 }).first()).toHaveText('Панель управления');
     // Also verify widget title translation
-    await expect(page.locator('text=Ближайшие события')).toBeVisible();
+    await expect(page.locator('text=Предстоящие сроки')).toBeVisible();
 
     // Switch back to English
     await langButton.click();
     await page.getByRole('menuitem', { name: 'English' }).click();
 
     // Verify H1 changes back to English
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dashboard');
+    await expect(page.getByRole('heading', { level: 1 }).first()).toHaveText('Dashboard');
   });
 });

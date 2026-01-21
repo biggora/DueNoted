@@ -4,13 +4,13 @@ import type { User } from './User';
 
 @Entity()
 export class PasswordResetToken extends BaseEntity {
-  @Property()
+  @Property({ type: 'string' })
   token!: string;
 
-  @Property()
+  @Property({ type: 'datetime' })
   expiresAt!: Date;
 
-  @Property({ default: false })
+  @Property({ type: 'boolean', default: false })
   used: boolean = false;
 
   @ManyToOne('User')

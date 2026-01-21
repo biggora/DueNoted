@@ -22,15 +22,15 @@ export enum UserRole {
 @Entity()
 export class User extends BaseEntity {
   /** Unique email address for authentication */
-  @Property({ unique: true })
+  @Property({ type: 'string', unique: true })
   email!: string;
 
   /** Hashed password using bcrypt */
-  @Property()
+  @Property({ type: 'string' })
   passwordHash!: string;
 
   /** User's display name */
-  @Property()
+  @Property({ type: 'string' })
   name!: string;
 
   /** User role determining access permissions */
@@ -38,15 +38,15 @@ export class User extends BaseEntity {
   role: UserRole = UserRole.USER;
 
   /** User's preferred locale for localization (e.g., 'en-US', 'fr-FR') */
-  @Property({ default: DEFAULT_LOCALE })
+  @Property({ type: 'string', default: DEFAULT_LOCALE })
   locale: string = DEFAULT_LOCALE;
 
   /** User's theme preference (light, dark, or system) */
-  @Property({ default: UserThemes.SYSTEM })
+  @Property({ type: 'string', default: UserThemes.SYSTEM })
   theme: string = UserThemes.SYSTEM;
 
   /** Default currency for displaying amounts (e.g., 'USD', 'EUR') */
-  @Property({ default: DEFAULT_CURRENCY })
+  @Property({ type: 'string', default: DEFAULT_CURRENCY })
   currency: string = DEFAULT_CURRENCY;
 
   /**

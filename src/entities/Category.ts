@@ -5,19 +5,19 @@ import type { Subscription } from './Subscription';
 
 @Entity()
 export class Category extends BaseEntity {
-  @Property()
+  @Property({ type: 'string' })
   name!: string;
 
-  @Property()
+  @Property({ type: 'string' })
   color!: string;
 
-  @Property({ nullable: true })
+  @Property({ type: 'string', nullable: true })
   icon?: string | undefined;
 
-  @Property()
+  @Property({ type: 'boolean' })
   isSystem!: boolean;
 
-  @Property({ default: 0 })
+  @Property({ type: 'number', default: 0 })
   sortOrder: number = 0;
 
   @ManyToOne('User', { nullable: true })

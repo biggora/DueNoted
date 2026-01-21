@@ -18,7 +18,7 @@ test.describe('Documents API', () => {
     });
     expect(regResponse.status()).toBe(201);
     const regBody = await regResponse.json();
-    accessToken = regBody.accessToken;
+    accessToken = regBody.data.accessToken;
   });
 
   test('should create a document', async ({ apiClient }) => {

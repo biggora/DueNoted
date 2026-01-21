@@ -22,7 +22,7 @@ test.describe('Users/Admin API', () => {
       console.warn('Admin login failed. Ensure DatabaseSeeder has run.');
     } else {
       const body = await loginResponse.json();
-      adminToken = body.accessToken;
+      adminToken = body.data.accessToken;
     }
   });
 
@@ -117,7 +117,8 @@ test.describe('Users/Admin API', () => {
       name: 'Regular User',
     };
     const regResponse = await apiClient.post('/api/auth/register', { data: regUser });
-    const { accessToken } = await regResponse.json();
+    const regBody = await regResponse.json();
+    const accessToken = regBody.data.accessToken;
 
     // 2. Try to list users
     const response = await apiClient.get('/api/users', {

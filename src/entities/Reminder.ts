@@ -17,43 +17,43 @@ export enum NotifyVia {
 
 @Entity()
 export class Reminder extends BaseEntity {
-  @Property()
+  @Property({ type: 'boolean' })
   isActive: boolean = true;
 
   @ManyToOne('User')
   user!: User;
 
-  @Property()
+  @Property({ type: 'string' })
   title!: string;
 
-  @Property({ columnType: 'text', nullable: true })
+  @Property({ columnType: 'text', type: 'text', nullable: true })
   description?: string;
 
-  @Property()
+  @Property({ type: 'datetime' })
   dueDate!: Date;
 
   @Enum(() => ReminderPriority)
   priority: ReminderPriority = ReminderPriority.MEDIUM;
 
-  @Property()
+  @Property({ type: 'boolean' })
   isCompleted: boolean = false;
 
-  @Property({ nullable: true })
+  @Property({ type: 'string', nullable: true })
   entityType?: 'subscription' | 'document' | 'manual';
 
-  @Property({ nullable: true })
+  @Property({ type: 'string', nullable: true })
   entityId?: string;
 
-  @Property({ nullable: true })
+  @Property({ type: 'datetime', nullable: true })
   lastReminderSentAt?: Date;
 
   @Enum(() => NotifyVia)
   notifyVia: NotifyVia = NotifyVia.APP;
 
-  @Property({ nullable: true })
+  @Property({ type: 'string', nullable: true })
   webhookUrl?: string;
 
-  @Property({ nullable: true })
+  @Property({ type: 'number', nullable: true })
   reminderLeadTime?: number;
 
   @Enum({ items: () => ReminderRepeats, nullable: true })

@@ -75,11 +75,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     if (!res.ok) {
       const error = await res.json();
-      throw new Error(error.error || 'Login failed');
+      throw new Error(error.message || error.error || 'Login failed');
     }
 
     const responseData = await res.json();
-    setUser(responseData.user);
+    setUser(responseData.data.user);
     router.push('/');
     router.refresh();
   };
@@ -93,11 +93,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     if (!res.ok) {
       const error = await res.json();
-      throw new Error(error.error || 'Registration failed');
+      throw new Error(error.message || error.error || 'Registration failed');
     }
 
     const responseData = await res.json();
-    setUser(responseData.user);
+    setUser(responseData.data.user);
     router.push('/');
     router.refresh();
   };

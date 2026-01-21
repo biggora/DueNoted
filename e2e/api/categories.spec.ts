@@ -24,7 +24,7 @@ test.describe('Categories API', () => {
     });
     expect(regResponse.status()).toBe(201);
     const regBody = await regResponse.json();
-    accessToken = regBody.accessToken;
+    accessToken = regBody.data.accessToken;
   });
 
   test('should list categories (including system ones)', async ({ apiClient }) => {

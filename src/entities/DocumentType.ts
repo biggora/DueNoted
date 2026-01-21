@@ -4,12 +4,12 @@ import type { User } from './User';
 
 @Entity()
 export class DocumentType extends BaseEntity {
-  @Property()
+  @Property({ type: 'string' })
   name!: string;
 
   @ManyToOne('User', { nullable: true })
   user?: User;
 
-  @Property()
+  @Property({ type: 'boolean' })
   isSystem: boolean = false;
 }

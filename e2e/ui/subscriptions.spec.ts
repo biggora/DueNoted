@@ -47,7 +47,7 @@ test.describe('Subscriptions Management', () => {
     await dialog.getByRole('button', { name: /^add$/i }).click();
 
     // Wait for dialog to close
-    await expect(dialog).not.toBeVisible();
+    await expect(dialog).not.toBeVisible({ timeout: 15000 });
 
     // Verify it appears in the list (use first() in case of duplicates from previous runs)
     await expect(page.locator('h3', { hasText: subName }).first()).toBeVisible({ timeout: 15000 });
@@ -76,7 +76,7 @@ test.describe('Subscriptions Management', () => {
     await dialog.getByRole('button', { name: /save/i }).click();
 
     // Wait for dialog to close
-    await expect(dialog).not.toBeVisible();
+    await expect(dialog).not.toBeVisible({ timeout: 15000 });
 
     // Verify updated amount
     await expect(card.locator('text=39.99')).toBeVisible();

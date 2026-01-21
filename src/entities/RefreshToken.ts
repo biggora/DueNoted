@@ -4,18 +4,18 @@ import { User } from './User';
 
 @Entity()
 export class RefreshToken extends BaseEntity {
-  @Property()
+  @Property({ type: 'string' })
   tokenHash!: string;
 
   @ManyToOne(() => User)
   user!: User;
 
-  @Property()
+  @Property({ type: 'datetime' })
   expiresAt!: Date;
 
-  @Property()
+  @Property({ type: 'boolean' })
   revoked: boolean = false;
 
-  @Property({ nullable: true })
+  @Property({ type: 'string', nullable: true })
   replacedByTokenHash?: string;
 }

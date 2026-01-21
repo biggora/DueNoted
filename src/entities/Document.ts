@@ -10,48 +10,48 @@ import {
 @Entity()
 export class Document extends BaseEntity {
   /** Whether the document is currently active/valid */
-  @Property()
+  @Property({ type: 'boolean' })
   isActive: boolean = true;
 
   @ManyToOne('User')
   user!: User;
 
-  @Property()
+  @Property({ type: 'string' })
   name!: string;
 
-  @Property()
+  @Property({ type: 'string' })
   type!: DocumentType;
 
-  @Property({ nullable: true })
+  @Property({ type: 'string', nullable: true })
   customType?: string;
 
-  @Property({ nullable: true })
+  @Property({ type: 'string', nullable: true })
   documentNumber?: string;
 
-  @Property({ nullable: true })
+  @Property({ type: 'datetime', nullable: true })
   issueDate?: Date;
 
-  @Property()
+  @Property({ type: 'datetime' })
   expiryDate!: Date;
 
-  @Property({ nullable: true })
+  @Property({ type: 'string', nullable: true })
   issuingAuthority?: string;
 
-  @Property({ nullable: true })
+  @Property({ type: 'string', nullable: true })
   url?: string;
 
-  @Property({ nullable: true })
+  @Property({ type: 'string', nullable: true })
   notes?: string;
 
   /** Reminder lead time (1-3 weeks, 1-6 months) - null means no reminder */
-  @Property({ nullable: true })
+  @Property({ type: 'string', nullable: true })
   reminderLeadTime?: DocumentReminderLeadTime;
 
   /** Reminder repeat frequency (none, daily, weekly, monthly) */
-  @Property({ nullable: true })
+  @Property({ type: 'string', nullable: true })
   reminderRepeat?: DocumentReminderRepeat;
 
   /** When the last reminder was successfully sent for the current expiry cycle */
-  @Property({ nullable: true })
+  @Property({ type: 'datetime', nullable: true })
   lastReminderSentAt?: Date;
 }

@@ -69,7 +69,11 @@ test.describe('Authentication UI', () => {
     // Click Logout button in Sidebar
     // The sidebar might be collapsed on smaller screens, but Playwright usually handles it.
     // It has the text/tooltip "Logout"
-    await page.getByRole('button', { name: /logout/i }).click();
+    await page
+      .locator('button')
+      .filter({ has: page.locator('svg.lucide-log-out') })
+      .first()
+      .click();
 
     // Should be redirected to login
     await expect(page).toHaveURL(/\/login/);

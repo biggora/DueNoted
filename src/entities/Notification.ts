@@ -17,15 +17,15 @@ export class Notification extends BaseEntity {
   @ManyToOne('Reminder', { nullable: true })
   reminder?: Reminder;
 
-  @Property()
+  @Property({ type: 'string' })
   title!: string;
 
-  @Property()
+  @Property({ type: 'string' })
   message!: string;
 
   @Enum(() => NotificationType)
   type: NotificationType = NotificationType.INFO;
 
-  @Property()
+  @Property({ type: 'boolean' })
   isRead: boolean = false;
 }

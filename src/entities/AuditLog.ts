@@ -73,11 +73,11 @@ export class AuditLog extends BaseEntity {
   user?: User;
 
   /** Email of the user at time of action (for historical accuracy) */
-  @Property({ nullable: true })
+  @Property({ type: 'string', nullable: true })
   userEmail?: string;
 
   /** Role of the user at time of action */
-  @Property({ nullable: true })
+  @Property({ type: 'string', nullable: true })
   userRole?: string;
 
   /** Type of action (admin, auth, security, data) */
@@ -93,23 +93,23 @@ export class AuditLog extends BaseEntity {
   status: AuditStatus = AuditStatus.SUCCESS;
 
   /** Type of entity affected (User, Subscription, Document, etc.) */
-  @Property({ nullable: true })
+  @Property({ type: 'string', nullable: true })
   entityType?: string;
 
   /** ID of the entity affected */
-  @Property({ nullable: true })
+  @Property({ type: 'string', nullable: true })
   entityId?: string;
 
   /** IP address of the request */
-  @Property({ nullable: true })
+  @Property({ type: 'string', nullable: true })
   ipAddress?: string;
 
   /** User agent string of the request */
-  @Property({ nullable: true, length: 500 })
+  @Property({ type: 'string', nullable: true, length: 500 })
   userAgent?: string;
 
   /** Description of the action */
-  @Property({ length: 500 })
+  @Property({ type: 'string', length: 500 })
   description!: string;
 
   /** Additional metadata (JSON) */
@@ -117,10 +117,10 @@ export class AuditLog extends BaseEntity {
   metadata?: Record<string, unknown>;
 
   /** Error message if the action failed */
-  @Property({ nullable: true, length: 1000 })
+  @Property({ type: 'string', nullable: true, length: 1000 })
   errorMessage?: string;
 
   /** Session ID associated with the action */
-  @Property({ nullable: true })
+  @Property({ type: 'string', nullable: true })
   sessionId?: string;
 }

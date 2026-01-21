@@ -1,10 +1,11 @@
-import { Currencies, SystemLocales, UserThemes } from '@/config';
+import { Currencies, SystemLocales, UserThemes, LocaleCode } from '@/config';
 
 export const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || 'DueNoted';
 
 export const DEFAULT_CURRENCY = Currencies.USD;
 
-export const DEFAULT_LOCALE = SystemLocales.RU.CODE;
+export const DEFAULT_LOCALE: LocaleCode =
+  (process.env.NEXT_PUBLIC_DEFAULT_LOCALE as LocaleCode) || SystemLocales.EN.CODE;
 
 export const DEFAULT_THEME = UserThemes.SYSTEM;
 

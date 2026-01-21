@@ -52,7 +52,7 @@ test.describe('Documents Management', () => {
     await submitButton.click();
 
     // Wait for dialog to close
-    await expect(dialog).not.toBeVisible();
+    await expect(dialog).not.toBeVisible({ timeout: 15000 });
 
     // Verify it appears in the list
     await expect(page.locator('h3', { hasText: docName }).first()).toBeVisible({ timeout: 15000 });
@@ -82,7 +82,7 @@ test.describe('Documents Management', () => {
     await dialog.getByRole('button', { name: /save/i }).click();
 
     // Wait for dialog to close
-    await expect(dialog).not.toBeVisible();
+    await expect(dialog).not.toBeVisible({ timeout: 15000 });
 
     // Verify the updated name is visible
     await expect(

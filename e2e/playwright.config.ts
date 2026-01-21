@@ -63,6 +63,7 @@ export default defineConfig({
       DB_NAME: './data/noteme_test.db',
       SKIP_RATE_LIMIT: 'true',
       NODE_ENV: 'test',
+      NEXT_PUBLIC_DEFAULT_LOCALE: 'en',
     },
     timeout: 120 * 1000,
   },

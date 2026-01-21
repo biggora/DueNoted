@@ -17,7 +17,7 @@ test.describe('Subscriptions API', () => {
     });
     expect(regResponse.status()).toBe(201);
     const regBody = await regResponse.json();
-    accessToken = regBody.accessToken;
+    accessToken = regBody.data.accessToken;
   });
 
   test('should create a subscription', async ({ apiClient }) => {

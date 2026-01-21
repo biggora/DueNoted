@@ -1,6 +1,6 @@
 'use client';
 
-import { useForm } from 'react-hook-form';
+import { useForm, SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -82,9 +82,9 @@ export function UserForm({ initialValues, onSubmit, onCancel, isLoading, isEdit 
       theme: initialValues?.theme || DEFAULT_THEME,
       currency: initialValues?.currency || DEFAULT_CURRENCY,
     },
-  });
+  }) as ReturnType<typeof useForm<UserFormValues>>;
 
-  const handleFormSubmit = async (values: UserFormValues) => {
+  const handleFormSubmit: SubmitHandler<UserFormValues> = async (values) => {
     // Remove empty password on edit
     const payload = { ...values };
     if (isEdit && !values.password) {

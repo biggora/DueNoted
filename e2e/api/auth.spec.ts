@@ -15,10 +15,10 @@ test.describe('Authentication API', () => {
 
     expect(response.status()).toBe(201);
     const body = await response.json();
-    expect(body.user).toBeDefined();
-    expect(body.user.email).toBe(testUser.email);
-    expect(body.user.name).toBe(testUser.name);
-    expect(body.accessToken).toBeDefined();
+    expect(body.data.user).toBeDefined();
+    expect(body.data.user.email).toBe(testUser.email);
+    expect(body.data.user.name).toBe(testUser.name);
+    expect(body.data.accessToken).toBeDefined();
   });
 
   test('should not register user with existing email', async ({ apiClient }) => {
@@ -28,7 +28,7 @@ test.describe('Authentication API', () => {
 
     expect(response.status()).toBe(409);
     const body = await response.json();
-    expect(body.error).toBe('User already exists');
+    expect(body.message).toBe('User already exists');
   });
 
   test('should login successfully', async ({ apiClient }) => {
@@ -41,9 +41,9 @@ test.describe('Authentication API', () => {
 
     expect(response.status()).toBe(200);
     const body = await response.json();
-    expect(body.user).toBeDefined();
-    expect(body.user.email).toBe(testUser.email);
-    expect(body.accessToken).toBeDefined();
+    expect(body.data.user).toBeDefined();
+    expect(body.data.user.email).toBe(testUser.email);
+    expect(body.data.accessToken).toBeDefined();
 
     // Check if cookies are set
     const cookies = response.headers()['set-cookie'];
@@ -62,7 +62,7 @@ test.describe('Authentication API', () => {
 
     expect(response.status()).toBe(401);
     const body = await response.json();
-    expect(body.error).toBe('Invalid credentials');
+    expect(body.message).toBe('Invalid credentials');
   });
 
   test('should refresh token successfully', async ({ apiClient }) => {
@@ -89,7 +89,7 @@ test.describe('Authentication API', () => {
 
     expect(refreshResponse.status()).toBe(200);
     const body = await refreshResponse.json();
-    expect(body.accessToken).toBeDefined();
+    expect(body.data.accessToken).toBeDefined();
   });
 
   test('should logout successfully', async ({ apiClient }) => {
