@@ -2,11 +2,27 @@
 
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { PieChart } from 'lucide-react';
-import { PieChart as RechartsPie, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
+import { PieChart, BarChart3, AreaChart } from 'lucide-react';
+import {
+  PieChart as RechartsPie,
+  Pie,
+  Cell,
+  ResponsiveContainer,
+  Tooltip,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  AreaChart as RechartsArea,
+  Area,
+} from 'recharts';
 import { useLocale } from '@/providers/locale-provider';
 import { useAuth } from '@/providers/auth-provider';
 import { DEFAULT_CURRENCY } from '@/lib/constants';
+import { cn } from '@/lib/utils';
+
+type ChartType = 'pie' | 'bar' | 'area';
 
 interface CategoryStats {
   categoryId: string;
@@ -25,9 +41,17 @@ interface ApiResponse {
   data: CategoryStats[];
 }
 
+const CHART_TYPES: { type: ChartType; icon: typeof PieChart; label: string }[] = [
+  { type: 'pie', icon: PieChart, label: 'chartTypes.pie' },
+  { type: 'bar', icon: BarChart3, label: 'chartTypes.bar' },
+  { type: 'area', icon: AreaChart, label: 'chartTypes.area' },
+];
+
 export function CategoryChart() {
+  const [hasMounted, setHasMounted] = useState(false);
   const [data, setData] = useState<CategoryStats[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [chartType, setChartType] = useState<ChartType>('pie');
   const { t, locale } = useLocale();
   const { user } = useAuth();
 
@@ -41,7 +65,10 @@ export function CategoryChart() {
         }
       })
       .catch(console.error)
-      .finally(() => setIsLoading(false));
+      .finally(() => {
+        setIsLoading(false);
+        setHasMounted(true);
+      });
   }, []);
 
   const formatCurrency = (value: number) => {
@@ -53,6 +80,19 @@ export function CategoryChart() {
     }).format(value);
   };
 
+  const formatShortCurrency = (value: number) => {
+    if (value >= 1000) {
+      return new Intl.NumberFormat(locale === 'ru' ? 'ru-RU' : 'en-US', {
+        style: 'currency',
+        currency: user?.currency || DEFAULT_CURRENCY,
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0,
+        notation: 'compact',
+      }).format(value);
+    }
+    return formatCurrency(value);
+  };
+
   const totalMonthly = data.reduce((sum, item) => sum + item.monthlyTotal, 0);
 
   const getCategoryName = (item: CategoryStats) => {
@@ -61,13 +101,184 @@ export function CategoryChart() {
       : item.categoryName;
   };
 
+  const renderPieChart = () => (
+    <RechartsPie>
+      <Pie
+        data={data}
+        dataKey="monthlyTotal"
+        nameKey="categoryName"
+        cx="50%"
+        cy="50%"
+        outerRadius={80}
+        innerRadius={50}
+        paddingAngle={2}
+        label={false}
+      >
+        {data.map((entry) => (
+          <Cell key={entry.categoryId} fill={entry.categoryColor} />
+        ))}
+      </Pie>
+      <Tooltip
+        formatter={(
+          value: number | undefined,
+          _name: string | undefined,
+          props: { payload?: CategoryStats }
+        ) => [formatCurrency(value || 0), getCategoryName(props.payload as CategoryStats)]}
+        contentStyle={{
+          backgroundColor: 'hsl(var(--card))',
+          border: '1px solid hsl(var(--border))',
+          borderRadius: '8px',
+        }}
+      />
+    </RechartsPie>
+  );
+
+  const renderBarChart = () => (
+    <BarChart data={data} layout="vertical" margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
+      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+      <XAxis
+        type="number"
+        tickFormatter={formatShortCurrency}
+        tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
+        axisLine={{ stroke: 'hsl(var(--border))' }}
+      />
+      <YAxis
+        type="category"
+        dataKey="categoryName"
+        width={100}
+        tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
+        axisLine={{ stroke: 'hsl(var(--border))' }}
+        tickFormatter={(value) => {
+          const item = data.find((d) => d.categoryName === value);
+          if (item) {
+            const name = getCategoryName(item);
+            return name.length > 12 ? `${name.slice(0, 12)}...` : name;
+          }
+          return value;
+        }}
+      />
+      <Tooltip
+        formatter={(value: number | undefined) => [
+          formatCurrency(value || 0),
+          t('dashboard.monthly', 'Monthly'),
+        ]}
+        contentStyle={{
+          backgroundColor: 'hsl(var(--card))',
+          border: '1px solid hsl(var(--border))',
+          borderRadius: '8px',
+        }}
+        labelFormatter={(label) => {
+          const item = data.find((d) => d.categoryName === label);
+          return item ? getCategoryName(item) : label;
+        }}
+      />
+      <Bar dataKey="monthlyTotal" radius={[0, 4, 4, 0]}>
+        {data.map((entry) => (
+          <Cell key={entry.categoryId} fill={entry.categoryColor} />
+        ))}
+      </Bar>
+    </BarChart>
+  );
+
+  const renderAreaChart = () => (
+    <RechartsArea data={data} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
+      <defs>
+        {data.map((entry) => (
+          <linearGradient
+            key={entry.categoryId}
+            id={`gradient-${entry.categoryId}`}
+            x1="0"
+            y1="0"
+            x2="0"
+            y2="1"
+          >
+            <stop offset="5%" stopColor={entry.categoryColor} stopOpacity={0.8} />
+            <stop offset="95%" stopColor={entry.categoryColor} stopOpacity={0.1} />
+          </linearGradient>
+        ))}
+      </defs>
+      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+      <XAxis
+        dataKey="categoryName"
+        tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
+        axisLine={{ stroke: 'hsl(var(--border))' }}
+        tickFormatter={(value) => {
+          const item = data.find((d) => d.categoryName === value);
+          if (item) {
+            const name = getCategoryName(item);
+            return name.length > 8 ? `${name.slice(0, 8)}...` : name;
+          }
+          return value;
+        }}
+      />
+      <YAxis
+        tickFormatter={formatShortCurrency}
+        tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
+        axisLine={{ stroke: 'hsl(var(--border))' }}
+      />
+      <Tooltip
+        formatter={(value: number | undefined) => [
+          formatCurrency(value || 0),
+          t('dashboard.monthly', 'Monthly'),
+        ]}
+        contentStyle={{
+          backgroundColor: 'hsl(var(--card))',
+          border: '1px solid hsl(var(--border))',
+          borderRadius: '8px',
+        }}
+        labelFormatter={(label) => {
+          const item = data.find((d) => d.categoryName === label);
+          return item ? getCategoryName(item) : label;
+        }}
+      />
+      <Area
+        type="monotone"
+        dataKey="monthlyTotal"
+        stroke={data[0]?.categoryColor || 'hsl(var(--primary))'}
+        fillOpacity={1}
+        fill={`url(#gradient-${data[0]?.categoryId})`}
+      />
+    </RechartsArea>
+  );
+
+  const renderChart = () => {
+    switch (chartType) {
+      case 'bar':
+        return renderBarChart();
+      case 'area':
+        return renderAreaChart();
+      case 'pie':
+      default:
+        return renderPieChart();
+    }
+  };
+
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <CardTitle className="flex items-center gap-2">
           <PieChart className="h-5 w-5" />
           {t('dashboard.spending')}
         </CardTitle>
+        <div className="flex items-center gap-1 rounded-lg bg-muted p-1">
+          {CHART_TYPES.map(({ type, icon: Icon, label }) => (
+            <button
+              key={type}
+              onClick={() => setChartType(type)}
+              className={cn(
+                'rounded-md p-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                chartType === type
+                  ? 'bg-background text-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground'
+              )}
+              title={t(label)}
+              aria-label={t(label)}
+              aria-pressed={chartType === type}
+            >
+              <Icon className="h-4 w-4" />
+            </button>
+          ))}
+        </div>
       </CardHeader>
       <CardContent>
         {isLoading ? (
@@ -76,41 +287,12 @@ export function CategoryChart() {
           </div>
         ) : data.length > 0 ? (
           <div className="space-y-4">
-            <div className="h-64 w-full min-h-[1px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <RechartsPie>
-                  <Pie
-                    data={data}
-                    dataKey="monthlyTotal"
-                    nameKey="categoryName"
-                    cx="50%"
-                    cy="50%"
-                    outerRadius={80}
-                    innerRadius={50}
-                    paddingAngle={2}
-                    label={false}
-                  >
-                    {data.map((entry) => (
-                      <Cell key={entry.categoryId} fill={entry.categoryColor} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    formatter={(
-                      value: number | undefined,
-                      _name: string | undefined,
-                      props: { payload?: CategoryStats }
-                    ) => [
-                      formatCurrency(value || 0),
-                      getCategoryName(props.payload as CategoryStats),
-                    ]}
-                    contentStyle={{
-                      backgroundColor: 'hsl(var(--card))',
-                      border: '1px solid hsl(var(--border))',
-                      borderRadius: '8px',
-                    }}
-                  />
-                </RechartsPie>
-              </ResponsiveContainer>
+            <div className="h-64 w-full">
+              {hasMounted && (
+                <ResponsiveContainer width="100%" height="100%">
+                  {renderChart()}
+                </ResponsiveContainer>
+              )}
             </div>
 
             <div className="space-y-2 pt-2 border-t">

@@ -36,8 +36,13 @@ export function SubscriptionCard({ subscription, onEdit, onDelete }: Subscriptio
   }
 
   return (
-    <Card className="hover:shadow-md transition-all">
-      <CardContent>
+    <Card className="premium-card relative group overflow-hidden">
+      {/* Subtle gradient top accent */}
+      <div
+        className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-teal-500 via-cyan-500 to-teal-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+        aria-hidden="true"
+      />
+      <CardContent className="pt-4">
         {/* Header */}
         <div className="flex items-start justify-between mb-4">
           <div className="flex-1">

@@ -317,7 +317,20 @@
     },
     "daysBeforeLabel": "Дней до",
     "selectLeadTime": "Выберите срок",
-    "selectRepeat": "Выберите повтор"
+    "selectRepeat": "Выберите повтор",
+    "viewList": "Список",
+    "viewCalendar": "Календарь",
+    "calendar": {
+      "today": "Сегодня",
+      "overdue": "Просрочено",
+      "pending": "Ожидается",
+      "completed": "Выполнено",
+      "todaysReminders": "Напоминания на сегодня",
+      "selectDate": "Выберите дату",
+      "reminder": "напоминание",
+      "reminders": "напоминаний",
+      "noReminders": "Нет напоминаний на эту дату"
+    }
   },
   "settings": {
     "title": "Настройки",
@@ -510,6 +523,11 @@
     "loading": "Загрузка...",
     "success": "Успешно",
     "failed": "Ошибка"
+  },
+  "chartTypes": {
+    "pie": "Круговая диаграмма",
+    "bar": "Столбчатая диаграмма",
+    "area": "Диаграмма площадей"
   },
   "validation": {
     "required": "Обязательное поле",

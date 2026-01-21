@@ -124,8 +124,13 @@ export function RecentSubscriptions() {
             {subscriptions.map((sub) => (
               <div
                 key={sub.id}
-                className="border border-border rounded-xl p-4 hover:shadow-md transition-shadow cursor-pointer"
+                className="border border-border rounded-xl p-4 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 cursor-pointer bg-card/50 backdrop-blur-sm group relative overflow-hidden"
               >
+                {/* Subtle gradient accent on hover */}
+                <div
+                  className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-teal-500 via-cyan-500 to-teal-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                  aria-hidden="true"
+                />
                 <div className="flex items-start justify-between mb-3">
                   <div className="flex-1">
                     <h3 className="font-bold text-foreground mb-1 truncate">{sub.name}</h3>

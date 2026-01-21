@@ -206,6 +206,7 @@ export const POST = apiHandler(async (req: Request) => {
               user: em.getReference(User, userId),
               color: '#808080',
               isSystem: false,
+              sortOrder: 0,
               createdAt: new Date(),
               updatedAt: new Date(),
             });

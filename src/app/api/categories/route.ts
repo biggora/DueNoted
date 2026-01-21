@@ -56,7 +56,7 @@ export const GET = apiHandler(async () => {
       $or: [{ isSystem: true }, { user: userId }],
     },
     {
-      orderBy: { name: 'ASC' },
+      orderBy: { sortOrder: 'ASC', name: 'ASC' },
     }
   );
 

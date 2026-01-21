@@ -3,31 +3,13 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { Loader2, Search, Plus, MoreVertical, Trash2, Edit } from 'lucide-react';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { Plus } from 'lucide-react';
 import { CategoryForm, CategoryFormValues } from '@/components/forms/category-form';
 import { toast } from 'sonner';
+import { useLocale } from '@/providers/locale-provider';
+import { FormModal } from '@/components/shared/form-modal';
+import { ConfirmationDialog } from '@/components/shared/confirmation-dialog';
+import { SortableCategoryList } from '@/components/admin/sortable-category-list';
 
 interface Category {
   id: string;
@@ -35,11 +17,11 @@ interface Category {
   color: string;
   icon: string | undefined;
   isSystem: boolean;
+  sortOrder: number;
   createdAt: string;
   updatedAt: string;
+  [key: string]: string | boolean | number | undefined;
 }
-
-import { useLocale } from '@/providers/locale-provider';
 
 export default function AdminCategoriesPage() {
   const { t } = useLocale();
@@ -49,6 +31,7 @@ export default function AdminCategoriesPage() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const fetchCategories = useCallback(async () => {
     setIsLoading(true);
@@ -69,17 +52,41 @@ export default function AdminCategoriesPage() {
     fetchCategories();
   }, [fetchCategories]);
 
-  const handleDelete = async (categoryId: string) => {
-    if (
-      !confirm(
-        t('admin.deleteCategoryConfirm', 'Are you sure you want to delete this system category?')
-      )
-    ) {
-      return;
-    }
+  const handleReorder = async (newCategories: Category[]) => {
+    // Optimistic update
+    setCategories(newCategories);
 
     try {
-      const response = await fetch(`/api/categories/${categoryId}`, {
+      const orders = newCategories.map((cat, index) => ({
+        id: cat.id,
+        sortOrder: index,
+      }));
+
+      const response = await fetch('/api/admin/categories', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orders }),
+      });
+
+      const data = await response.json();
+      if (!data.success) {
+        toast.error(
+          data.message || t('admin.toasts.failedReorder', 'Failed to save category order')
+        );
+        fetchCategories(); // Revert on failure
+      }
+    } catch (error) {
+      console.error('Failed to reorder categories:', error);
+      toast.error(t('admin.toasts.failedReorder', 'Failed to save category order'));
+      fetchCategories(); // Revert on failure
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deletingId) return;
+
+    try {
+      const response = await fetch(`/api/categories/${deletingId}`, {
         method: 'DELETE',
       });
       const data = await response.json();
@@ -94,7 +101,13 @@ export default function AdminCategoriesPage() {
     } catch (error) {
       console.error('Failed to delete category:', error);
       toast.error(t('admin.toasts.failedDeleteCategory', 'Failed to delete category'));
+    } finally {
+      setDeletingId(null);
     }
+  };
+
+  const confirmDelete = (categoryId: string) => {
+    setDeletingId(categoryId);
   };
 
   const handleCreateCategory = async (values: CategoryFormValues) => {
@@ -190,118 +203,81 @@ export default function AdminCategoriesPage() {
           </div>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
-            <div className="relative">
-              <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder={t('admin.searchCategories', 'Search categories...')}
+          <div className="mb-6">
+            <div className="relative flex-1 max-w-sm">
+              <Plus className="hidden" /> {/* Spacer */}
+              <input
+                type="text"
+                placeholder={t('actions.search', 'Search...')}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="pl-10"
+                className="w-full bg-background border border-border rounded-lg px-4 py-2 focus:ring-2 focus:ring-primary focus:outline-none transition-all"
               />
             </div>
-
-            {isLoading ? (
-              <div className="flex items-center justify-center py-12">
-                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-              </div>
-            ) : filteredCategories.length === 0 ? (
-              <div className="text-center py-12 text-muted-foreground">
-                {t('admin.noCategories', 'No system categories found')}
-              </div>
-            ) : (
-              <div className="rounded-md border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t('admin.table.icon', 'Icon')}</TableHead>
-                      <TableHead>{t('admin.table.name', 'Name')}</TableHead>
-                      <TableHead>{t('admin.table.color', 'Color')}</TableHead>
-                      <TableHead>{t('admin.table.created', 'Created')}</TableHead>
-                      <TableHead className="text-right">
-                        {t('admin.table.actions', 'Actions')}
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {filteredCategories.map((category) => (
-                      <TableRow key={category.id}>
-                        <TableCell className="text-2xl">{category.icon || '📁'}</TableCell>
-                        <TableCell className="font-medium">
-                          {t(`categories.names.${category.name.toLowerCase()}`, category.name)}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-2">
-                            <span
-                              className="w-4 h-4 rounded-full border border-border"
-                              style={{ backgroundColor: category.color }}
-                            />
-                            <span className="text-sm text-muted-foreground">{category.color}</span>
-                          </div>
-                        </TableCell>
-                        <TableCell>{new Date(category.createdAt).toLocaleDateString()}</TableCell>
-                        <TableCell className="text-right">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon">
-                                <MoreVertical className="h-4 w-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem onClick={() => handleEditClick(category)}>
-                                <Edit className="h-4 w-4 mr-2" />
-                                {t('actions.edit', 'Edit')}
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                className="text-destructive"
-                                onClick={() => handleDelete(category.id)}
-                              >
-                                <Trash2 className="h-4 w-4 mr-2" />
-                                {t('actions.delete', 'Delete')}
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
           </div>
+
+          {isLoading ? (
+            <div className="space-y-4">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="h-20 bg-muted animate-pulse rounded-xl" />
+              ))}
+            </div>
+          ) : filteredCategories.length === 0 ? (
+            <div className="text-center py-12 text-muted-foreground border border-dashed border-border rounded-xl">
+              {t('common.noFound', 'No items found')}
+            </div>
+          ) : (
+            <SortableCategoryList
+              categories={filteredCategories}
+              onReorder={handleReorder}
+              onEdit={handleEditClick}
+              onDelete={confirmDelete}
+            />
+          )}
         </CardContent>
       </Card>
 
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>
-              {selectedCategory
-                ? t('admin.editCategory', 'Edit Category')
-                : t('admin.createCategory', 'Create Category')}
-            </DialogTitle>
-            <DialogDescription>
-              {selectedCategory
-                ? t('admin.editCategoryDesc', 'Update system category information.')
-                : t('admin.createCategoryDesc', 'Create a new system category.')}
-            </DialogDescription>
-          </DialogHeader>
-          <CategoryForm
-            initialValues={
-              selectedCategory
-                ? {
-                    name: selectedCategory.name,
-                    color: selectedCategory.color,
-                    icon: selectedCategory.icon || '',
-                  }
-                : undefined
-            }
-            onSubmit={selectedCategory ? handleUpdateCategory : handleCreateCategory}
-            onCancel={handleDialogClose}
-            isLoading={isSubmitting}
-          />
-        </DialogContent>
-      </Dialog>
+      <FormModal
+        open={isDialogOpen}
+        onOpenChange={setIsDialogOpen}
+        title={
+          selectedCategory
+            ? t('admin.editCategory', 'Edit Category')
+            : t('admin.createCategory', 'Create Category')
+        }
+        description={
+          selectedCategory
+            ? t('admin.editCategoryDesc', 'Update system category information.')
+            : t('admin.createCategoryDesc', 'Create a new system category.')
+        }
+      >
+        <CategoryForm
+          initialValues={
+            selectedCategory
+              ? {
+                  name: selectedCategory.name,
+                  color: selectedCategory.color,
+                  icon: selectedCategory.icon || '',
+                }
+              : undefined
+          }
+          onSubmit={selectedCategory ? handleUpdateCategory : handleCreateCategory}
+          onCancel={handleDialogClose}
+          isLoading={isSubmitting}
+        />
+      </FormModal>
+
+      <ConfirmationDialog
+        open={!!deletingId}
+        onOpenChange={(open) => !open && setDeletingId(null)}
+        onConfirm={handleDelete}
+        title={t('actions.confirm', 'Confirm Action')}
+        description={t(
+          'admin.deleteCategoryConfirm',
+          'Are you sure you want to delete this system category?'
+        )}
+        variant="destructive"
+      />
     </div>
   );
 }

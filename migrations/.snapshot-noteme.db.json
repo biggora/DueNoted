@@ -1086,6 +1086,17 @@
           "length": null,
           "mappedType": "integer"
         },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "length": null,
+          "default": "0",
+          "mappedType": "integer"
+        },
         "user_id": {
           "name": "user_id",
           "type": "text",

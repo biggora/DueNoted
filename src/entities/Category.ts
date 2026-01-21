@@ -17,6 +17,9 @@ export class Category extends BaseEntity {
   @Property()
   isSystem!: boolean;
 
+  @Property({ default: 0 })
+  sortOrder: number = 0;
+
   @ManyToOne('User', { nullable: true })
   user?: User;
 

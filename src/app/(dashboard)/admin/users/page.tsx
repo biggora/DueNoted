@@ -4,20 +4,15 @@ import { useEffect, useState, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Plus } from 'lucide-react';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { Plus, Edit, Trash2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { UserForm, UserFormValues } from '@/components/forms/user-form';
 import { toast } from 'sonner';
 import { useLocale } from '@/providers/locale-provider';
 import { LocaleCode, UserTheme } from '@/config';
 import { DataTable } from '@/components/shared/data-table';
+import { FormModal } from '@/components/shared/form-modal';
+import { ConfirmationDialog } from '@/components/shared/confirmation-dialog';
 
 interface User {
   id: string;
@@ -41,6 +36,7 @@ export default function AdminUsersPage() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const fetchUsers = useCallback(async () => {
     setIsLoading(true);
@@ -66,13 +62,11 @@ export default function AdminUsersPage() {
     fetchUsers();
   }, [fetchUsers]);
 
-  const handleDelete = async (userId: string) => {
-    if (!confirm(t('admin.deleteConfirm', 'Are you sure you want to delete this user?'))) {
-      return;
-    }
+  const handleDelete = async () => {
+    if (!deletingId) return;
 
     try {
-      const response = await fetch(`/api/users/${userId}`, {
+      const response = await fetch(`/api/users/${deletingId}`, {
         method: 'DELETE',
       });
       const data = await response.json();
@@ -85,7 +79,13 @@ export default function AdminUsersPage() {
     } catch (error) {
       console.error('Failed to delete user:', error);
       toast.error(t('admin.toasts.failedDelete', 'Failed to delete user'));
+    } finally {
+      setDeletingId(null);
     }
+  };
+
+  const confirmDelete = (userId: string) => {
+    setDeletingId(userId);
   };
 
   const handleCreateUser = async (values: UserFormValues) => {
@@ -204,11 +204,13 @@ export default function AdminUsersPage() {
               {
                 label: t('actions.edit', 'Edit'),
                 onClick: handleEditClick,
+                icon: Edit,
               },
               {
                 label: t('actions.delete', 'Delete'),
-                onClick: (user) => handleDelete(user.id),
+                onClick: (user) => confirmDelete(user.id),
                 variant: 'destructive',
+                icon: Trash2,
               },
             ]}
             emptyTitle={t('admin.noUsers', 'No users found')}
@@ -216,40 +218,49 @@ export default function AdminUsersPage() {
         </CardContent>
       </Card>
 
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>
-              {selectedUser
-                ? t('admin.editUser', 'Edit User')
-                : t('admin.createUser', 'Create User')}
-            </DialogTitle>
-            <DialogDescription>
-              {selectedUser
-                ? t('admin.editUserDesc', 'Update user information and settings.')
-                : t('admin.createUserDesc', 'Create a new user account.')}
-            </DialogDescription>
-          </DialogHeader>
-          <UserForm
-            initialValues={
-              selectedUser
-                ? {
-                    email: selectedUser.email,
-                    name: selectedUser.name,
-                    role: selectedUser.role,
-                    locale: selectedUser.locale as LocaleCode,
-                    theme: selectedUser.theme as UserTheme,
-                    currency: selectedUser.currency,
-                  }
-                : undefined
-            }
-            onSubmit={selectedUser ? handleUpdateUser : handleCreateUser}
-            onCancel={handleDialogClose}
-            isLoading={isSubmitting}
-            isEdit={!!selectedUser}
-          />
-        </DialogContent>
-      </Dialog>
+      <FormModal
+        open={isDialogOpen}
+        onOpenChange={setIsDialogOpen}
+        title={
+          selectedUser ? t('admin.editUser', 'Edit User') : t('admin.createUser', 'Create User')
+        }
+        description={
+          selectedUser
+            ? t('admin.editUserDesc', 'Update user information and settings.')
+            : t('admin.createUserDesc', 'Create a new user account.')
+        }
+      >
+        <UserForm
+          initialValues={
+            selectedUser
+              ? {
+                  email: selectedUser.email,
+                  name: selectedUser.name,
+                  role: selectedUser.role,
+                  locale: selectedUser.locale as LocaleCode,
+                  theme: selectedUser.theme as UserTheme,
+                  currency: selectedUser.currency,
+                }
+              : undefined
+          }
+          onSubmit={selectedUser ? handleUpdateUser : handleCreateUser}
+          onCancel={handleDialogClose}
+          isLoading={isSubmitting}
+          isEdit={!!selectedUser}
+        />
+      </FormModal>
+
+      <ConfirmationDialog
+        open={!!deletingId}
+        onOpenChange={(open) => !open && setDeletingId(null)}
+        onConfirm={handleDelete}
+        title={t('actions.confirm', 'Confirm Action')}
+        description={t(
+          'admin.deleteUserConfirm',
+          'Are you sure you want to delete this user? This action cannot be undone.'
+        )}
+        variant="destructive"
+      />
     </div>
   );
 }

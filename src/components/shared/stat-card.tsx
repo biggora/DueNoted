@@ -27,7 +27,7 @@ export function StatCard({
   className,
 }: StatCardProps) {
   return (
-    <Card className={cn('overflow-hidden transition-all shadow-sm', borderColorClass, className)}>
+    <Card className={cn('premium-card overflow-hidden', borderColorClass, className)}>
       <CardContent className="p-6">
         <div className="flex items-center justify-between mb-4">
           <div className={cn('w-12 h-12 rounded-xl flex items-center justify-center', iconBgClass)}>

@@ -317,7 +317,20 @@
     },
     "daysBeforeLabel": "Days before",
     "selectLeadTime": "Select lead time",
-    "selectRepeat": "Select repeat"
+    "selectRepeat": "Select repeat",
+    "viewList": "List View",
+    "viewCalendar": "Calendar View",
+    "calendar": {
+      "today": "Today",
+      "overdue": "Overdue",
+      "pending": "Pending",
+      "completed": "Completed",
+      "todaysReminders": "Today's Reminders",
+      "selectDate": "Select a date",
+      "reminder": "reminder",
+      "reminders": "reminders",
+      "noReminders": "No reminders for this date"
+    }
   },
   "settings": {
     "title": "Settings",
@@ -510,6 +523,11 @@
     "loading": "Loading...",
     "success": "Success",
     "failed": "Failed"
+  },
+  "chartTypes": {
+    "pie": "Pie Chart",
+    "bar": "Bar Chart",
+    "area": "Area Chart"
   },
   "validation": {
     "required": "Required field",

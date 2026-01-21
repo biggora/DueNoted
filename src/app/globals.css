@@ -164,3 +164,17 @@
     @apply cursor-pointer;
   }
 }
+
+@layer utilities {
+  .premium-card {
+    @apply transition-all duration-300 hover:shadow-xl hover:-translate-y-1 border border-border/50 bg-card/80 backdrop-blur-md;
+  }
+
+  .glass-effect {
+    @apply bg-white/10 dark:bg-black/10 backdrop-blur-lg border border-white/20 dark:border-white/10;
+  }
+
+  .text-gradient {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-teal-500 to-cyan-500;
+  }
+}

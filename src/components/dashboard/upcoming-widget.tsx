@@ -99,7 +99,7 @@ export function UpcomingWidget() {
       {events.map((item, index) => (
         <div
           key={index}
-          className="flex items-start gap-4 pb-4 border-b border-border last:border-0 last:pb-0"
+          className="flex items-start gap-4 pb-4 border-b border-border last:border-0 last:pb-0 hover:bg-muted/30 -mx-6 px-6 transition-colors duration-200 cursor-pointer group"
         >
           <div
             className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 ${
