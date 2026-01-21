@@ -4,6 +4,7 @@ import { Notification } from '@/entities/Notification';
 import { apiHandler } from '@/lib/api-wrapper';
 import { headers } from 'next/headers';
 import { AuthError, NotFoundError } from '@/lib/errors';
+import { markNotificationReadSchema, validateBody } from '@/lib/validation';
 
 /**
  * @swagger
@@ -48,7 +49,7 @@ export const PATCH = apiHandler(
 
     const { id } = await params;
     const body = await req.json().catch(() => ({}));
-    const isRead = body.isRead !== undefined ? body.isRead : true;
+    const { isRead } = validateBody(markNotificationReadSchema, body);
 
     const em = await getEM();
 

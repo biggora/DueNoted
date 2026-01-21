@@ -7,6 +7,7 @@ import { sendEmail, isEmailConfiguredAsync } from '@/lib/email';
 import { getReminderEmailTemplate } from '@/app/email-templates/reminder';
 import { ReminderRepeats } from '@/config';
 import { sendWebhook, createReminderWebhookPayload, isEventEnabled } from '@/lib/webhook';
+import { logger } from '@/lib/logger';
 
 /**
  * Check if a reminder should be sent based on repeat settings
@@ -195,7 +196,7 @@ export async function processReminders(em: EntityManager): Promise<CronStreamSta
               await fetch(reminder.webhookUrl, {
                 method: 'POST',
                 body: JSON.stringify(payload),
-              }).catch(console.error);
+              }).catch((err) => logger.error({ err }, 'Failed to send webhook'));
             } else {
               const payload = createReminderWebhookPayload(webhookData);
               await sendWebhook(payload);

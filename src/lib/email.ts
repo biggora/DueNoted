@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import { getSmtpConfig, getEmailConfigSource } from '@/lib/settings';
+import { logger } from '@/lib/logger';
 
 export interface EmailConfig {
   host: string;
@@ -78,7 +79,7 @@ export async function sendEmail(options: EmailOptions): Promise<boolean> {
   const config = await getEmailConfig();
 
   if (!config) {
-    console.warn('Email not configured. Skipping email send.');
+    logger.warn('Email not configured. Skipping email send.');
     return false;
   }
 
@@ -95,7 +96,7 @@ export async function sendEmail(options: EmailOptions): Promise<boolean> {
 
     return true;
   } catch (error) {
-    console.error('Failed to send email:', error);
+    logger.error({ err: error }, 'Failed to send email');
     return false;
   }
 }

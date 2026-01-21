@@ -6,6 +6,7 @@ import { User } from '@/entities/User';
 import { Notification, NotificationType } from '@/entities/Notification';
 import { RequiredEntityData } from '@mikro-orm/core';
 import { DocumentTypes } from '@/config';
+import { logger } from '@/lib/logger';
 
 export class DemoDataSeeder extends Seeder {
   async run(em: EntityManager): Promise<void> {
@@ -13,7 +14,7 @@ export class DemoDataSeeder extends Seeder {
     const user = await em.findOne(User, { email: 'admin@example.com' });
 
     if (!user) {
-      console.warn('Admin user not found. Please run the main DatabaseSeeder first.');
+      logger.warn('Admin user not found. Please run the main DatabaseSeeder first.');
       return;
     }
     const documentsKeys = Object.keys(DocumentTypes);

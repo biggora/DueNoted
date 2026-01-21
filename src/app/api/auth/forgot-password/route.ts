@@ -7,6 +7,7 @@ import { validateBody, forgotPasswordSchema } from '@/lib/validation';
 import { apiHandler } from '@/lib/api-wrapper';
 import { sendEmail, isEmailConfigured } from '@/lib/email';
 import { getPasswordResetEmailTemplate } from '@/app/email-templates/password-reset';
+import { logger } from '@/lib/logger';
 
 /**
  * @swagger
@@ -94,7 +95,7 @@ export const POST = apiHandler(async (request: Request) => {
       text: emailTemplate.text,
     });
   } else {
-    console.log(`Password reset link for ${email}: ${resetUrl}`);
+    logger.info(`Password reset link for ${email}: ${resetUrl}`);
   }
 
   return NextResponse.json(

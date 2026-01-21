@@ -215,6 +215,68 @@ export const updateUserSchema = createUserSchema.partial().extend({
   password: z.string().min(8, 'Password must be at least 8 characters').optional(),
 });
 
+export const updateMeSchema = z.object({
+  name: z.string().min(2, 'Name must be at least 2 characters').optional(),
+  locale: z.enum(SUPPORTED_LOCALES as unknown as [string, ...string[]]).optional(),
+  theme: z.enum([UserThemes.LIGHT, UserThemes.DARK, UserThemes.SYSTEM]).optional(),
+  currency: z.string().min(1, 'Currency is required').optional(),
+  defaultReminderDays: z.array(z.number().int().min(0)).optional(),
+  defaultSubscriptionReminder: z
+    .object({
+      leadTime: z.coerce.number().int().min(1).max(10),
+      repeat: z.enum([
+        SubscriptionReminderRepeats.NONE,
+        SubscriptionReminderRepeats.ONCE_DAILY,
+        SubscriptionReminderRepeats.TWICE_DAILY,
+      ]),
+    })
+    .optional(),
+  defaultDocumentReminder: z
+    .object({
+      leadTime: z.enum([
+        DocumentReminderLeadTimes.ONE_WEEK,
+        DocumentReminderLeadTimes.TWO_WEEKS,
+        DocumentReminderLeadTimes.THREE_WEEKS,
+        DocumentReminderLeadTimes.ONE_MONTH,
+        DocumentReminderLeadTimes.TWO_MONTHS,
+        DocumentReminderLeadTimes.THREE_MONTHS,
+        DocumentReminderLeadTimes.FOUR_MONTHS,
+        DocumentReminderLeadTimes.FIVE_MONTHS,
+        DocumentReminderLeadTimes.SIX_MONTHS,
+      ]),
+      repeat: z.enum([
+        DocumentReminderRepeats.NONE,
+        DocumentReminderRepeats.DAILY,
+        DocumentReminderRepeats.WEEKLY,
+        DocumentReminderRepeats.MONTHLY,
+      ]),
+    })
+    .optional(),
+});
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'Current password is required'),
+  newPassword: z.string().min(6, 'New password must be at least 6 characters'),
+});
+
+export const reorderCategoriesSchema = z.object({
+  orders: z.array(
+    z.object({
+      id: z.string().uuid(),
+      sortOrder: z.number().int(),
+    })
+  ),
+});
+
+export const markNotificationReadSchema = z.object({
+  isRead: z.boolean().default(true),
+});
+
+export const updateSystemSettingSchema = z.object({
+  value: z.string().optional(),
+  description: z.string().optional(),
+});
+
 // Helper to convert string role to UserRole enum
 export function mapRoleToEnum(role: 'user' | 'admin'): 'user' | 'admin' {
   return role;

@@ -5,6 +5,7 @@ import { apiHandler } from '@/lib/api-wrapper';
 import { headers } from 'next/headers';
 import { AuthError } from '@/lib/errors';
 import { addDays } from 'date-fns';
+import { logger } from '@/lib/logger';
 
 import { Document } from '@/entities/Document';
 
@@ -59,12 +60,15 @@ export const GET = apiHandler(async () => {
     isArchived: false,
   });
 
-  console.log('Stats Debug:', {
-    userId,
-    found: subscriptions.length,
-    firstStatus: subscriptions[0]?.isActive,
-    filter: { isActive: true, isArchived: false },
-  });
+  logger.debug(
+    {
+      userId,
+      found: subscriptions.length,
+      firstStatus: subscriptions[0]?.isActive,
+      filter: { isActive: true, isArchived: false },
+    },
+    'Stats Debug'
+  );
 
   const now = new Date();
   const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);

@@ -4,6 +4,7 @@ import { User } from '@/entities/User';
 import { apiHandler } from '@/lib/api-wrapper';
 import { headers } from 'next/headers';
 import { AuthError, ValidationError } from '@/lib/errors';
+import { changePasswordSchema, validateBody } from '@/lib/validation';
 
 /**
  * @swagger
@@ -54,15 +55,7 @@ export const PATCH = apiHandler(async (req: Request) => {
   }
 
   const body = await req.json();
-  const { currentPassword, newPassword } = body;
-
-  if (!currentPassword || !newPassword) {
-    throw new ValidationError('Current password and new password are required');
-  }
-
-  if (newPassword.length < 6) {
-    throw new ValidationError('New password must be at least 6 characters');
-  }
+  const { currentPassword, newPassword } = validateBody(changePasswordSchema, body);
 
   const em = await getEM();
   const user = await em.findOne(User, { id: userId as string });

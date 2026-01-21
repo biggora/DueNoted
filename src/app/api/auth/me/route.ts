@@ -4,6 +4,7 @@ import { User } from '@/entities/User';
 import { headers } from 'next/headers';
 import { apiHandler } from '@/lib/api-wrapper';
 import { AuthError, NotFoundError } from '@/lib/errors';
+import { updateMeSchema, validateBody } from '@/lib/validation';
 
 /**
  * @swagger
@@ -126,17 +127,19 @@ export const PATCH = apiHandler(async (request: Request) => {
   }
 
   const body = await request.json();
+  const validatedData = validateBody(updateMeSchema, body);
 
   // Update allowed fields
-  if (body.name !== undefined) user.name = body.name;
-  if (body.locale !== undefined) user.locale = body.locale;
-  if (body.theme !== undefined) user.theme = body.theme;
-  if (body.currency !== undefined) user.currency = body.currency;
-  if (body.defaultReminderDays !== undefined) user.defaultReminderDays = body.defaultReminderDays;
-  if (body.defaultSubscriptionReminder !== undefined)
-    user.defaultSubscriptionReminder = body.defaultSubscriptionReminder;
-  if (body.defaultDocumentReminder !== undefined)
-    user.defaultDocumentReminder = body.defaultDocumentReminder;
+  if (validatedData.name !== undefined) user.name = validatedData.name;
+  if (validatedData.locale !== undefined) user.locale = validatedData.locale;
+  if (validatedData.theme !== undefined) user.theme = validatedData.theme;
+  if (validatedData.currency !== undefined) user.currency = validatedData.currency;
+  if (validatedData.defaultReminderDays !== undefined)
+    user.defaultReminderDays = validatedData.defaultReminderDays;
+  if (validatedData.defaultSubscriptionReminder !== undefined)
+    user.defaultSubscriptionReminder = validatedData.defaultSubscriptionReminder;
+  if (validatedData.defaultDocumentReminder !== undefined)
+    user.defaultDocumentReminder = validatedData.defaultDocumentReminder;
 
   await em.flush();
 

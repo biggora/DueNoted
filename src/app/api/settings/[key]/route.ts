@@ -4,6 +4,7 @@ import { Setting } from '@/entities/Setting';
 import { apiHandler } from '@/lib/api-wrapper';
 import { headers } from 'next/headers';
 import { AuthError, NotFoundError } from '@/lib/errors';
+import { updateSystemSettingSchema, validateBody } from '@/lib/validation';
 
 /**
  * @swagger
@@ -61,7 +62,7 @@ export const PATCH = apiHandler(
 
     const { key } = await context.params;
     const body = await req.json();
-    const { value, description } = body;
+    const { value, description } = validateBody(updateSystemSettingSchema, body);
 
     const em = await getEM();
     const setting = await em.findOne(Setting, { key });

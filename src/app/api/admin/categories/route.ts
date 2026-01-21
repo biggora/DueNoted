@@ -4,7 +4,7 @@ import { Category } from '@/entities/Category';
 import { apiHandler } from '@/lib/api-wrapper';
 import { headers } from 'next/headers';
 import { AuthError } from '@/lib/errors';
-import { createCategorySchema, validateBody } from '@/lib/validation';
+import { createCategorySchema, reorderCategoriesSchema, validateBody } from '@/lib/validation';
 
 /**
  * @swagger
@@ -92,14 +92,8 @@ export const PATCH = apiHandler(async (req: Request) => {
     throw new AuthError('Admin access required');
   }
 
-  const { orders } = await req.json();
-
-  if (!Array.isArray(orders)) {
-    return NextResponse.json(
-      { success: false, message: 'Invalid request: orders must be an array' },
-      { status: 400 }
-    );
-  }
+  const body = await req.json();
+  const { orders } = validateBody(reorderCategoriesSchema, body);
 
   const em = await getEM();
 
