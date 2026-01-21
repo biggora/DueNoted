@@ -9,6 +9,7 @@ A self-hosted personal management application designed to help you track subscri
 
 ## Features
 
+- **First User Admin**: The first registered user automatically becomes an administrator, with subsequent users defaulting to the standard user role.
 - **Subscription Management**: Track recurring payments, billing cycles, and costs with archive support
 - **Document Management**: Monitor expiry dates for passports, visas, insurance, and more with custom document types
 - **Reminders**: Customizable alerts via in-app notifications and email (SMTP)

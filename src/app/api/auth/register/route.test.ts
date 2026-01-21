@@ -14,6 +14,7 @@ describe('POST /api/auth/register', () => {
     findOne: vi.fn(),
     create: vi.fn(),
     persistAndFlush: vi.fn(),
+    count: vi.fn(),
   };
 
   beforeEach(() => {
@@ -21,14 +22,15 @@ describe('POST /api/auth/register', () => {
     (getEM as Mock).mockResolvedValue(mockEM);
   });
 
-  it('should return 201 and tokens on successful registration', async () => {
+  it('should return 201 and tokens on successful registration for the first user (admin)', async () => {
     const mockUser = {
       id: '1',
-      email: 'new@example.com',
-      name: 'New User',
-      role: 'user',
+      email: 'admin@example.com',
+      name: 'Admin User',
+      role: 'admin',
     };
 
+    mockEM.count.mockResolvedValue(0);
     mockEM.findOne.mockResolvedValue(null);
     mockEM.create.mockReturnValue(mockUser);
     (hashPassword as Mock).mockResolvedValue('hashed-password');
@@ -38,19 +40,56 @@ describe('POST /api/auth/register', () => {
     const request = new Request('http://localhost/api/auth/register', {
       method: 'POST',
       body: JSON.stringify({
-        email: 'new@example.com',
+        email: 'admin@example.com',
         password: 'password123',
-        name: 'New User',
+        name: 'Admin User',
       }),
     });
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const response = await POST(request, { params: Promise.resolve({}) } as any);
+    const response = await POST(request, { params: {} } as any);
     const data = await response.json();
 
     expect(response.status).toBe(201);
     expect(data.success).toBe(true);
-    expect(data.data.user.email).toBe('new@example.com');
+    expect(data.data.user.email).toBe('admin@example.com');
+    expect(data.data.user.role).toBe('admin');
+    expect(data.data.accessToken).toBe('access-token');
+    expect(mockEM.persistAndFlush).toHaveBeenCalled();
+  });
+
+  it('should return 201 and tokens on successful registration for a subsequent user', async () => {
+    const mockUser = {
+      id: '2',
+      email: 'user@example.com',
+      name: 'User',
+      role: 'user',
+    };
+
+    mockEM.count.mockResolvedValue(1);
+    mockEM.findOne.mockResolvedValue(null);
+    mockEM.create.mockReturnValue(mockUser);
+    (hashPassword as Mock).mockResolvedValue('hashed-password');
+    (signAccessToken as Mock).mockResolvedValue('access-token');
+    (signRefreshToken as Mock).mockResolvedValue('refresh-token');
+
+    const request = new Request('http://localhost/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: 'user@example.com',
+        password: 'password123',
+        name: 'User',
+      }),
+    });
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const response = await POST(request, { params: {} } as any);
+    const data = await response.json();
+
+    expect(response.status).toBe(201);
+    expect(data.success).toBe(true);
+    expect(data.data.user.email).toBe('user@example.com');
+    expect(data.data.user.role).toBe('user');
     expect(data.data.accessToken).toBe('access-token');
     expect(mockEM.persistAndFlush).toHaveBeenCalled();
   });

@@ -76,13 +76,16 @@ export const POST = apiHandler(async (request: Request) => {
     throw new AppError(409, 'User already exists', 'USER_EXISTS');
   }
 
+  const userCount = await em.count(User, {});
+  const role = userCount === 0 ? UserRole.ADMIN : UserRole.USER;
+
   const passwordHash = await hashPassword(password);
 
   const user = em.create(User, {
     email,
     passwordHash,
     name,
-    role: UserRole.USER,
+    role,
     locale: DEFAULT_LOCALE,
     theme: UserThemes.SYSTEM,
     currency: DEFAULT_CURRENCY,
