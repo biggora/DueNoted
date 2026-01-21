@@ -51,7 +51,7 @@ export function CategoryChart() {
   const [hasMounted, setHasMounted] = useState(false);
   const [data, setData] = useState<CategoryStats[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [chartType, setChartType] = useState<ChartType>('pie');
+  const [chartType, setChartType] = useState<ChartType>('bar');
   const { t, locale } = useLocale();
   const { user } = useAuth();
 
@@ -125,9 +125,14 @@ export function CategoryChart() {
           props: { payload?: CategoryStats }
         ) => [formatCurrency(value || 0), getCategoryName(props.payload as CategoryStats)]}
         contentStyle={{
-          backgroundColor: 'hsl(var(--card))',
+          backgroundColor: 'hsl(var(--card) / 0.95)',
           border: '1px solid hsl(var(--border))',
-          borderRadius: '8px',
+          borderRadius: '12px',
+          boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)',
+          backdropFilter: 'blur(8px)',
+        }}
+        itemStyle={{
+          color: 'hsl(var(--foreground))',
         }}
       />
     </RechartsPie>
@@ -135,7 +140,7 @@ export function CategoryChart() {
 
   const renderBarChart = () => (
     <BarChart data={data} layout="vertical" margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
-      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.5} />
       <XAxis
         type="number"
         tickFormatter={formatShortCurrency}
@@ -163,10 +168,16 @@ export function CategoryChart() {
           t('dashboard.monthly', 'Monthly'),
         ]}
         contentStyle={{
-          backgroundColor: 'hsl(var(--card))',
+          backgroundColor: 'hsl(var(--card) / 0.95)',
           border: '1px solid hsl(var(--border))',
-          borderRadius: '8px',
+          borderRadius: '12px',
+          boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)',
+          backdropFilter: 'blur(8px)',
         }}
+        itemStyle={{
+          color: 'hsl(var(--foreground))',
+        }}
+        cursor={{ fill: 'hsl(var(--muted) / 0.3)' }}
         labelFormatter={(label) => {
           const item = data.find((d) => d.categoryName === label);
           return item ? getCategoryName(item) : label;
@@ -197,7 +208,7 @@ export function CategoryChart() {
           </linearGradient>
         ))}
       </defs>
-      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.5} />
       <XAxis
         dataKey="categoryName"
         tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
@@ -222,9 +233,14 @@ export function CategoryChart() {
           t('dashboard.monthly', 'Monthly'),
         ]}
         contentStyle={{
-          backgroundColor: 'hsl(var(--card))',
+          backgroundColor: 'hsl(var(--card) / 0.95)',
           border: '1px solid hsl(var(--border))',
-          borderRadius: '8px',
+          borderRadius: '12px',
+          boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)',
+          backdropFilter: 'blur(8px)',
+        }}
+        itemStyle={{
+          color: 'hsl(var(--foreground))',
         }}
         labelFormatter={(label) => {
           const item = data.find((d) => d.categoryName === label);

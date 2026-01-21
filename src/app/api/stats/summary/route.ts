@@ -71,8 +71,9 @@ export const GET = apiHandler(async () => {
   );
 
   const now = new Date();
-  const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+  const sevenDaysFromNow = addDays(now, 7);
   const thirtyDaysFromNow = addDays(now, 30);
+  const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
 
   const documentCount = await em.count(Document, {
     user: userId,
@@ -83,6 +84,42 @@ export const GET = apiHandler(async () => {
     isActive: false,
     isArchived: false,
   });
+
+  // Urgency Counts (Subscriptions + Documents)
+  const upcomingSubscriptions = await em.count(Subscription, {
+    user: userId,
+    isActive: true,
+    isArchived: false,
+    nextBillingDate: { $gte: now, $lte: sevenDaysFromNow },
+  });
+
+  const upcomingDocuments = await em.count(Document, {
+    user: userId,
+    expiryDate: { $gte: now, $lte: sevenDaysFromNow },
+  });
+
+  const actionNeededSubscriptions = await em.count(Subscription, {
+    user: userId,
+    isActive: true,
+    isArchived: false,
+    nextBillingDate: { $gt: sevenDaysFromNow, $lte: thirtyDaysFromNow },
+  });
+
+  const actionNeededDocuments = await em.count(Document, {
+    user: userId,
+    expiryDate: { $gt: sevenDaysFromNow, $lte: thirtyDaysFromNow },
+  });
+
+  // "Upcoming" (< 7 days)
+  const upcomingCount = upcomingSubscriptions + upcomingDocuments;
+
+  // "Action Needed" (7-30 days) - typically "Action Needed" covers the whole 30 days range,
+  // but if we want distinct buckets, we can do 7-30.
+  // However, specs usually imply "Action Needed" is the wider bucket or the "Warning" bucket.
+  // The spec says: "Upcoming" (< 7 days, Red), "Action Needed" (< 30 days, Yellow).
+  // Usually this means < 30 days *excluding* the < 7 days if they are distinct widgets.
+  // Let's assume distinct buckets for the visual cards to avoid double counting if displayed side-by-side.
+  const actionNeededCount = actionNeededSubscriptions + actionNeededDocuments;
 
   const expiringDocumentCount = await em.count(Document, {
     user: userId,
@@ -148,6 +185,8 @@ export const GET = apiHandler(async () => {
       activeCount: subscriptions.length,
       inactiveCount,
       documentCount,
+      upcomingCount,
+      actionNeededCount,
       expiringDocumentCount,
       expiredDocumentCount,
       validDocumentCount,

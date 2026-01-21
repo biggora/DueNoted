@@ -5,8 +5,10 @@ import { useLocale } from '@/providers/locale-provider';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DEFAULT_CURRENCY } from '@/lib/constants';
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Search } from 'lucide-react';
 import { format } from 'date-fns';
+import { EmptyState } from '@/components/shared/empty-state';
+import { cn } from '@/lib/utils';
 
 interface Category {
   id: string;
@@ -78,19 +80,19 @@ export function RecentSubscriptions() {
   };
 
   return (
-    <div className="bg-card rounded-2xl shadow-sm border border-border overflow-hidden">
-      <div className="px-6 py-5 border-b border-border flex items-center justify-between">
+    <div className="bg-card rounded-2xl shadow-sm border border-border overflow-hidden flex flex-col h-full">
+      <div className="px-6 py-5 border-b border-border flex items-center justify-between flex-shrink-0">
         <h2 className="text-xl font-bold text-foreground">
           {t('dashboard.recentSubscriptions', 'Recent Subscriptions')}
         </h2>
         <Link
           href="/subscriptions"
-          className="text-sm font-medium text-primary hover:text-primary/80 whitespace-nowrap flex items-center"
+          className="text-sm font-medium text-primary hover:text-primary/80 whitespace-nowrap flex items-center transition-colors"
         >
           {t('common.viewAll', 'View All')} <ArrowRight className="ml-1 h-4 w-4" />
         </Link>
       </div>
-      <div className="p-6">
+      <div className="p-6 flex-1">
         {isLoading ? (
           <div className="grid md:grid-cols-2 gap-4">
             {[1, 2, 3, 4].map((i) => (
@@ -116,49 +118,73 @@ export function RecentSubscriptions() {
             ))}
           </div>
         ) : subscriptions.length === 0 ? (
-          <div className="text-center text-muted-foreground py-8">
-            {t('dashboard.noSubscriptions', 'No subscriptions found')}
-          </div>
+          <EmptyState
+            title={t('dashboard.noSubscriptions', 'No subscriptions found')}
+            description={t(
+              'dashboard.addSubscriptionDesc',
+              'Add your first subscription to start tracking expenses.'
+            )}
+            icon={Search}
+            className="border-none min-h-[300px]"
+          />
         ) : (
           <div className="grid md:grid-cols-2 gap-4">
             {subscriptions.map((sub) => (
               <div
                 key={sub.id}
-                className="border border-border rounded-xl p-4 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 cursor-pointer bg-card/50 backdrop-blur-sm group relative overflow-hidden"
+                className="group relative border border-border rounded-xl p-4 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 cursor-pointer bg-card/50 backdrop-blur-sm overflow-hidden"
               >
                 {/* Subtle gradient accent on hover */}
                 <div
-                  className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-teal-500 via-cyan-500 to-teal-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                  className="absolute inset-0 bg-gradient-to-r from-teal-500/5 via-cyan-500/5 to-teal-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
                   aria-hidden="true"
                 />
-                <div className="flex items-start justify-between mb-3">
-                  <div className="flex-1">
-                    <h3 className="font-bold text-foreground mb-1 truncate">{sub.name}</h3>
-                    <p className="text-xs text-muted-foreground">
-                      {sub.category?.name || 'Uncategorized'}
-                    </p>
+                <div
+                  className="absolute bottom-0 left-0 right-0 h-[2px] bg-gradient-to-r from-teal-500 via-cyan-500 to-teal-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                  aria-hidden="true"
+                />
+
+                <div className="relative z-10">
+                  <div className="flex items-start justify-between mb-3">
+                    <div className="flex-1 min-w-0 pr-2">
+                      <h3 className="font-bold text-foreground truncate" title={sub.name}>
+                        {sub.name}
+                      </h3>
+                      <div className="flex items-center gap-2 mt-0.5">
+                        <div
+                          className="w-2 h-2 rounded-full flex-shrink-0"
+                          style={{ backgroundColor: sub.category?.color || '#94a3b8' }}
+                        />
+                        <p className="text-xs text-muted-foreground truncate">
+                          {sub.category?.name || t('categories.uncategorized', 'Uncategorized')}
+                        </p>
+                      </div>
+                    </div>
+                    <span
+                      className={cn(
+                        'px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full border flex-shrink-0',
+                        getStatusColor(sub.nextBillingDate)
+                      )}
+                    >
+                      {getStatusText(sub.nextBillingDate)}
+                    </span>
                   </div>
-                  <span
-                    className={`px-2 py-1 text-xs font-medium rounded-full border ${getStatusColor(sub.nextBillingDate)}`}
-                  >
-                    {getStatusText(sub.nextBillingDate)}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="text-2xl font-bold text-foreground">
-                      {formatCurrency(sub.amount, sub.currency)}
+                  <div className="flex items-end justify-between gap-4">
+                    <div>
+                      <div className="text-2xl font-bold text-foreground tracking-tight">
+                        {formatCurrency(sub.amount, sub.currency)}
+                      </div>
+                      <div className="text-xs text-muted-foreground capitalize font-medium">
+                        {sub.billingCycle}
+                      </div>
                     </div>
-                    <div className="text-xs text-muted-foreground capitalize">
-                      {sub.billingCycle}
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <div className="text-xs text-muted-foreground mb-1">
-                      {t('dashboard.nextPayment', 'Next Payment')}
-                    </div>
-                    <div className="text-sm font-medium text-foreground">
-                      {format(new Date(sub.nextBillingDate), 'MMM d, yyyy')}
+                    <div className="text-right flex-shrink-0">
+                      <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-0.5">
+                        {t('dashboard.nextPayment', 'Next Payment')}
+                      </div>
+                      <div className="text-sm font-semibold text-foreground">
+                        {format(new Date(sub.nextBillingDate), 'MMM d, yyyy')}
+                      </div>
                     </div>
                   </div>
                 </div>

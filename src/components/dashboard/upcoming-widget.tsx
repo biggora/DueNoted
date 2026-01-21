@@ -1,9 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Repeat, FileText, Clock } from 'lucide-react';
+import { Repeat, FileText, AlertCircle, AlertTriangle } from 'lucide-react';
 import { useLocale } from '@/providers/locale-provider';
 import { Skeleton } from '@/components/ui/skeleton';
+import { EmptyState } from '@/components/shared/empty-state';
+import { cn } from '@/lib/utils';
 
 interface UpcomingEvent {
   id: string;
@@ -14,11 +16,6 @@ interface UpcomingEvent {
   urgency: 'danger' | 'warning' | 'success';
   amount?: number;
   currency?: string;
-  category?: {
-    id: string;
-    name: string;
-    color: string;
-  };
 }
 
 interface ApiResponse {
@@ -49,36 +46,36 @@ export function UpcomingWidget() {
         return 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400';
       case 'warning':
         return 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400';
-      case 'success':
-        return 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400';
       default:
-        return 'bg-muted text-muted-foreground';
+        return 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400';
     }
   };
 
   const getUrgencyLabel = (daysUntil: number) => {
-    if (daysUntil < 0)
-      return `${Math.abs(daysUntil)} ${t('settings.days', 'days')} ${t('dashboard.overdue', 'overdue')}`;
-    if (daysUntil === 0) return t('dashboard.dueToday', 'Due today');
-    // Note: t('dashboard.daysLeft') usually implies "days left", ensuring space is handled.
-    // If the key value is "days left", we need a space before it.
-    return `${daysUntil} ${t('dashboard.daysLeft', 'days left')}`;
+    if (daysUntil < 0) return t('dashboard.overdue', 'Overdue');
+    if (daysUntil === 0) return t('dashboard.today', 'Today');
+    if (daysUntil === 1) return t('dashboard.tomorrow', 'Tomorrow');
+    if (daysUntil <= 7) return t('dashboard.thisWeek', 'This Week');
+    return t('dashboard.upcoming', 'Upcoming');
+  };
+
+  const getUrgencyIcon = (urgency: string, type: string) => {
+    if (urgency === 'danger') return AlertCircle;
+    if (urgency === 'warning') return AlertTriangle;
+    return type === 'subscription' ? Repeat : FileText;
   };
 
   if (isLoading) {
     return (
-      <div className="space-y-4 p-6">
-        {[1, 2, 3].map((i) => (
-          <div
-            key={i}
-            className="flex items-start gap-4 pb-4 border-b border-border last:border-0 last:pb-0"
-          >
-            <Skeleton className="w-12 h-12 rounded-xl flex-shrink-0" />
-            <div className="flex-1 space-y-2">
-              <Skeleton className="h-5 w-3/4" />
-              <Skeleton className="h-4 w-1/2" />
-              <Skeleton className="h-6 w-20 rounded-full" />
+      <div className="space-y-2 p-4">
+        {[1, 2, 3, 4, 5].map((i) => (
+          <div key={i} className="flex items-center gap-3 p-2.5">
+            <Skeleton className="w-9 h-9 rounded-lg" />
+            <div className="flex-1 space-y-1">
+              <Skeleton className="h-4 w-32" />
+              <Skeleton className="h-3 w-24" />
             </div>
+            <Skeleton className="h-5 w-16 rounded-full" />
           </div>
         ))}
       </div>
@@ -87,68 +84,69 @@ export function UpcomingWidget() {
 
   if (events.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center p-6 text-muted-foreground">
-        <Clock className="h-8 w-8 mb-2 opacity-50" />
-        <p>{t('dashboard.noUpcomingEvents', 'No upcoming events')}</p>
-      </div>
+      <EmptyState
+        title={t('dashboard.noUpcomingEvents', 'No upcoming events')}
+        description={t('dashboard.allCaughtUp', "You're all caught up!")}
+        icon={Repeat}
+        className="border-none min-h-[200px]"
+      />
     );
   }
 
   return (
-    <div className="space-y-4 p-6">
-      {events.map((item, index) => (
-        <div
-          key={index}
-          className="flex items-start gap-4 pb-4 border-b border-border last:border-0 last:pb-0 hover:bg-muted/30 -mx-6 px-6 transition-colors duration-200 cursor-pointer group"
-        >
+    <div className="space-y-1 p-4">
+      {events.map((item, index) => {
+        const Icon = getUrgencyIcon(item.urgency, item.type);
+
+        return (
           <div
-            className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 ${
-              item.urgency === 'danger'
-                ? 'bg-red-100 dark:bg-red-900/30'
-                : item.urgency === 'warning'
-                  ? 'bg-amber-100 dark:bg-amber-900/30'
-                  : 'bg-green-100 dark:bg-green-900/30'
-            }`}
+            key={index}
+            className="group flex items-center gap-3 p-2.5 rounded-xl hover:bg-muted/50 transition-all duration-200 cursor-pointer"
           >
-            {item.type === 'subscription' ? (
-              <Repeat
-                className={`h-5 w-5 ${
+            <div
+              className={cn(
+                'w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 transition-transform group-hover:scale-105',
+                item.urgency === 'danger'
+                  ? 'bg-red-100 dark:bg-red-900/30'
+                  : item.urgency === 'warning'
+                    ? 'bg-amber-100 dark:bg-amber-900/30'
+                    : 'bg-green-100 dark:bg-green-900/30'
+              )}
+            >
+              <Icon
+                className={cn(
+                  'h-4 w-4',
                   item.urgency === 'danger'
                     ? 'text-red-600 dark:text-red-400'
                     : item.urgency === 'warning'
                       ? 'text-amber-600 dark:text-amber-400'
                       : 'text-green-600 dark:text-green-400'
-                }`}
+                )}
               />
-            ) : (
-              <FileText
-                className={`h-5 w-5 ${
-                  item.urgency === 'danger'
-                    ? 'text-red-600 dark:text-red-400'
-                    : item.urgency === 'warning'
-                      ? 'text-amber-600 dark:text-amber-400'
-                      : 'text-green-600 dark:text-green-400'
-                }`}
-              />
-            )}
-          </div>
-          <div className="flex-1 min-w-0">
-            <h3 className="font-bold text-foreground mb-1 truncate">{item.name}</h3>
-            <p className="text-sm text-muted-foreground mb-2">
-              {item.type === 'subscription'
-                ? `${item.currency || '$'}${item.amount?.toFixed(2)} payment`
-                : 'Document expiring'}
-            </p>
-            <div className="flex items-center gap-2">
-              <span
-                className={`px-2 py-1 text-xs font-bold rounded-full ${getUrgencyColor(item.urgency)}`}
-              >
-                {getUrgencyLabel(item.daysUntil)}
-              </span>
+            </div>
+
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between gap-2 mb-0.5">
+                <h3 className="font-semibold text-foreground truncate text-sm">{item.name}</h3>
+                <span
+                  className={cn(
+                    'px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full flex-shrink-0',
+                    getUrgencyColor(item.urgency)
+                  )}
+                >
+                  {getUrgencyLabel(item.daysUntil)}
+                </span>
+              </div>
+
+              <p className="text-xs text-muted-foreground truncate">
+                {item.type === 'subscription'
+                  ? `${item.currency || '$'}${item.amount?.toFixed(2)} • ${t('common.subscription', 'Subscription')}`
+                  : t('dashboard.documentExpiring', 'Document Expiring')}
+              </p>
             </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

@@ -33,6 +33,7 @@ import { toast } from 'sonner';
 import { Settings, ArrowRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useDocumentTitle } from '@/hooks/use-document-title';
+import { StatCard } from '@/components/shared/stat-card';
 
 export default function NotificationsPage() {
   const { t } = useLocale();
@@ -156,49 +157,37 @@ export default function NotificationsPage() {
 
       {/* Stats Cards */}
       <div className="grid md:grid-cols-4 gap-6">
-        <div className="bg-card rounded-2xl p-6 shadow-sm border border-border">
-          <div className="flex items-center justify-between mb-4">
-            <div className="w-12 h-12 bg-red-100 dark:bg-red-900/30 rounded-xl flex items-center justify-center">
-              <AlertTriangle className="h-6 w-6 text-red-600 dark:text-red-400" />
-            </div>
-          </div>
-          <div className="text-3xl font-bold text-foreground mb-1">{stats.urgentAlerts}</div>
-          <div className="text-sm text-muted-foreground">
-            {t('notifications.urgentAlerts', 'Urgent Alerts')}
-          </div>
-        </div>
+        <StatCard
+          label={t('notifications.urgentAlerts', 'Urgent Alerts')}
+          value={stats.urgentAlerts}
+          icon={AlertTriangle}
+          iconColorClass="text-red-600 dark:text-red-400"
+          iconBgClass="bg-red-100 dark:bg-red-900/30"
+        />
 
-        <div className="bg-card rounded-2xl p-6 shadow-sm border border-border">
-          <div className="flex items-center justify-between mb-4">
-            <div className="w-12 h-12 bg-amber-100 dark:bg-amber-900/30 rounded-xl flex items-center justify-center">
-              <Bell className="h-6 w-6 text-amber-600 dark:text-amber-400" />
-            </div>
-          </div>
-          <div className="text-3xl font-bold text-foreground mb-1">{stats.total}</div>
-          <div className="text-sm text-muted-foreground">
-            {t('notifications.total', 'Total Notifications')}
-          </div>
-        </div>
+        <StatCard
+          label={t('notifications.total', 'Total Notifications')}
+          value={stats.total}
+          icon={Bell}
+          iconColorClass="text-amber-600 dark:text-amber-400"
+          iconBgClass="bg-amber-100 dark:bg-amber-900/30"
+        />
 
-        <div className="bg-card rounded-2xl p-6 shadow-sm border border-border">
-          <div className="flex items-center justify-between mb-4">
-            <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900/30 rounded-xl flex items-center justify-center">
-              <Mail className="h-6 w-6 text-blue-600 dark:text-blue-400" />
-            </div>
-          </div>
-          <div className="text-3xl font-bold text-foreground mb-1">{stats.unread}</div>
-          <div className="text-sm text-muted-foreground">{t('notifications.unread', 'Unread')}</div>
-        </div>
+        <StatCard
+          label={t('notifications.unread', 'Unread')}
+          value={stats.unread}
+          icon={Mail}
+          iconColorClass="text-blue-600 dark:text-blue-400"
+          iconBgClass="bg-blue-100 dark:bg-blue-900/30"
+        />
 
-        <div className="bg-card rounded-2xl p-6 shadow-sm border border-border">
-          <div className="flex items-center justify-between mb-4">
-            <div className="w-12 h-12 bg-emerald-100 dark:bg-emerald-900/30 rounded-xl flex items-center justify-center">
-              <Clock className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />
-            </div>
-          </div>
-          <div className="text-3xl font-bold text-foreground mb-1">{stats.todayActivity}</div>
-          <div className="text-sm text-muted-foreground">{t('notifications.today', 'Today')}</div>
-        </div>
+        <StatCard
+          label={t('notifications.today', 'Today')}
+          value={stats.todayActivity}
+          icon={Clock}
+          iconColorClass="text-emerald-600 dark:text-emerald-400"
+          iconBgClass="bg-emerald-100 dark:bg-emerald-900/30"
+        />
       </div>
 
       <div className="grid lg:grid-cols-3 gap-8">

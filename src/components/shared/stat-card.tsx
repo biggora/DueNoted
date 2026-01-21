@@ -1,7 +1,6 @@
 import type React from 'react';
-import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import { type LucideIcon } from 'lucide-react';
+import { type LucideIcon, TrendingUp, TrendingDown, Minus } from 'lucide-react';
 
 interface StatCardProps {
   label: string;
@@ -11,6 +10,7 @@ interface StatCardProps {
   iconColorClass?: string;
   iconBgClass?: string;
   trend?: number;
+  trendDirection?: 'up-good' | 'up-bad' | 'neutral';
   borderColorClass?: string;
   className?: string;
 }
@@ -23,16 +23,56 @@ export function StatCard({
   iconColorClass = 'text-primary',
   iconBgClass = 'bg-primary/10',
   trend,
+  trendDirection = 'neutral',
   borderColorClass,
   className,
 }: StatCardProps) {
+  // Determine trend color and icon
+  const getTrendConfig = () => {
+    if (trend === undefined || trend === 0) return { color: 'text-muted-foreground', Icon: Minus };
+
+    const isPositive = trend > 0;
+
+    if (trendDirection === 'neutral') {
+      return {
+        color: 'text-muted-foreground',
+        Icon: isPositive ? TrendingUp : TrendingDown,
+      };
+    }
+
+    if (trendDirection === 'up-good') {
+      return {
+        color: isPositive ? 'text-emerald-500' : 'text-red-500',
+        Icon: isPositive ? TrendingUp : TrendingDown,
+      };
+    }
+
+    // up-bad (e.g., spending)
+    return {
+      color: isPositive ? 'text-red-500' : 'text-emerald-500',
+      Icon: isPositive ? TrendingUp : TrendingDown,
+    };
+  };
+
+  const { color: trendColor, Icon: TrendIcon } = getTrendConfig();
   return (
-    <Card className={cn('premium-card overflow-hidden', borderColorClass, className)}>
-      <CardContent className="p-6">
-        <div className="flex items-center justify-between mb-4">
-          <div className={cn('w-12 h-12 rounded-xl flex items-center justify-center', iconBgClass)}>
-            <Icon className={cn('h-6 w-6', iconColorClass)} />
-          </div>
+    <div
+      className={cn(
+        'bg-card rounded-xl border border-border p-5 flex items-start gap-4 hover:shadow-md transition-shadow',
+        borderColorClass,
+        className
+      )}
+    >
+      <div
+        className={cn(
+          'w-18 h-18 rounded-xl flex items-center justify-center flex-shrink-0',
+          iconBgClass
+        )}
+      >
+        <Icon className={cn('h-6 w-6', iconColorClass)} />
+      </div>
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
             {label}
           </span>
@@ -42,17 +82,17 @@ export function StatCard({
           {trend !== undefined && trend !== 0 && (
             <div
               className={cn(
-                'flex items-center text-xs font-semibold',
-                trend > 0 ? 'text-red-500' : 'text-emerald-500'
+                'flex items-center text-xs font-bold px-1.5 py-0.5 rounded-full bg-background/80 backdrop-blur-sm border border-border/50',
+                trendColor
               )}
             >
-              <span className="mr-0.5">{trend > 0 ? '▲' : '▼'}</span>
+              <TrendIcon className="w-3 h-3 mr-1" />
               {Math.abs(trend)}%
             </div>
           )}
         </div>
-        {subtext && <div className="text-sm text-muted-foreground font-medium">{subtext}</div>}
-      </CardContent>
-    </Card>
+        {subtext && <div className="text-sm text-muted-foreground mt-0.5">{subtext}</div>}
+      </div>
+    </div>
   );
 }
