@@ -1,12 +1,14 @@
 'use client';
 
 import { ResetPasswordForm } from '@/components/forms/reset-password-form';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
+import { useLocale } from '@/providers/locale-provider';
+import { AuthLayout } from '@/components/layout/auth-layout';
 
 function ResetPasswordContent() {
+  const { t } = useLocale();
   const searchParams = useSearchParams();
   const token = searchParams.get('token');
 
@@ -24,13 +26,16 @@ function ResetPasswordContent() {
           </svg>
         </div>
         <p className="text-muted-foreground">
-          Invalid or missing reset token. Please request a new password reset link.
+          {t(
+            'auth.invalidToken',
+            'Invalid or missing reset token. Please request a new password reset link.'
+          )}
         </p>
         <Link
           href="/forgot-password"
           className="inline-block text-primary underline underline-offset-4 hover:text-primary/80"
         >
-          Request new link
+          {t('auth.requestNewLink', 'Request new link')}
         </Link>
       </div>
     );
@@ -40,25 +45,38 @@ function ResetPasswordContent() {
 }
 
 export default function ResetPasswordPage() {
+  const { t } = useLocale();
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/50 p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle className="text-2xl font-bold">Reset Password</CardTitle>
-          <CardDescription>Enter your new password below</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Suspense fallback={<div className="text-center">Loading...</div>}>
-            <ResetPasswordContent />
-          </Suspense>
-          <div className="mt-4 text-center text-sm">
-            Remember your password?{' '}
-            <Link href="/login" className="underline underline-offset-4 hover:text-primary">
-              Sign in
-            </Link>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+    <AuthLayout
+      heading={t('auth.resetPassword', 'Reset Password')}
+      subheading={t('auth.resetPasswordSubtitle', 'Enter your new password below')}
+    >
+      <Suspense
+        fallback={<div className="text-center py-8">{t('common.loading', 'Loading...')}</div>}
+      >
+        <ResetPasswordContent />
+      </Suspense>
+
+      <div className="mt-6 text-center text-sm">
+        <p className="text-muted-foreground">
+          {t('auth.rememberPassword', 'Remember your password?')}{' '}
+          <Link href="/login" className="text-primary hover:text-primary/80 font-medium">
+            {t('auth.signIn', 'Sign in')}
+          </Link>
+        </p>
+      </div>
+
+      {/* Terms & Privacy */}
+      <div className="text-center text-xs text-muted-foreground mt-8">
+        <Link href="/terms" className="text-primary hover:text-primary/80">
+          {t('auth.terms', 'Terms of Service')}
+        </Link>{' '}
+        /{' '}
+        <Link href="/privacy" className="text-primary hover:text-primary/80">
+          {t('auth.privacy', 'Privacy Policy')}
+        </Link>
+      </div>
+    </AuthLayout>
   );
 }

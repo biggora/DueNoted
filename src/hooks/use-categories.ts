@@ -7,6 +7,8 @@ export interface Category {
   color: string;
   icon?: string;
   isSystem: boolean;
+  subscriptionCount?: number;
+  documentCount?: number;
 }
 
 export function useCategories() {

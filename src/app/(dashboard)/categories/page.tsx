@@ -134,14 +134,14 @@ export default function CategoriesPage() {
               {categories.map((category) => (
                 <Card
                   key={category.id}
-                  className="hover:shadow-lg transition-all group border-border"
+                  className="hover:shadow-lg hover:-translate-y-1 transition-all group border-border cursor-default"
                 >
                   <CardContent className="p-6">
                     {/* Header */}
                     <div className="flex items-start justify-between mb-4">
                       <div className="flex items-center gap-3 flex-1">
                         <div
-                          className="flex items-center justify-center w-12 h-12 rounded-xl shadow-sm"
+                          className="flex items-center justify-center w-12 h-12 rounded-xl shadow-sm transition-transform group-hover:scale-110"
                           style={{ backgroundColor: `${category.color}20`, color: category.color }}
                         >
                           <span className="text-xl font-semibold">
@@ -166,6 +166,10 @@ export default function CategoriesPage() {
                                 {t('categories.custom', 'Custom')}
                               </Badge>
                             )}
+                            <span className="text-xs text-muted-foreground ml-1">
+                              {category.subscriptionCount || 0}{' '}
+                              {t('common.subscriptions', 'subscriptions')}
+                            </span>
                           </div>
                         </div>
                       </div>
@@ -206,7 +210,7 @@ export default function CategoriesPage() {
                           : t('categories.privateDesc')}
                       </p>
                       <div
-                        className="w-3 h-3 rounded-full"
+                        className="w-3 h-3 rounded-full transition-transform group-hover:scale-125"
                         style={{ backgroundColor: category.color }}
                       />
                     </div>

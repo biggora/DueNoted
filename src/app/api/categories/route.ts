@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
 import { Category } from '@/entities/Category';
+import { Subscription } from '@/entities/Subscription';
 import { apiHandler } from '@/lib/api-wrapper';
 import { createCategorySchema } from '@/lib/validation';
 import { headers } from 'next/headers';
@@ -12,7 +13,7 @@ import { headers } from 'next/headers';
  *     tags:
  *       - Categories
  *     summary: List categories
- *     description: List system categories and user-created categories
+ *     description: List system categories and user-created categories with usage counts
  *     responses:
  *       200:
  *         description: Categories retrieved successfully
@@ -26,7 +27,15 @@ import { headers } from 'next/headers';
  *                 data:
  *                   type: array
  *                   items:
- *                     $ref: '#/components/schemas/Category'
+ *                     type: object
+ *                     properties:
+ *                       id: { type: string }
+ *                       name: { type: string }
+ *                       color: { type: string }
+ *                       icon: { type: string }
+ *                       isSystem: { type: boolean }
+ *                       subscriptionCount: { type: number }
+ *                       documentCount: { type: number }
  *       401:
  *         description: Unauthorized
  */
@@ -51,9 +60,26 @@ export const GET = apiHandler(async () => {
     }
   );
 
+  // Add usage counts
+  const data = await Promise.all(
+    categories.map(async (cat) => {
+      const subscriptionCount = await em.count(Subscription, {
+        category: cat.id,
+        user: userId,
+        isArchived: false,
+      });
+
+      return {
+        ...cat,
+        subscriptionCount,
+        documentCount: 0, // Documents don't use categories currently
+      };
+    })
+  );
+
   return NextResponse.json({
     success: true,
-    data: categories,
+    data,
   });
 });
 

@@ -42,6 +42,7 @@ import {
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { useLocale } from '@/providers/locale-provider';
+import { ITEMS_PER_PAGE } from '@/lib/constants';
 
 export function DocumentsContent() {
   const router = useRouter();
@@ -52,6 +53,7 @@ export function DocumentsContent() {
     isLoading,
     page,
     totalPages,
+    total,
     refresh,
     createDocument,
     updateDocument,
@@ -214,9 +216,17 @@ export function DocumentsContent() {
       {/* Main Content Card */}
       <div className="bg-card rounded-2xl shadow-sm border border-border overflow-hidden">
         <div className="px-6 py-5 border-b border-border flex flex-col md:flex-row gap-4 justify-between items-center">
-          <h2 className="text-xl font-bold text-foreground">
-            {t('documents.allDocuments', 'All Documents')}
-          </h2>
+          <div className="flex flex-col text-center md:text-left">
+            <h2 className="text-xl font-bold text-foreground">
+              {t('documents.allDocuments', 'All Documents')}
+            </h2>
+            {documents.length > 0 && (
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {t('common.showing', 'Showing')} {(page - 1) * ITEMS_PER_PAGE + 1}-
+                {Math.min(page * ITEMS_PER_PAGE, total)} {t('common.of', 'of')} {total}
+              </p>
+            )}
+          </div>
 
           {/* Filters */}
           <div className="flex flex-col md:flex-row gap-3 w-full md:w-auto">

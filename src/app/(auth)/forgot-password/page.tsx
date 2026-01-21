@@ -1,27 +1,42 @@
+'use client';
+
 import { ForgotPasswordForm } from '@/components/forms/forgot-password-form';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import Link from 'next/link';
+import { useLocale } from '@/providers/locale-provider';
+import { AuthLayout } from '@/components/layout/auth-layout';
 
 export default function ForgotPasswordPage() {
+  const { t } = useLocale();
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/50 p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle className="text-2xl font-bold">Forgot Password</CardTitle>
-          <CardDescription>
-            Enter your email address and we&apos;ll send you a link to reset your password
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ForgotPasswordForm />
-          <div className="mt-4 text-center text-sm">
-            Remember your password?{' '}
-            <Link href="/login" className="underline underline-offset-4 hover:text-primary">
-              Sign in
-            </Link>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+    <AuthLayout
+      heading={t('auth.forgotPassword', 'Forgot Password')}
+      subheading={t(
+        'auth.forgotPasswordSubtitle',
+        "Enter your email address and we'll send you a link to reset your password"
+      )}
+    >
+      <ForgotPasswordForm />
+
+      <div className="mt-6 text-center text-sm">
+        <p className="text-muted-foreground">
+          {t('auth.rememberPassword', 'Remember your password?')}{' '}
+          <Link href="/login" className="text-primary hover:text-primary/80 font-medium">
+            {t('auth.signIn', 'Sign in')}
+          </Link>
+        </p>
+      </div>
+
+      {/* Terms & Privacy */}
+      <div className="text-center text-xs text-muted-foreground mt-8">
+        <Link href="/terms" className="text-primary hover:text-primary/80">
+          {t('auth.terms', 'Terms of Service')}
+        </Link>{' '}
+        /{' '}
+        <Link href="/privacy" className="text-primary hover:text-primary/80">
+          {t('auth.privacy', 'Privacy Policy')}
+        </Link>
+      </div>
+    </AuthLayout>
   );
 }

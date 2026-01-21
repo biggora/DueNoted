@@ -40,7 +40,7 @@ import { ConfirmationDialog } from '@/components/shared/confirmation-dialog';
 import { PaginationControls } from '@/components/shared/pagination-controls';
 import { cn } from '@/lib/utils';
 import { useLocale } from '@/providers/locale-provider';
-import { DEFAULT_CURRENCY } from '@/lib/constants';
+import { DEFAULT_CURRENCY, ITEMS_PER_PAGE } from '@/lib/constants';
 
 export function SubscriptionsContent() {
   const { t } = useLocale();
@@ -50,6 +50,7 @@ export function SubscriptionsContent() {
     isLoading,
     page,
     totalPages,
+    total,
     refresh,
     createSubscription,
     updateSubscription,
@@ -196,9 +197,17 @@ export function SubscriptionsContent() {
       {/* Main Content Card */}
       <div className="bg-card rounded-2xl shadow-sm border border-border overflow-hidden">
         <div className="px-6 py-5 border-b border-border flex flex-col md:flex-row gap-4 justify-between items-center">
-          <h2 className="text-xl font-bold text-foreground">
-            {t('subscriptions.all', 'All Subscriptions')}
-          </h2>
+          <div className="flex flex-col text-center md:text-left">
+            <h2 className="text-xl font-bold text-foreground">
+              {t('subscriptions.all', 'All Subscriptions')}
+            </h2>
+            {subscriptions.length > 0 && (
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {t('common.showing', 'Showing')} {(page - 1) * ITEMS_PER_PAGE + 1}-
+                {Math.min(page * ITEMS_PER_PAGE, total)} {t('common.of', 'of')} {total}
+              </p>
+            )}
+          </div>
 
           {/* Filters */}
           <div className="flex flex-col md:flex-row gap-3 w-full md:w-auto">
