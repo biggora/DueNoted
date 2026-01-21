@@ -28,12 +28,15 @@ export async function signAccessToken(payload: UserPayload): Promise<string> {
 /**
  * Signs a JWT Refresh Token
  */
-export async function signRefreshToken(payload: UserPayload): Promise<string> {
+export async function signRefreshToken(
+  payload: UserPayload,
+  expiresIn: string | number = REFRESH_TOKEN_EXPIRES
+): Promise<string> {
   const secret = new TextEncoder().encode(JWT_SECRET);
   return await new SignJWT({ ...payload })
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
-    .setExpirationTime(REFRESH_TOKEN_EXPIRES)
+    .setExpirationTime(expiresIn)
     .sign(secret);
 }
 

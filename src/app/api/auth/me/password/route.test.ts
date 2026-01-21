@@ -118,7 +118,8 @@ describe('PATCH /api/auth/me/password', () => {
 
     expect(response.status).toBe(400);
     expect(data.success).toBe(false);
-    expect(data.message).toBe('New password must be at least 6 characters');
+    expect(data.message).toBe('Validation Error');
+    expect(data.errors[0].message).toBe('New password must be at least 6 characters');
   });
 
   it('should return 400 when passwords are missing', async () => {
@@ -135,6 +136,7 @@ describe('PATCH /api/auth/me/password', () => {
 
     expect(response.status).toBe(400);
     expect(data.success).toBe(false);
-    expect(data.message).toBe('Current password and new password are required');
+    expect(data.message).toBe('Validation Error');
+    expect(data.errors).toBeDefined();
   });
 });

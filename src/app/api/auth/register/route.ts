@@ -1,11 +1,13 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
 import { User, UserRole } from '@/entities/User';
+import { RefreshToken } from '@/entities/RefreshToken';
 import { hashPassword } from '@/lib/password';
 import { signAccessToken, signRefreshToken } from '@/lib/jwt';
 import { validateBody, registerSchema } from '@/lib/validation';
 import { apiHandler } from '@/lib/api-wrapper';
 import { AppError } from '@/lib/errors';
+import { hashToken } from '@/lib/token';
 import { cookies } from 'next/headers';
 import { UserThemes } from '@/config';
 import { DEFAULT_CURRENCY, DEFAULT_LOCALE } from '@/lib/constants';
@@ -91,7 +93,22 @@ export const POST = apiHandler(async (request: Request) => {
 
   const payload = { userId: user.id, email: user.email, role: user.role };
   const accessToken = await signAccessToken(payload);
-  const refreshToken = await signRefreshToken(payload);
+
+  const refreshTokenExpiresIn = '7d'; // Default for registration
+  const refreshTokenExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  const refreshToken = await signRefreshToken(payload, refreshTokenExpiresIn);
+
+  // Store refresh token in DB
+  const tokenHash = hashToken(refreshToken);
+  const refreshTokenEntity = em.create(RefreshToken, {
+    tokenHash,
+    user,
+    expiresAt: refreshTokenExpiresAt,
+    revoked: false,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  });
+  await em.persistAndFlush(refreshTokenEntity);
 
   // Set cookies
   const cookieStore = await cookies();

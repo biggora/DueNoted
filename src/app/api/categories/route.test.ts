@@ -13,6 +13,7 @@ describe('/api/categories', () => {
     find: vi.fn(),
     create: vi.fn(),
     persistAndFlush: vi.fn(),
+    count: vi.fn().mockResolvedValue(0),
   };
 
   beforeEach(() => {

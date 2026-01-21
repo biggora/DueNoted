@@ -1,10 +1,14 @@
 import { describe, it, expect, vi, beforeEach, Mock } from 'vitest';
 import { POST } from './route';
 import { cookies } from 'next/headers';
-import { verifyToken, signAccessToken } from '@/lib/jwt';
+import { verifyToken, signAccessToken, signRefreshToken } from '@/lib/jwt';
+import { getEM } from '@/lib/db';
+import { hashToken } from '@/lib/token';
 
 vi.mock('next/headers');
 vi.mock('@/lib/jwt');
+vi.mock('@/lib/db');
+vi.mock('@/lib/token');
 
 describe('POST /api/auth/refresh', () => {
   const mockCookieStore = {
@@ -12,9 +16,25 @@ describe('POST /api/auth/refresh', () => {
     set: vi.fn(),
   };
 
+  const mockEM = {
+    findOne: vi.fn(),
+    create: vi.fn(),
+    persistAndFlush: vi.fn(),
+    flush: vi.fn(),
+    find: vi.fn(),
+  };
+
   beforeEach(() => {
     vi.clearAllMocks();
     (cookies as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(mockCookieStore);
+    (getEM as Mock).mockResolvedValue(mockEM);
+    (hashToken as Mock).mockReturnValue('hashed-token');
+    // Default mocks for cookie and remember_me
+    mockCookieStore.get.mockImplementation((key: string) => {
+      if (key === 'refresh_token') return { value: 'valid-refresh-token' };
+      if (key === 'remember_me') return { value: 'false' };
+      return undefined;
+    });
   });
 
   it('should return 200 and new access token on successful refresh', async () => {
@@ -24,9 +44,13 @@ describe('POST /api/auth/refresh', () => {
       role: 'user',
     };
 
-    mockCookieStore.get.mockReturnValue({ value: 'valid-refresh-token' });
     (verifyToken as Mock).mockResolvedValue(mockPayload);
     (signAccessToken as Mock).mockResolvedValue('new-access-token');
+    (signRefreshToken as Mock).mockResolvedValue('new-refresh-token');
+    mockEM.findOne.mockResolvedValue({
+      revoked: false,
+      expiresAt: new Date(Date.now() + 1000000),
+    });
 
     const response = await POST(new Request('http://localhost'), {
       params: Promise.resolve({}),

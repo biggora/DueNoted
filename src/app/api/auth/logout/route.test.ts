@@ -1,17 +1,29 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, Mock } from 'vitest';
 import { POST } from './route';
 import { cookies } from 'next/headers';
+import { getEM } from '@/lib/db';
 
 vi.mock('next/headers');
+vi.mock('@/lib/db');
 
 describe('POST /api/auth/logout', () => {
   const mockCookieStore = {
+    get: vi.fn(),
     delete: vi.fn(),
+  };
+
+  const mockEM = {
+    findOne: vi.fn(),
+    flush: vi.fn(),
   };
 
   beforeEach(() => {
     vi.clearAllMocks();
     (cookies as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(mockCookieStore);
+    (getEM as Mock).mockResolvedValue(mockEM);
+    // No refresh token by default
+    mockCookieStore.get.mockReturnValue(undefined);
+    mockEM.findOne.mockResolvedValue(null);
   });
 
   it('should return 200 and clear cookies on successful logout', async () => {

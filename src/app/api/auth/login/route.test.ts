@@ -4,19 +4,34 @@ import { getEM } from '@/lib/db';
 import { comparePassword } from '@/lib/password';
 import { signAccessToken, signRefreshToken } from '@/lib/jwt';
 import { User } from '@/entities/User';
+import { hashToken } from '@/lib/token';
+import { cookies } from 'next/headers';
 
 vi.mock('@/lib/db');
 vi.mock('@/lib/password');
 vi.mock('@/lib/jwt');
+vi.mock('@/lib/token');
+vi.mock('next/headers');
 
 describe('POST /api/auth/login', () => {
+  const mockCookieStore = {
+    set: vi.fn(),
+  };
+
   const mockEM = {
     findOne: vi.fn(),
+    create: vi.fn(),
+    persistAndFlush: vi.fn(),
   };
 
   beforeEach(() => {
     vi.clearAllMocks();
     (getEM as Mock).mockResolvedValue(mockEM);
+    (cookies as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(mockCookieStore);
+    (hashToken as Mock).mockReturnValue('hashed-token');
+    mockEM.create.mockReturnValue({
+      id: 'token-id',
+    });
   });
 
   it('should return 200 and tokens on successful login', async () => {

@@ -8,6 +8,7 @@ import { Setting } from '@/entities/Setting';
 import { User } from '@/entities/User';
 import { Document } from '@/entities/Document';
 import { Notification } from '@/entities/Notification';
+import { RefreshToken } from '@/entities/RefreshToken';
 
 import { DocumentType } from '@/entities/DocumentType';
 
@@ -18,6 +19,7 @@ export default defineConfig({
     Document,
     DocumentType,
     Notification,
+    RefreshToken,
     Reminder,
     Subscription,
     User,
