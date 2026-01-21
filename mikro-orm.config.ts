@@ -11,10 +11,12 @@ import { Notification } from '@/entities/Notification';
 import { RefreshToken } from '@/entities/RefreshToken';
 
 import { DocumentType } from '@/entities/DocumentType';
+import { AuditLog } from '@/entities/AuditLog';
 
 export default defineConfig({
   dbName: process.env.DB_NAME || './data/noteme.db',
   entities: [
+    AuditLog,
     Category,
     Document,
     DocumentType,

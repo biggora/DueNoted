@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { verifyToken } from './lib/jwt';
 import { logger } from './lib/logger';
+import { logSecurityEvent, AuditAction } from './lib/audit-logger';
 
 const PROTECTED_ROUTES = [
   '/dashboard',
@@ -61,6 +62,19 @@ export async function proxy(request: NextRequest) {
     // Use a stricter limit for auth (10 req/min)
     if (checkRateLimit(`auth:${ip}`, 10)) {
       logger.warn({ msg: 'Rate Limit Exceeded', ip, url: pathname });
+      // Log rate limit exceeded as a security event
+      await logSecurityEvent(
+        null,
+        AuditAction.RATE_LIMIT_EXCEEDED,
+        `Rate limit exceeded for ${pathname}`,
+        request as unknown as Request,
+        {
+          metadata: {
+            ip,
+            pathname,
+          },
+        }
+      );
       return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
     }
   }
@@ -81,6 +95,19 @@ export async function proxy(request: NextRequest) {
   if (!token) {
     if (isProtectedApiRoute) {
       logger.warn({ msg: 'Unauthorized Access Attempt', url: pathname, reason: 'No token' });
+      // Log unauthorized access attempt
+      await logSecurityEvent(
+        null,
+        AuditAction.UNAUTHORIZED_ACCESS,
+        `Unauthorized access attempt to ${pathname}`,
+        request as unknown as Request,
+        {
+          metadata: {
+            reason: 'No token provided',
+            pathname,
+          },
+        }
+      );
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     return NextResponse.redirect(new URL('/login', request.url));
@@ -91,6 +118,19 @@ export async function proxy(request: NextRequest) {
   if (!payload) {
     if (isProtectedApiRoute) {
       logger.warn({ msg: 'Unauthorized Access Attempt', url: pathname, reason: 'Invalid token' });
+      // Log unauthorized access attempt with invalid token
+      await logSecurityEvent(
+        null,
+        AuditAction.UNAUTHORIZED_ACCESS,
+        `Unauthorized access attempt to ${pathname}`,
+        request as unknown as Request,
+        {
+          metadata: {
+            reason: 'Invalid token',
+            pathname,
+          },
+        }
+      );
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     return NextResponse.redirect(new URL('/login', request.url));
@@ -111,6 +151,21 @@ export async function proxy(request: NextRequest) {
           userId: payload.userId,
           role: payload.role,
         });
+        // Log forbidden access attempt (non-admin trying to access admin routes)
+        await logSecurityEvent(
+          null,
+          AuditAction.UNAUTHORIZED_ACCESS,
+          `Forbidden access attempt to ${pathname} by non-admin user`,
+          request as unknown as Request,
+          {
+            metadata: {
+              userId: payload.userId,
+              role: payload.role,
+              pathname,
+              reason: 'Insufficient permissions (admin required)',
+            },
+          }
+        );
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
       return NextResponse.redirect(new URL('/', request.url));

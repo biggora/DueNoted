@@ -11,6 +11,7 @@ import { hashToken } from '@/lib/token';
 import { cookies } from 'next/headers';
 import { UserThemes } from '@/config';
 import { DEFAULT_CURRENCY, DEFAULT_LOCALE } from '@/lib/constants';
+import { logAuthAction, AuditAction } from '@/lib/audit-logger';
 
 /**
  * @swagger
@@ -127,6 +128,22 @@ export const POST = apiHandler(async (request: Request) => {
     maxAge: 7 * 24 * 60 * 60, // 7 days
     path: '/',
   });
+
+  // Log user registration
+  await logAuthAction(
+    user,
+    AuditAction.REGISTER,
+    `New user registered: ${email} (${name})`,
+    request,
+    {
+      entityType: 'User',
+      entityId: user.id,
+      metadata: {
+        email,
+        name,
+      },
+    }
+  );
 
   const { passwordHash: _, ...userWithoutPassword } = user;
 

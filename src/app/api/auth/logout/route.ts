@@ -4,6 +4,8 @@ import { apiHandler } from '@/lib/api-wrapper';
 import { getEM } from '@/lib/db';
 import { RefreshToken } from '@/entities/RefreshToken';
 import { hashToken } from '@/lib/token';
+import { logAuthAction, AuditAction } from '@/lib/audit-logger';
+import { verifyToken } from '@/lib/jwt';
 
 /**
  * @swagger
@@ -24,9 +26,10 @@ import { hashToken } from '@/lib/token';
  *                 message:
  *                   type: string
  */
-export const POST = apiHandler(async () => {
+export const POST = apiHandler(async (req: Request) => {
   const cookieStore = await cookies();
   const refreshToken = cookieStore.get('refresh_token')?.value;
+  let userEmail: string | undefined;
 
   if (refreshToken) {
     const em = await getEM();
@@ -38,11 +41,26 @@ export const POST = apiHandler(async () => {
       storedToken.revoked = true;
       await em.flush();
     }
+
+    // Try to get user email from token for audit logging
+    const payload = await verifyToken(refreshToken);
+    if (payload) {
+      userEmail = payload.email;
+    }
   }
 
   cookieStore.delete('token');
   cookieStore.delete('refresh_token');
   cookieStore.delete('remember_me');
+
+  // Log logout if we have user info
+  if (userEmail) {
+    await logAuthAction(null, AuditAction.LOGOUT, `User logged out: ${userEmail}`, req, {
+      metadata: {
+        email: userEmail,
+      },
+    });
+  }
 
   return NextResponse.json({
     success: true,

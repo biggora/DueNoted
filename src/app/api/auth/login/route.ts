@@ -9,6 +9,7 @@ import { apiHandler } from '@/lib/api-wrapper';
 import { AuthError } from '@/lib/errors';
 import { hashToken } from '@/lib/token';
 import { cookies } from 'next/headers';
+import { logAuthAction, AuditAction, AuditStatus, logSecurityEvent } from '@/lib/audit-logger';
 
 /**
  * @swagger
@@ -65,11 +66,40 @@ export const POST = apiHandler(async (request: Request) => {
 
   const user = await em.findOne(User, { email });
   if (!user) {
+    // Log failed login attempt - user not found
+    await logSecurityEvent(
+      null,
+      AuditAction.LOGIN_FAILED,
+      `Failed login attempt for email: ${email}`,
+      request,
+      {
+        status: AuditStatus.FAILURE,
+        metadata: {
+          email,
+          reason: 'User not found',
+        },
+      }
+    );
     throw new AuthError('Invalid credentials');
   }
 
   const isValid = await comparePassword(password, user.passwordHash);
   if (!isValid) {
+    // Log failed login attempt - invalid password
+    await logSecurityEvent(
+      user,
+      AuditAction.LOGIN_FAILED,
+      `Failed login attempt for user: ${email}`,
+      request,
+      {
+        status: AuditStatus.FAILURE,
+        metadata: {
+          email,
+          userId: user.id,
+          reason: 'Invalid password',
+        },
+      }
+    );
     throw new AuthError('Invalid credentials');
   }
 
@@ -117,6 +147,13 @@ export const POST = apiHandler(async (request: Request) => {
     sameSite: 'lax',
     maxAge: remember ? 60 * 24 * 60 * 60 : 7 * 24 * 60 * 60,
     path: '/',
+  });
+
+  // Log successful login
+  await logAuthAction(user, AuditAction.LOGIN, `User logged in: ${email}`, request, {
+    metadata: {
+      remember,
+    },
   });
 
   const { passwordHash: _, ...userWithoutPassword } = user;

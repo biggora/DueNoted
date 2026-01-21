@@ -5,6 +5,7 @@ import { apiHandler } from '@/lib/api-wrapper';
 import { headers } from 'next/headers';
 import { AuthError, NotFoundError } from '@/lib/errors';
 import { updateUserSchema, validateBody } from '@/lib/validation';
+import { logAdminAction, AuditAction } from '@/lib/audit-logger';
 
 /**
  * @swagger
@@ -137,25 +138,57 @@ export const PATCH = apiHandler(
     );
 
     const em = await getEM();
+    const adminUser = await em.findOne(User, { id: userId });
     const user = await em.findOne(User, { id });
 
     if (!user) {
       throw new NotFoundError('User not found');
     }
 
-    if (email) user.email = email;
-    if (name) user.name = name;
-    if (role) user.role = role === 'admin' ? UserRole.ADMIN : UserRole.USER;
-    if (locale) user.locale = locale;
-    if (theme) user.theme = theme;
-    if (currency) user.currency = currency;
+    const changes: string[] = [];
+
+    if (email) {
+      changes.push(`email: ${user.email} -> ${email}`);
+      user.email = email;
+    }
+    if (name) {
+      changes.push(`name: ${user.name} -> ${name}`);
+      user.name = name;
+    }
+    if (role) {
+      changes.push(`role: ${user.role} -> ${role}`);
+      user.role = role === 'admin' ? UserRole.ADMIN : UserRole.USER;
+    }
+    if (locale) {
+      changes.push(`locale: ${user.locale} -> ${locale}`);
+      user.locale = locale;
+    }
+    if (theme) {
+      changes.push(`theme: ${user.theme} -> ${theme}`);
+      user.theme = theme;
+    }
+    if (currency) {
+      changes.push(`currency: ${user.currency} -> ${currency}`);
+      user.currency = currency;
+    }
     if (password) {
+      changes.push('password changed');
       const { hashPassword } = await import('@/lib/password');
       user.passwordHash = await hashPassword(password);
     }
     user.updatedAt = new Date();
 
     await em.persistAndFlush(user);
+
+    // Log the admin action
+    await logAdminAction(adminUser, AuditAction.USER_UPDATED, `Updated user: ${user.email}`, req, {
+      entityType: 'User',
+      entityId: user.id,
+      metadata: {
+        targetUserEmail: user.email,
+        changes,
+      },
+    });
 
     return NextResponse.json({
       success: true,
@@ -209,13 +242,26 @@ export const DELETE = apiHandler(
 
     const { id } = await context.params;
     const em = await getEM();
+    const adminUser = await em.findOne(User, { id: userId });
     const user = await em.findOne(User, { id });
 
     if (!user) {
       throw new NotFoundError('User not found');
     }
 
+    const userEmail = user.email;
+    const userIdToDelete = user.id;
+
     await em.removeAndFlush(user);
+
+    // Log the admin action
+    await logAdminAction(adminUser, AuditAction.USER_DELETED, `Deleted user: ${userEmail}`, req, {
+      entityType: 'User',
+      entityId: userIdToDelete,
+      metadata: {
+        targetUserEmail: userEmail,
+      },
+    });
 
     return NextResponse.json({
       success: true,

@@ -6,6 +6,8 @@ import { AuthError } from '@/lib/errors';
 import { getEM } from '@/lib/db';
 import { RefreshToken } from '@/entities/RefreshToken';
 import { hashToken } from '@/lib/token';
+import { logAuthAction, logSecurityEvent, AuditAction } from '@/lib/audit-logger';
+import { User } from '@/entities/User';
 
 /**
  * @swagger
@@ -28,7 +30,7 @@ import { hashToken } from '@/lib/token';
  *       401:
  *         description: Invalid or missing refresh token
  */
-export const POST = apiHandler(async () => {
+export const POST = apiHandler(async (req: Request) => {
   const cookieStore = await cookies();
   const refreshToken = cookieStore.get('refresh_token')?.value;
   const rememberMe = cookieStore.get('remember_me')?.value === 'true';
@@ -44,6 +46,7 @@ export const POST = apiHandler(async () => {
   }
 
   const em = await getEM();
+  const user = await em.findOne(User, { id: payload.userId });
   const tokenHash = hashToken(refreshToken);
 
   // Find the token in the database
@@ -54,7 +57,12 @@ export const POST = apiHandler(async () => {
 
   if (!storedToken) {
     // Token not found - could be malicious reuse or just old cleaned up token
-    // For security, strictly we might want to flag the user, but for now just invalid
+    await logSecurityEvent(user, AuditAction.TOKEN_INVALIDATED, 'Invalid refresh token used', req, {
+      metadata: {
+        email: payload.email,
+        reason: 'Token not found in database',
+      },
+    });
     throw new AuthError('Invalid refresh token');
   }
 
@@ -68,12 +76,32 @@ export const POST = apiHandler(async () => {
     allUserTokens.forEach((t) => (t.revoked = true));
     await em.flush();
 
+    await logSecurityEvent(
+      user,
+      AuditAction.TOKEN_INVALIDATED,
+      'Refresh token reuse detected - all tokens revoked',
+      req,
+      {
+        metadata: {
+          email: payload.email,
+          reason: 'Token reuse detected',
+          tokensRevoked: allUserTokens.length,
+        },
+      }
+    );
+
     throw new AuthError('Refresh token reuse detected. Please sign in again.');
   }
 
   if (storedToken.expiresAt < new Date()) {
     storedToken.revoked = true;
     await em.flush();
+    await logSecurityEvent(user, AuditAction.TOKEN_INVALIDATED, 'Expired refresh token used', req, {
+      metadata: {
+        email: payload.email,
+        reason: 'Token expired',
+      },
+    });
     throw new AuthError('Refresh token expired');
   }
 
@@ -114,6 +142,20 @@ export const POST = apiHandler(async () => {
   });
 
   await em.persistAndFlush([storedToken, newRefreshTokenEntity]);
+
+  // Log token refresh
+  await logAuthAction(
+    user,
+    AuditAction.TOKEN_REFRESHED,
+    `Token refreshed for user: ${payload.email}`,
+    req,
+    {
+      metadata: {
+        email: payload.email,
+        rememberMe,
+      },
+    }
+  );
 
   // Update cookies
   cookieStore.set('token', newAccessToken, {

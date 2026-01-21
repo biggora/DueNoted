@@ -6,6 +6,7 @@ import { headers } from 'next/headers';
 import { AuthError } from '@/lib/errors';
 import { FilterQuery, QueryOrder } from '@mikro-orm/core';
 import { paginationSchema, validateQuery, createUserSchema, validateBody } from '@/lib/validation';
+import { logAdminAction, AuditAction } from '@/lib/audit-logger';
 
 /**
  * @swagger
@@ -177,6 +178,7 @@ export const POST = apiHandler(async (req: Request) => {
   );
 
   const em = await getEM();
+  const adminUser = await em.findOne(User, { id: userId });
 
   // Check if user already exists
   const existingUser = await em.findOne(User, { email });
@@ -204,6 +206,23 @@ export const POST = apiHandler(async (req: Request) => {
   });
 
   await em.persistAndFlush(user);
+
+  // Log the admin action
+  await logAdminAction(
+    adminUser,
+    AuditAction.USER_CREATED,
+    `Created user: ${email} (${name})`,
+    req,
+    {
+      entityType: 'User',
+      entityId: user.id,
+      metadata: {
+        targetUserEmail: email,
+        targetUserName: name,
+        targetUserRole: role,
+      },
+    }
+  );
 
   return NextResponse.json({ success: true, data: user }, { status: 201 });
 });

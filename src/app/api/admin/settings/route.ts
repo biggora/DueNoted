@@ -9,6 +9,9 @@ import {
   getReminderDefaults,
 } from '@/lib/settings';
 import { z } from 'zod';
+import { getEM } from '@/lib/db';
+import { User } from '@/entities/User';
+import { logAdminAction, AuditAction } from '@/lib/audit-logger';
 
 const updateSettingsSchema = z.object({
   smtp: z
@@ -144,7 +147,11 @@ export const PATCH = apiHandler(async (req: Request) => {
   const body = await req.json();
   const data = updateSettingsSchema.parse(body);
 
+  const em = await getEM();
+  const user = await em.findOne(User, { id: userId });
+
   const settingsToUpdate: Record<string, string> = {};
+  const updatedCategories: string[] = [];
 
   // Process SMTP settings
   if (data.smtp) {
@@ -170,6 +177,7 @@ export const PATCH = apiHandler(async (req: Request) => {
     if (data.smtp.secure !== undefined) {
       settingsToUpdate['smtp_secure'] = String(data.smtp.secure);
     }
+    updatedCategories.push('SMTP');
   }
 
   // Process Webhook settings
@@ -187,6 +195,7 @@ export const PATCH = apiHandler(async (req: Request) => {
     if (data.webhook.events !== undefined) {
       settingsToUpdate['webhook_events'] = data.webhook.events.join(',');
     }
+    updatedCategories.push('Webhook');
   }
 
   // Process Reminder Defaults settings
@@ -207,10 +216,25 @@ export const PATCH = apiHandler(async (req: Request) => {
     if (data.reminderDefaults.document?.repeat !== undefined) {
       settingsToUpdate['reminder_default_document_repeat'] = data.reminderDefaults.document.repeat;
     }
+    updatedCategories.push('Reminder Defaults');
   }
 
   if (Object.keys(settingsToUpdate).length > 0) {
     await setSettings(settingsToUpdate);
+
+    // Log the admin action
+    await logAdminAction(
+      user,
+      AuditAction.SETTINGS_UPDATED,
+      `Updated settings: ${updatedCategories.join(', ')}`,
+      req,
+      {
+        metadata: {
+          categories: updatedCategories,
+          settingKeys: Object.keys(settingsToUpdate),
+        },
+      }
+    );
   }
 
   return NextResponse.json({
