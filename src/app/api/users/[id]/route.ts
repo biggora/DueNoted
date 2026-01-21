@@ -178,7 +178,7 @@ export const PATCH = apiHandler(
     }
     user.updatedAt = new Date();
 
-    await em.persistAndFlush(user);
+    await em.persist(user).flush();
 
     // Log the admin action
     await logAdminAction(adminUser, AuditAction.USER_UPDATED, `Updated user: ${user.email}`, req, {

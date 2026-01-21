@@ -205,7 +205,7 @@ export const POST = apiHandler(async (req: Request) => {
     updatedAt: new Date(),
   });
 
-  await em.persistAndFlush(user);
+  await em.persist(user).flush();
 
   // Log the admin action
   await logAdminAction(

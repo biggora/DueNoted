@@ -10,11 +10,13 @@ vi.mock('@/lib/password', () => ({
 }));
 
 describe('/api/users', () => {
+  const mockFlush = vi.fn();
+  const mockPersist = vi.fn(() => ({ flush: mockFlush }));
   const mockEM = {
     findAndCount: vi.fn(),
     findOne: vi.fn(),
     create: vi.fn(),
-    persistAndFlush: vi.fn(),
+    persist: mockPersist,
   };
 
   const mockHeaders = {
@@ -123,7 +125,8 @@ describe('/api/users', () => {
 
       expect(response.status).toBe(201);
       expect(data.success).toBe(true);
-      expect(mockEM.persistAndFlush).toHaveBeenCalled();
+      expect(mockEM.persist).toHaveBeenCalled();
+      expect(mockFlush).toHaveBeenCalled();
     });
 
     it('should return 401 when not admin', async () => {

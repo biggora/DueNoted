@@ -73,7 +73,7 @@ export async function createAuditLog(
       sessionId: options.sessionId,
     });
 
-    await em.persistAndFlush(auditLog);
+    await em.persist(auditLog).flush();
 
     logger.info({
       msg: 'Audit log created',
