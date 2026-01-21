@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useReminders, Reminder } from '@/hooks/use-reminders';
+import { useKeyShortcut } from '@/hooks/use-keyboard-shortcut';
 import { ReminderItem } from '@/components/shared/reminder-item';
 import { ReminderForm } from '@/components/forms/reminder-form';
 import { EmptyState } from '@/components/shared/empty-state';
@@ -64,6 +65,15 @@ export default function RemindersPage() {
     }
   };
 
+  // Keyboard shortcuts
+  useKeyShortcut('/', {}, () => {
+    document.getElementById('reminder-search')?.focus();
+  });
+
+  useKeyShortcut('n', { ctrlOrMeta: true }, () => {
+    handleOpenCreate();
+  });
+
   return (
     <div className="space-y-8">
       <PageHeader
@@ -99,6 +109,7 @@ export default function RemindersPage() {
               size={16}
             />
             <Input
+              id="reminder-search"
               placeholder={t('actions.search', 'Search...')}
               className="pl-9 h-9"
               value={search}

@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useSubscriptions, Subscription } from '@/hooks/use-subscriptions';
 import { useCategories, Category } from '@/hooks/use-categories';
 import { useDebounce } from '@/hooks/use-debounce';
+import { useKeyShortcut } from '@/hooks/use-keyboard-shortcut';
 import { Button } from '@/components/ui/button';
 import { Plus, DollarSign, Calendar, CheckCircle, PauseCircle } from 'lucide-react';
 import { PageHeader } from '@/components/shared/page-header';
@@ -111,6 +112,24 @@ export function SubscriptionsContent() {
       setDeletingId(null);
     }
   };
+
+  // Keyboard shortcuts
+  useKeyShortcut('/', {}, () => {
+    document.getElementById('search-input')?.focus();
+  });
+
+  useKeyShortcut('n', { ctrlOrMeta: true }, () => {
+    handleOpenCreate();
+  });
+
+  useKeyShortcut('s', { ctrlOrMeta: true }, (_e) => {
+    // Only if form is open
+    if (isFormOpen) {
+      // Form submission is handled by the form component,
+      // but we could trigger it if we had a ref.
+      // For now, let's keep it simple.
+    }
+  });
 
   return (
     <div className="space-y-8">

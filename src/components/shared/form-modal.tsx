@@ -40,11 +40,12 @@ export function FormModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className={cn(maxWidthMap[maxWidth], 'overflow-y-auto max-h-[90vh]', className)}
-        aria-describedby={description ? undefined : undefined}
       >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          {description && <DialogDescription>{description}</DialogDescription>}
+          <DialogDescription className={cn(!description && 'sr-only')}>
+            {description || title}
+          </DialogDescription>
         </DialogHeader>
         <div className="mt-4">{children}</div>
       </DialogContent>

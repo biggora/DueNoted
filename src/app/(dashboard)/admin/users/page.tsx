@@ -3,23 +3,8 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, Search, Plus, MoreVertical } from 'lucide-react';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { Plus } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -32,6 +17,7 @@ import { UserForm, UserFormValues } from '@/components/forms/user-form';
 import { toast } from 'sonner';
 import { useLocale } from '@/providers/locale-provider';
 import { LocaleCode, UserTheme } from '@/config';
+import { DataTable } from '@/components/shared/data-table';
 
 interface User {
   id: string;
@@ -43,6 +29,7 @@ interface User {
   currency: string;
   createdAt: string;
   updatedAt: string;
+  [key: string]: string | 'user' | 'admin' | undefined;
 }
 
 export default function AdminUsersPage() {
@@ -188,77 +175,44 @@ export default function AdminUsersPage() {
           </div>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
-            <div className="relative">
-              <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder={t('admin.searchUsers', 'Search users...')}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="pl-10"
-              />
-            </div>
-
-            {isLoading ? (
-              <div className="flex items-center justify-center py-12">
-                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-              </div>
-            ) : users.length === 0 ? (
-              <div className="text-center py-12 text-muted-foreground">
-                {t('admin.noUsers', 'No users found')}
-              </div>
-            ) : (
-              <div className="rounded-md border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t('admin.table.name', 'Name')}</TableHead>
-                      <TableHead>{t('admin.table.email', 'Email')}</TableHead>
-                      <TableHead>{t('admin.table.role', 'Role')}</TableHead>
-                      <TableHead>{t('admin.table.locale', 'Locale')}</TableHead>
-                      <TableHead>{t('admin.table.created', 'Created')}</TableHead>
-                      <TableHead className="text-right">
-                        {t('admin.table.actions', 'Actions')}
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {users.map((user) => (
-                      <TableRow key={user.id}>
-                        <TableCell className="font-medium">{user.name}</TableCell>
-                        <TableCell>{user.email}</TableCell>
-                        <TableCell>
-                          <Badge variant={getRoleBadgeVariant(user.role)}>{user.role}</Badge>
-                        </TableCell>
-                        <TableCell>{user.locale}</TableCell>
-                        <TableCell>{format(new Date(user.createdAt), 'MMM d, yyyy')}</TableCell>
-                        <TableCell className="text-right">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon">
-                                <MoreVertical className="h-4 w-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem onClick={() => handleEditClick(user)}>
-                                {t('actions.edit', 'Edit')}
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                className="text-destructive"
-                                onClick={() => handleDelete(user.id)}
-                              >
-                                {t('actions.delete', 'Delete')}
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
-          </div>
+          <DataTable<User>
+            columns={[
+              {
+                header: t('admin.table.name', 'Name'),
+                accessorKey: 'name',
+                className: 'font-medium',
+              },
+              { header: t('admin.table.email', 'Email'), accessorKey: 'email' },
+              {
+                header: t('admin.table.role', 'Role'),
+                accessorKey: 'role',
+                cell: (user) => <Badge variant={getRoleBadgeVariant(user.role)}>{user.role}</Badge>,
+              },
+              { header: t('admin.table.locale', 'Locale'), accessorKey: 'locale' },
+              {
+                header: t('admin.table.created', 'Created'),
+                accessorKey: 'createdAt',
+                cell: (user) => format(new Date(user.createdAt), 'MMM d, yyyy'),
+              },
+            ]}
+            data={users}
+            isLoading={isLoading}
+            search={search}
+            onSearchChange={setSearch}
+            rowKey="id"
+            actions={[
+              {
+                label: t('actions.edit', 'Edit'),
+                onClick: handleEditClick,
+              },
+              {
+                label: t('actions.delete', 'Delete'),
+                onClick: (user) => handleDelete(user.id),
+                variant: 'destructive',
+              },
+            ]}
+            emptyTitle={t('admin.noUsers', 'No users found')}
+          />
         </CardContent>
       </Card>
 

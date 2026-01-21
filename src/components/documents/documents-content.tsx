@@ -17,6 +17,7 @@ import { useDocuments, Document } from '@/hooks/use-documents';
 import type { DocumentFormValues } from '@/components/forms/document-form';
 import type { DocumentType } from '@/config';
 import { useDebounce } from '@/hooks/use-debounce';
+import { useKeyShortcut } from '@/hooks/use-keyboard-shortcut';
 import { DocumentCard } from '@/components/shared/document-card';
 import { DocumentForm } from '@/components/forms/document-form';
 import { ConfirmationDialog } from '@/components/shared/confirmation-dialog';
@@ -100,6 +101,15 @@ export function DocumentsContent() {
       if (success) setDeletingId(null);
     }
   };
+
+  // Keyboard shortcuts
+  useKeyShortcut('/', {}, () => {
+    document.getElementById('search-input')?.focus();
+  });
+
+  useKeyShortcut('n', { ctrlOrMeta: true }, () => {
+    handleOpenCreate();
+  });
 
   return (
     <div className="space-y-8">

@@ -78,6 +78,7 @@ export function DataView({
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
+                id="search-input"
                 placeholder={searchPlaceholder || t('actions.search', 'Search...')}
                 className="pl-10 w-full md:w-64 bg-background"
                 value={search}
