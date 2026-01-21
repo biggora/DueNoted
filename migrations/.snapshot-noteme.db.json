@@ -169,7 +169,7 @@
           "primary": false,
           "nullable": false,
           "length": null,
-          "default": "'ru'",
+          "default": "'en'",
           "mappedType": "text"
         },
         "theme": {
