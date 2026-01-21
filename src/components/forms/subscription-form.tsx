@@ -26,7 +26,7 @@ import { useCategories } from '@/hooks/use-categories';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
-import { CalendarIcon, Loader2 } from 'lucide-react';
+import { CalendarIcon, Loader2, ChevronsUpDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useLocale } from '@/providers/locale-provider';
 import {
@@ -40,6 +40,7 @@ import {
 import { DEFAULT_CURRENCY } from '@/lib/constants';
 import type { Subscription } from '@/hooks/use-subscriptions';
 import type { ReminderDefaults } from '@/lib/settings';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
 const formSchema = z.object({
   name: z.string().min(1, 'Name is required'),
@@ -82,6 +83,7 @@ export function SubscriptionForm({
   const [reminderDefaults, setReminderDefaults] = useState<ReminderDefaults['subscription'] | null>(
     null
   );
+  const [isReminderOpen, setIsReminderOpen] = useState(false);
 
   // Fetch reminder defaults for new subscriptions
   // User settings take priority over admin defaults
@@ -295,7 +297,7 @@ export function SubscriptionForm({
                     <Button
                       variant={'outline'}
                       className={cn(
-                        'w-full pl-3 text-left font-normal',
+                        'w-full pl-3 text-left font-normal justify-between',
                         !field.value && 'text-muted-foreground'
                       )}
                     >
@@ -304,7 +306,7 @@ export function SubscriptionForm({
                       ) : (
                         <span>{t('subscriptions.pickDate')}</span>
                       )}
-                      <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                      <CalendarIcon className="h-4 w-4 opacity-50" />
                     </Button>
                   </FormControl>
                 </PopoverTrigger>
@@ -342,67 +344,79 @@ export function SubscriptionForm({
 
         {/* Reminder Settings */}
         <div className="border-t pt-4 mt-4">
-          <h3 className="text-sm font-medium mb-4">{t('reminders.reminderSettings')}</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <FormField
-              control={form.control}
-              name="reminderLeadTime"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('reminders.daysBeforeLabel')}</FormLabel>
-                  <Select
-                    onValueChange={(val) =>
-                      field.onChange(val === 'none' ? null : parseInt(val, 10))
-                    }
-                    value={field.value?.toString() || 'none'}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder={t('reminders.selectLeadTime')} />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="none">{t('reminders.leadTime.none')}</SelectItem>
-                      {SUBSCRIPTION_REMINDER_DAYS_OPTIONS.map((opt) => (
-                        <SelectItem key={opt.value} value={opt.value.toString()}>
-                          {opt.value} {opt.value === 1 ? t('settings.day') : t('settings.days')}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+          <Collapsible open={isReminderOpen} onOpenChange={setIsReminderOpen}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-sm font-medium">{t('reminders.reminderSettings')}</h3>
+              <CollapsibleTrigger asChild>
+                <Button variant="ghost" size="sm" className="w-9 p-0">
+                  <ChevronsUpDown className="h-4 w-4" />
+                  <span className="sr-only">Toggle</span>
+                </Button>
+              </CollapsibleTrigger>
+            </div>
+            <CollapsibleContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="reminderLeadTime"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('reminders.daysBeforeLabel')}</FormLabel>
+                      <Select
+                        onValueChange={(val) =>
+                          field.onChange(val === 'none' ? null : parseInt(val, 10))
+                        }
+                        value={field.value?.toString() || 'none'}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder={t('reminders.selectLeadTime')} />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="none">{t('reminders.leadTime.none')}</SelectItem>
+                          {SUBSCRIPTION_REMINDER_DAYS_OPTIONS.map((opt) => (
+                            <SelectItem key={opt.value} value={opt.value.toString()}>
+                              {opt.value} {opt.value === 1 ? t('settings.day') : t('settings.days')}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-            <FormField
-              control={form.control}
-              name="reminderRepeat"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('reminders.repeat.label')}</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    value={field.value || SubscriptionReminderRepeats.NONE}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder={t('reminders.selectRepeat')} />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {SUBSCRIPTION_REMINDER_REPEAT_OPTIONS.map((opt) => (
-                        <SelectItem key={opt.value} value={opt.value}>
-                          {t(opt.labelKey)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
+                <FormField
+                  control={form.control}
+                  name="reminderRepeat"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('reminders.repeat.label')}</FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value || SubscriptionReminderRepeats.NONE}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder={t('reminders.selectRepeat')} />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {SUBSCRIPTION_REMINDER_REPEAT_OPTIONS.map((opt) => (
+                            <SelectItem key={opt.value} value={opt.value}>
+                              {t(opt.labelKey)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </CollapsibleContent>
+          </Collapsible>
         </div>
 
         <div className="flex justify-end gap-2 pt-4">

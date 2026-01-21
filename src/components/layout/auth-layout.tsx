@@ -24,7 +24,7 @@ export function AuthLayout({ children, heading, subheading }: AuthLayoutProps) {
 
         <div className="max-w-md text-center relative z-10 flex flex-col items-center">
           <div className="relative h-20 w-20 mb-4 rounded-xl overflow-hidden bg-background/10 backdrop-blur-sm p-2">
-            <Image src="/logo.png" alt="Note Me" fill className="object-contain" />
+            <Image src="/logo.png" alt="Note Me" fill className="object-contain" sizes="80px" />
           </div>
           <h1 className="text-5xl font-bold text-sidebar-foreground mb-4">Note Me</h1>
           <p className="text-sidebar-foreground/80 text-xl">
@@ -38,7 +38,7 @@ export function AuthLayout({ children, heading, subheading }: AuthLayoutProps) {
         <div className="w-full max-w-md">
           <div className="md:hidden text-center mb-8 flex flex-col items-center">
             <div className="relative h-12 w-12 mb-2">
-              <Image src="/logo.png" alt="Note Me" fill className="object-contain" />
+              <Image src="/logo.png" alt="Note Me" fill className="object-contain" sizes="48px" />
             </div>
             <h1 className="text-3xl font-bold text-foreground mb-2">Note Me</h1>
             <p className="text-muted-foreground">

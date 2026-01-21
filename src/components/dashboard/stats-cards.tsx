@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Repeat, DollarSign, Calendar, FileText } from 'lucide-react';
 import { useLocale } from '@/providers/locale-provider';
 import { DEFAULT_CURRENCY } from '@/lib/constants';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface SummaryStats {
   monthlyTotal: number;
@@ -21,7 +22,7 @@ interface ApiResponse {
 export function StatsCards() {
   const [stats, setStats] = useState<SummaryStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
 
   useEffect(() => {
     fetch('/api/stats/summary')
@@ -36,7 +37,7 @@ export function StatsCards() {
   }, []);
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
+    return new Intl.NumberFormat(locale === 'ru' ? 'ru-RU' : 'en-US', {
       style: 'currency',
       currency: DEFAULT_CURRENCY,
       minimumFractionDigits: 2,
@@ -48,10 +49,14 @@ export function StatsCards() {
     return (
       <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         {[1, 2, 3, 4].map((i) => (
-          <div
-            key={i}
-            className="bg-card rounded-2xl p-6 shadow-sm border border-border animate-pulse h-32"
-          ></div>
+          <div key={i} className="bg-card rounded-2xl p-6 shadow-sm border border-border">
+            <div className="flex items-center justify-between mb-4">
+              <Skeleton className="w-12 h-12 rounded-xl" />
+              <Skeleton className="w-20 h-4" />
+            </div>
+            <Skeleton className="w-24 h-8 mb-1" />
+            <Skeleton className="w-32 h-4" />
+          </div>
         ))}
       </div>
     );

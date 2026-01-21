@@ -76,7 +76,7 @@ export function CategoryChart() {
           </div>
         ) : data.length > 0 ? (
           <div className="space-y-4">
-            <div className="h-64">
+            <div className="h-64 w-full min-h-[1px]">
               <ResponsiveContainer width="100%" height="100%">
                 <RechartsPie>
                   <Pie

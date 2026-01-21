@@ -28,11 +28,11 @@ export function SubscriptionCard({ subscription, onEdit, onDelete }: Subscriptio
 
   let statusLabel = '';
   if (daysUntil < 0) {
-    statusLabel = `${t('dashboard.overdue')} ${Math.abs(daysUntil)} ${Math.abs(daysUntil) === 1 ? t('settings.day') : t('settings.days')}`;
+    statusLabel = `${Math.abs(daysUntil)} ${Math.abs(daysUntil) === 1 ? t('settings.day') : t('settings.days')} ${t('dashboard.overdue')}`;
   } else if (daysUntil === 0) {
     statusLabel = t('dashboard.dueToday');
   } else {
-    statusLabel = `${t('dashboard.left')} ${daysUntil} ${daysUntil === 1 ? t('settings.day') : t('settings.days')}`;
+    statusLabel = `${daysUntil} ${daysUntil === 1 ? t('settings.day') : t('settings.days')} ${t('dashboard.left')}`;
   }
 
   return (
@@ -44,12 +44,21 @@ export function SubscriptionCard({ subscription, onEdit, onDelete }: Subscriptio
             <h3 className="font-bold text-foreground text-lg mb-1 group-hover:text-primary transition-colors">
               {subscription.name}
             </h3>
-            <p className="text-sm text-muted-foreground">
-              {subscription.category
-                ? subscription.category.isSystem
-                  ? t(`categories.names.${subscription.category.name.toLowerCase()}`)
-                  : subscription.category.name
-                : t('subscriptions.uncategorized')}
+            <p className="text-sm text-muted-foreground flex items-center gap-2">
+              {subscription.category?.color && (
+                <span
+                  className="w-2 h-2 rounded-full flex-shrink-0"
+                  style={{ backgroundColor: subscription.category.color }}
+                  aria-hidden="true"
+                />
+              )}
+              <span>
+                {subscription.category
+                  ? subscription.category.isSystem
+                    ? t(`categories.names.${subscription.category.name.toLowerCase()}`)
+                    : subscription.category.name
+                  : t('subscriptions.uncategorized')}
+              </span>
             </p>
           </div>
           <DropdownMenu>

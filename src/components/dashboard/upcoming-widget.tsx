@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Repeat, FileText, Clock } from 'lucide-react';
 import { useLocale } from '@/providers/locale-provider';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface UpcomingEvent {
   id: string;
@@ -56,15 +57,30 @@ export function UpcomingWidget() {
   };
 
   const getUrgencyLabel = (daysUntil: number) => {
-    if (daysUntil < 0) return `${Math.abs(daysUntil)}${t('dashboard.overdue', ' overdue')}`;
+    if (daysUntil < 0)
+      return `${Math.abs(daysUntil)} ${t('settings.days', 'days')} ${t('dashboard.overdue', 'overdue')}`;
     if (daysUntil === 0) return t('dashboard.dueToday', 'Due today');
+    // Note: t('dashboard.daysLeft') usually implies "days left", ensuring space is handled.
+    // If the key value is "days left", we need a space before it.
     return `${daysUntil} ${t('dashboard.daysLeft', 'days left')}`;
   };
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center p-6 text-muted-foreground">
-        {t('common.loading', 'Loading...')}
+      <div className="space-y-4 p-6">
+        {[1, 2, 3].map((i) => (
+          <div
+            key={i}
+            className="flex items-start gap-4 pb-4 border-b border-border last:border-0 last:pb-0"
+          >
+            <Skeleton className="w-12 h-12 rounded-xl flex-shrink-0" />
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-5 w-3/4" />
+              <Skeleton className="h-4 w-1/2" />
+              <Skeleton className="h-6 w-20 rounded-full" />
+            </div>
+          </div>
+        ))}
       </div>
     );
   }

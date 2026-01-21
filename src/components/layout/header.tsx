@@ -42,13 +42,13 @@ export function Header() {
         <Separator orientation="vertical" className="mr-2 h-4" />
         <h1 className="text-sm font-semibold capitalize">{routeTitle}</h1>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-4">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon">
-              {theme === UserThemes.LIGHT && <Sun className="h-5 w-5" />}
-              {theme === UserThemes.DARK && <Moon className="h-5 w-5" />}
-              {theme === UserThemes.SYSTEM && <Monitor className="h-5 w-5" />}
+            <Button variant="ghost" size="icon" className="h-9 w-9">
+              {theme === UserThemes.LIGHT && <Sun className="h-4 w-4" />}
+              {theme === UserThemes.DARK && <Moon className="h-4 w-4" />}
+              {theme === UserThemes.SYSTEM && <Monitor className="h-4 w-4" />}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
@@ -66,12 +66,12 @@ export function Header() {
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-        <Separator orientation="vertical" className="h-4" />
+        <Separator orientation="vertical" className="h-4 hidden sm:block" />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon">
-              <Languages className="h-5 w-5" />
-              <span className="ml-2 text-xs font-medium uppercase">{locale}</span>
+            <Button variant="ghost" size="sm" className="h-9 w-9 px-0 sm:w-auto sm:px-3">
+              <Languages className="h-4 w-4 sm:mr-2" />
+              <span className="hidden sm:inline text-xs font-medium uppercase">{locale}</span>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">

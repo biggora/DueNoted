@@ -45,4 +45,30 @@ test.describe('Dashboard UI', () => {
     await page.getByRole('link', { name: /dashboard/i }).click();
     await expect(page).toHaveURL(/\//);
   });
+  test('Language Switching', async ({ page }) => {
+    // Wait for translations to load
+    await page.waitForTimeout(1000);
+
+    // Find language switcher button (uses Languages icon or screen reader text)
+    // Assuming the "Language" text is present for screen readers
+    const langButton = page
+      .getByRole('button')
+      .filter({ has: page.locator('svg.lucide-languages') });
+    await langButton.click();
+
+    // Select Russian
+    await page.getByRole('menuitem', { name: 'Русский' }).click();
+
+    // Verify H1 changes to Russian translation
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Панель управления');
+    // Also verify widget title translation
+    await expect(page.locator('text=Ближайшие события')).toBeVisible();
+
+    // Switch back to English
+    await langButton.click();
+    await page.getByRole('menuitem', { name: 'English' }).click();
+
+    // Verify H1 changes back to English
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dashboard');
+  });
 });

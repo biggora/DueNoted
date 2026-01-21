@@ -3,7 +3,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import {
-  ArrowLeft,
   Calendar,
   FileText,
   Pencil,
@@ -25,6 +24,15 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { DocumentForm } from '@/components/forms/document-form';
 import { useLocale } from '@/providers/locale-provider';
 import type { DocumentFormValues } from '@/components/forms/document-form';
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from '@/components/ui/breadcrumb';
+import Link from 'next/link';
 
 export default function DocumentDetailsPage() {
   const router = useRouter();
@@ -109,9 +117,19 @@ export default function DocumentDetailsPage() {
 
   return (
     <div className="space-y-6 pb-12">
-      <Button variant="ghost" onClick={() => router.push('/documents')} className="mb-2">
-        <ArrowLeft size={16} className="mr-2" /> Back to Documents
-      </Button>
+      <Breadcrumb className="mb-4">
+        <BreadcrumbList>
+          <BreadcrumbItem>
+            <BreadcrumbLink asChild>
+              <Link href="/documents">{t('documents.title', 'Documents')}</Link>
+            </BreadcrumbLink>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem>
+            <BreadcrumbPage>{document.name}</BreadcrumbPage>
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-4">

@@ -59,11 +59,11 @@ export function DocumentCard({ document, onEdit, onDelete, onClick: _onClick }: 
 
   let statusLabel = '';
   if (daysUntil < 0) {
-    statusLabel = `${t('dashboard.overdue')} ${Math.abs(daysUntil)} ${Math.abs(daysUntil) === 1 ? t('settings.day') : t('settings.days')}`;
+    statusLabel = `${Math.abs(daysUntil)} ${Math.abs(daysUntil) === 1 ? t('settings.day') : t('settings.days')} ${t('dashboard.overdue')}`;
   } else if (daysUntil === 0) {
     statusLabel = t('dashboard.dueToday');
   } else {
-    statusLabel = `${t('dashboard.left')} ${daysUntil} ${daysUntil === 1 ? t('settings.day') : t('settings.days')}`;
+    statusLabel = `${daysUntil} ${daysUntil === 1 ? t('settings.day') : t('settings.days')} ${t('dashboard.left')}`;
   }
 
   const displayType =

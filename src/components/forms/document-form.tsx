@@ -303,7 +303,7 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
                       <Button
                         variant={'outline'}
                         className={cn(
-                          'w-full pl-3 text-left font-normal',
+                          'w-full pl-3 text-left font-normal justify-between',
                           !field.value && 'text-muted-foreground'
                         )}
                       >
@@ -312,7 +312,7 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
                         ) : (
                           <span>{t('subscriptions.pickDate')}</span>
                         )}
-                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                        <CalendarIcon className="h-4 w-4 opacity-50" />
                       </Button>
                     </FormControl>
                   </PopoverTrigger>
@@ -343,7 +343,7 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
                       <Button
                         variant={'outline'}
                         className={cn(
-                          'w-full pl-3 text-left font-normal',
+                          'w-full pl-3 text-left font-normal justify-between',
                           !field.value && 'text-muted-foreground'
                         )}
                       >
@@ -352,7 +352,7 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
                         ) : (
                           <span>{t('subscriptions.pickDate')}</span>
                         )}
-                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                        <CalendarIcon className="h-4 w-4 opacity-50" />
                       </Button>
                     </FormControl>
                   </PopoverTrigger>

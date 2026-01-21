@@ -59,7 +59,7 @@ export function AppSidebar() {
       <SidebarHeader>
         <div className="flex items-center gap-2 px-2 py-2">
           <div className="relative flex h-8 w-8 items-center justify-center rounded-lg">
-            <Image src="/logo.png" alt="Note Me" fill className="object-contain" />
+            <Image src="/logo.png" alt="Note Me" fill className="object-contain" sizes="32px" />
           </div>
           <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
             <span className="truncate font-semibold">{t('common.appName')}</span>

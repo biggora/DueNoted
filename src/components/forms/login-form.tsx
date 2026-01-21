@@ -19,12 +19,14 @@ import Link from 'next/link';
 import { toast } from 'sonner';
 import { useState } from 'react';
 import { useLocale } from '@/providers/locale-provider';
-import { Loader2, Mail, Lock } from 'lucide-react';
+import { Loader2, Mail, Lock, Eye, EyeOff } from 'lucide-react';
 
 export function LoginForm() {
   const { login } = useAuth();
   const { t } = useLocale();
+
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const loginSchema = z.object({
     email: z.string().email(t('validation.emailInvalid', 'Invalid email')),
@@ -75,6 +77,7 @@ export function LoginForm() {
                   <Input
                     placeholder={t('auth.emailPlaceholder', 'name@example.com')}
                     className="pl-9 border-gray-300 focus:border-primary focus:ring-primary"
+                    autoComplete="email"
                     {...field}
                   />
                 </div>
@@ -95,11 +98,19 @@ export function LoginForm() {
                 <div className="relative">
                   <Lock className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                   <Input
-                    type="password"
+                    type={showPassword ? 'text' : 'password'}
                     placeholder={t('auth.passwordPlaceholder', '••••••••')}
-                    className="pl-9 border-gray-300 focus:border-primary focus:ring-primary"
+                    className="pl-9 pr-10 border-gray-300 focus:border-primary focus:ring-primary"
+                    autoComplete="current-password"
                     {...field}
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-2.5 text-muted-foreground hover:text-foreground"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
                 </div>
               </FormControl>
               <FormMessage />

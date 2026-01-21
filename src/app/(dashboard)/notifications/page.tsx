@@ -20,16 +20,6 @@ import { useLocale } from '@/providers/locale-provider';
 import { formatDistanceToNow, isToday } from 'date-fns';
 import { Card, CardContent } from '@/components/ui/card';
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import {
   Select,
   SelectContent,
   SelectItem,
@@ -37,9 +27,10 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
-import { Settings, ArrowRight } from 'lucide-react';
-import { toast } from 'sonner';
+import { ConfirmationDialog } from '@/components/shared/confirmation-dialog';
 import { EmptyState } from '@/components/shared/empty-state';
+import { toast } from 'sonner';
+import { Settings, ArrowRight } from 'lucide-react';
 
 export default function NotificationsPage() {
   const { t } = useLocale();
@@ -67,6 +58,7 @@ export default function NotificationsPage() {
   });
 
   const [clearDialogOpen, setClearDialogOpen] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   // Calculate stats
   const stats = useMemo(() => {
@@ -89,6 +81,14 @@ export default function NotificationsPage() {
     await clearAll();
     setClearDialogOpen(false);
     toast.success(t('notifications.clearedAll', 'All notifications cleared'));
+  };
+
+  const handleDelete = async () => {
+    if (deletingId) {
+      await deleteNotification(deletingId);
+      setDeletingId(null);
+      toast.success(t('notifications.deleted', 'Notification deleted'));
+    }
   };
 
   const getNotificationIcon = (type: string) => {
@@ -339,7 +339,7 @@ export default function NotificationsPage() {
                                     variant="ghost"
                                     size="icon"
                                     className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                                    onClick={() => deleteNotification(notification.id)}
+                                    onClick={() => setDeletingId(notification.id)}
                                   >
                                     <Trash2 className="w-4 h-4" />
                                   </Button>
@@ -428,30 +428,35 @@ export default function NotificationsPage() {
       </div>
 
       {/* Clear All Confirmation Dialog */}
-      <AlertDialog open={clearDialogOpen} onOpenChange={setClearDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t('notifications.clearAllTitle', 'Clear All Notifications')}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t(
-                'notifications.clearAllDesc',
-                'Are you sure you want to delete all notifications? This action cannot be undone.'
-              )}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t('actions.cancel', 'Cancel')}</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleClearAll}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              {t('notifications.clearAll', 'Clear All')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {/* Clear All Confirmation Dialog */}
+      <ConfirmationDialog
+        open={clearDialogOpen}
+        onOpenChange={setClearDialogOpen}
+        onConfirm={handleClearAll}
+        title={t('notifications.clearAllTitle', 'Clear All Notifications')}
+        description={t(
+          'notifications.clearAllDesc',
+          'Are you sure you want to delete all notifications? This action cannot be undone.'
+        )}
+        variant="destructive"
+        confirmText={t('notifications.clearAll', 'Clear All')}
+        cancelText={t('actions.cancel', 'Cancel')}
+      />
+
+      {/* Delete Single Confirmation Dialog */}
+      <ConfirmationDialog
+        open={!!deletingId}
+        onOpenChange={(open) => !open && setDeletingId(null)}
+        onConfirm={handleDelete}
+        title={t('notifications.deleteTitle', 'Delete Notification')}
+        description={t(
+          'notifications.deleteDesc',
+          'Are you sure you want to delete this notification?'
+        )}
+        variant="destructive"
+        confirmText={t('actions.delete', 'Delete')}
+        cancelText={t('actions.cancel', 'Cancel')}
+      />
     </div>
   );
 }

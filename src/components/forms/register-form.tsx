@@ -17,12 +17,14 @@ import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { useState } from 'react';
 import { useLocale } from '@/providers/locale-provider';
-import { Loader2, User, Mail, Lock } from 'lucide-react';
+import { Loader2, User, Mail, Lock, Eye, EyeOff } from 'lucide-react';
 
 export function RegisterForm() {
   const { register } = useAuth();
   const { t } = useLocale();
+
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const registerSchema = z.object({
     name: z.string().min(2, t('validation.nameMin', 'Name must be at least 2 characters')),
@@ -75,6 +77,7 @@ export function RegisterForm() {
                   <Input
                     placeholder={t('auth.namePlaceholder', 'John Doe')}
                     className="pl-9 border-gray-300 focus:border-primary focus:ring-primary"
+                    autoComplete="name"
                     {...field}
                   />
                 </div>
@@ -97,6 +100,7 @@ export function RegisterForm() {
                   <Input
                     placeholder={t('auth.emailPlaceholder', 'name@example.com')}
                     className="pl-9 border-gray-300 focus:border-primary focus:ring-primary"
+                    autoComplete="email"
                     {...field}
                   />
                 </div>
@@ -117,14 +121,37 @@ export function RegisterForm() {
                 <div className="relative">
                   <Lock className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                   <Input
-                    type="password"
+                    type={showPassword ? 'text' : 'password'}
                     placeholder={t('auth.passwordPlaceholder', '••••••••')}
-                    className="pl-9 border-gray-300 focus:border-primary focus:ring-primary"
+                    className="pl-9 pr-10 border-gray-300 focus:border-primary focus:ring-primary"
+                    autoComplete="new-password"
                     {...field}
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-2.5 text-muted-foreground hover:text-foreground"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
                 </div>
               </FormControl>
               <FormMessage />
+              {/* Password Strength Indicator */}
+              <div className="flex gap-1 h-1 mt-2">
+                <div
+                  className={`flex-1 rounded-full bg-gray-200 ${form.watch('password')?.length > 0 ? (form.watch('password')?.length >= 8 ? 'bg-red-500' : 'bg-red-500') : ''}`}
+                />
+                <div
+                  className={`flex-1 rounded-full bg-gray-200 ${form.watch('password')?.length >= 8 ? 'bg-yellow-500' : ''}`}
+                />
+                <div
+                  className={`flex-1 rounded-full bg-gray-200 ${form.watch('password')?.length >= 10 && /[A-Z]/.test(form.watch('password')) && /[0-9]/.test(form.watch('password')) ? 'bg-green-500' : ''}`}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                {t('validation.passwordStrength', 'Use 8+ chars, mix numbers & capitals')}
+              </p>
             </FormItem>
           )}
         />
