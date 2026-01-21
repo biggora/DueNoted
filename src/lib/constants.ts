@@ -1,6 +1,6 @@
 import { Currencies, SystemLocales, UserThemes } from '@/config';
 
-export const APP_NAME = 'NoteMe';
+export const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || 'DueNoted';
 
 export const DEFAULT_CURRENCY = Currencies.USD;
 

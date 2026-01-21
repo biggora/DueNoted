@@ -7,6 +7,7 @@ import { Reminder } from '@/entities/Reminder';
 import { apiHandler } from '@/lib/api-wrapper';
 import { headers } from 'next/headers';
 import { AuthError } from '@/lib/errors';
+import { APP_NAME } from '@/lib/constants';
 
 /**
  * @swagger
@@ -54,10 +55,13 @@ export const GET = apiHandler(async () => {
 
   const jsonString = JSON.stringify(exportData, null, 2);
 
+  // Create a slug from APP_NAME for the filename (lowercase, no spaces)
+  const appNameSlug = APP_NAME.toLowerCase().replace(/\s+/g, '-');
+
   return new NextResponse(jsonString, {
     headers: {
       'Content-Type': 'application/json',
-      'Content-Disposition': `attachment; filename="noteme-export-${new Date().toISOString().split('T')[0]}.json"`,
+      'Content-Disposition': `attachment; filename="${appNameSlug}-export-${new Date().toISOString().split('T')[0]}.json"`,
     },
   });
 });

@@ -1,6 +1,6 @@
 {
   "common": {
-    "appName": "NoteMe",
+    "appName": "DueNoted",
     "dashboard": "Панель управления",
     "subscriptions": "Подписки",
     "documents": "Документы",
@@ -47,7 +47,7 @@
     "orContinueWith": "Или продолжить через"
   },
   "dashboard": {
-    "welcome": "Добро пожаловать в NoteMe.",
+    "welcome": "Добро пожаловать в DueNoted.",
     "upcoming": "Ближайшие события",
     "spending": "Общие расходы",
     "monthly": "Месяц",

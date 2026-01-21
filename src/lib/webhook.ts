@@ -1,6 +1,7 @@
 import { createHmac } from 'crypto';
 import { getWebhookConfig, WebhookConfig } from '@/lib/settings';
 import { format } from 'date-fns';
+import { APP_NAME } from './constants';
 
 export interface WebhookPayload {
   event: string;
@@ -96,7 +97,7 @@ export async function sendTestWebhook(url?: string): Promise<WebhookResult> {
     event: 'test',
     timestamp: new Date().toISOString(),
     data: {
-      message: 'This is a test webhook from NoteMe',
+      message: `This is a test webhook from ${APP_NAME}`,
       sentAt: format(new Date(), 'yyyy-MM-dd HH:mm:ss'),
     },
   };

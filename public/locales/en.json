@@ -1,6 +1,6 @@
 {
   "common": {
-    "appName": "NoteMe",
+    "appName": "DueNoted",
     "dashboard": "Dashboard",
     "subscriptions": "Subscriptions",
     "documents": "Documents",
@@ -47,7 +47,7 @@
     "orContinueWith": "Or continue with"
   },
   "dashboard": {
-    "welcome": "Welcome to NoteMe.",
+    "welcome": "Welcome to DueNoted.",
     "upcoming": "Upcoming Events",
     "spending": "Total Spending",
     "monthly": "Month",

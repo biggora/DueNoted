@@ -1,3 +1,5 @@
+import { APP_NAME } from '@/lib/constants';
+
 export function getPasswordResetEmailTemplate(data: { userName: string; resetUrl: string }): {
   subject: string;
   html: string;
@@ -5,7 +7,7 @@ export function getPasswordResetEmailTemplate(data: { userName: string; resetUrl
 } {
   const { userName, resetUrl } = data;
 
-  const subject = '[NoteMe] Сброс пароля';
+  const subject = `[${APP_NAME}] Сброс пароля`;
 
   const html = `
 <!DOCTYPE html>
@@ -24,11 +26,11 @@ export function getPasswordResetEmailTemplate(data: { userName: string; resetUrl
 <body>
   <div class="container">
     <div class="header">
-      <h1 style="margin: 0; color: #111827;">NoteMe</h1>
+      <h1 style="margin: 0; color: #111827;">${APP_NAME}</h1>
     </div>
     <div class="content">
       <p>Здравствуйте, ${userName}!</p>
-      <p>Вы запросили сброс пароля для вашей учетной записи NoteMe.</p>
+      <p>Вы запросили сброс пароля для вашей учетной записи ${APP_NAME}.</p>
       <p>Нажмите на кнопку ниже, чтобы установить новый пароль:</p>
       <p style="text-align: center; margin: 30px 0;">
         <a href="${resetUrl}" class="button">Сбросить пароль</a>
@@ -39,7 +41,7 @@ export function getPasswordResetEmailTemplate(data: { userName: string; resetUrl
       <p>Если вы не запрашивали сброс пароля, просто проигнорируйте это письмо.</p>
     </div>
     <div class="footer">
-      <p>Это автоматическое уведомление от NoteMe.</p>
+      <p>Это автоматическое уведомление от ${APP_NAME}.</p>
     </div>
   </div>
 </body>
@@ -48,7 +50,7 @@ export function getPasswordResetEmailTemplate(data: { userName: string; resetUrl
   const text = `
 Здравствуйте, ${userName}!
 
-Вы запросили сброс пароля для вашей учетной записи NoteMe.
+Вы запросили сброс пароля для вашей учетной записи ${APP_NAME}.
 
 Для установки нового пароля перейдите по ссылке:
 ${resetUrl}
@@ -58,7 +60,7 @@ ${resetUrl}
 Если вы не запрашивали сброс пароля, просто проигнорируйте это письмо.
 
 ---
-Это автоматическое уведомление от NoteMe.
+Это автоматическое уведомление от ${APP_NAME}.
 `;
 
   return { subject, html, text };

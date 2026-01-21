@@ -1,3 +1,5 @@
+import { APP_NAME } from '@/lib/constants';
+
 export function getReminderEmailTemplate(data: {
   userName: string;
   itemName: string;
@@ -12,7 +14,7 @@ export function getReminderEmailTemplate(data: {
 
   const urgencyClass = daysUntil <= 7 ? '#ef4444' : daysUntil <= 30 ? '#f59e0b' : '#22c55e';
 
-  const subject = `[NoteMe] Напоминание: ${itemName} — ${daysUntil} дн.`;
+  const subject = `[${APP_NAME}] Напоминание: ${itemName} — ${daysUntil} дн.`;
 
   const html = `
 <!DOCTYPE html>
@@ -32,7 +34,7 @@ export function getReminderEmailTemplate(data: {
 <body>
   <div class="container">
     <div class="header">
-      <h1 style="margin: 0; color: #111827;">NoteMe</h1>
+      <h1 style="margin: 0; color: #111827;">${APP_NAME}</h1>
     </div>
     <div class="content">
       <p>Здравствуйте, ${userName}!</p>
@@ -43,10 +45,10 @@ export function getReminderEmailTemplate(data: {
         <p><strong>Дата:</strong> ${targetDate}</p>
         <p><strong>Осталось:</strong> <span class="badge">${daysUntil} дн.</span></p>
       </div>
-      <p>Войдите в <a href="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}">NoteMe</a> для получения подробной информации.</p>
+      <p>Войдите в <a href="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}">${APP_NAME}</a> для получения подробной информации.</p>
     </div>
     <div class="footer">
-      <p>Это автоматическое уведомление от NoteMe.<br>Вы получаете это письмо, потому что настроили напоминания.</p>
+      <p>Это автоматическое уведомление от ${APP_NAME}.<br>Вы получаете это письмо, потому что настроили напоминания.</p>
     </div>
   </div>
 </body>
@@ -62,11 +64,11 @@ ${typeLabel}: ${itemName}
 Дата: ${targetDate}
 Осталось: ${daysUntil} дн.
 
-Войдите в NoteMe для получения подробной информации:
+Войдите в ${APP_NAME} для получения подробной информации:
 ${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}
 
 ---
-Это автоматическое уведомление от NoteMe.
+Это автоматическое уведомление от ${APP_NAME}.
 Вы получаете это письмо, потому что настроили напоминания.
 `;
 

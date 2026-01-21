@@ -3,7 +3,7 @@ import * as constants from './constants';
 
 describe('constants', () => {
   it('should have the correct application name', () => {
-    expect(constants.APP_NAME).toBe('NoteMe');
+    expect(constants.APP_NAME).toBe('DueNoted');
   });
 
   it('should have defined cookies names', () => {
