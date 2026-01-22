@@ -4,11 +4,13 @@ import { Document } from '@/entities/Document';
 import { Reminder, ReminderPriority, NotifyVia } from '@/entities/Reminder';
 import { apiHandler } from '@/lib/api-wrapper';
 import { createDocumentSchema, paginationSchema, validateQuery } from '@/lib/validation';
-import { headers } from 'next/headers';
-import { AuthError } from '@/lib/errors';
 import { FilterQuery, QueryOrder } from '@mikro-orm/core';
 import { subDays } from 'date-fns';
 import { getDocumentLeadTimeDays } from '@/config';
+
+import { getAuthenticatedUser } from '@/lib/auth-helpers';
+import { ApiKeyPermission } from '@/entities/ApiKey';
+import { ForbiddenError } from '@/lib/errors';
 
 /**
  * @swagger
@@ -101,14 +103,10 @@ import { getDocumentLeadTimeDays } from '@/config';
  *                   type: boolean
  *                 data:
  *                   type: object
- */
+ *  */
 export const GET = apiHandler(async (req: Request) => {
-  const headersList = await headers();
-  const userId = headersList.get('x-user-id');
-
-  if (!userId) {
-    throw new AuthError();
-  }
+  const user = await getAuthenticatedUser();
+  const userId = user.id;
 
   const { searchParams } = new URL(req.url);
   const { page, limit, search } = validateQuery(paginationSchema, searchParams);
@@ -151,11 +149,11 @@ export const GET = apiHandler(async (req: Request) => {
  * Create a new document
  */
 export const POST = apiHandler(async (req: Request) => {
-  const headersList = await headers();
-  const userId = headersList.get('x-user-id');
+  const user = await getAuthenticatedUser();
+  const userId = user.id;
 
-  if (!userId) {
-    throw new AuthError();
+  if (user.permission && user.permission === ApiKeyPermission.READ_ONLY) {
+    throw new ForbiddenError('Read-only API key');
   }
 
   const body = await req.json();

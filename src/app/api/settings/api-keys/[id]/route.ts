@@ -1,0 +1,52 @@
+import { NextResponse } from 'next/server';
+import { getEM } from '@/lib/db';
+import { ApiKey } from '@/entities/ApiKey';
+import { apiHandler } from '@/lib/api-wrapper';
+import { getAuthenticatedUser } from '@/lib/auth-helpers';
+import { NotFoundError, ForbiddenError } from '@/lib/errors';
+
+/**
+ * @swagger
+ * /api/settings/api-keys/{id}:
+ *   delete:
+ *     tags:
+ *       - Settings
+ *       - API Keys
+ *     summary: Delete API key
+ *     description: Revoke an API key
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: API key deleted successfully
+ *       404:
+ *         description: API key not found
+ */
+export const DELETE = apiHandler(
+  async (_req: Request, { params }: { params: Promise<{ id: string }> }) => {
+    const { id } = await params;
+    const user = await getAuthenticatedUser();
+    const em = await getEM();
+
+    const apiKey = await em.findOne(ApiKey, { id });
+
+    if (!apiKey) {
+      throw new NotFoundError('API Key');
+    }
+
+    if (apiKey.user.id !== user.id) {
+      throw new ForbiddenError();
+    }
+
+    await em.removeAndFlush(apiKey);
+
+    return NextResponse.json({
+      success: true,
+      message: 'API key deleted successfully',
+    });
+  }
+);

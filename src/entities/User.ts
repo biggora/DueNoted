@@ -5,6 +5,7 @@ import type { Subscription } from './Subscription';
 import type { Document } from './Document';
 import type { Reminder } from './Reminder';
 import type { Notification } from './Notification';
+import type { ApiKey } from './ApiKey';
 import { DEFAULT_CURRENCY, DEFAULT_LOCALE } from '@/lib/constants';
 import { UserThemes } from '@/config';
 
@@ -93,4 +94,8 @@ export class User extends BaseEntity {
   /** User's notifications */
   @OneToMany('Notification', 'user')
   notifications = new Collection<Notification>(this);
+
+  /** User's API keys */
+  @OneToMany('ApiKey', 'user')
+  apiKeys = new Collection<ApiKey>(this);
 }

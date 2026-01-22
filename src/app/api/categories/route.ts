@@ -4,7 +4,7 @@ import { Category } from '@/entities/Category';
 import { Subscription } from '@/entities/Subscription';
 import { apiHandler } from '@/lib/api-wrapper';
 import { createCategorySchema } from '@/lib/validation';
-import { headers } from 'next/headers';
+import { getAuthenticatedUser } from '@/lib/auth-helpers';
 
 /**
  * @swagger
@@ -40,12 +40,8 @@ import { headers } from 'next/headers';
  *         description: Unauthorized
  */
 export const GET = apiHandler(async () => {
-  const headersList = await headers();
-  const userId = headersList.get('x-user-id');
-
-  if (!userId) {
-    return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
-  }
+  const user = await getAuthenticatedUser();
+  const userId = user.id;
 
   const em = await getEM();
 
@@ -124,12 +120,15 @@ export const GET = apiHandler(async () => {
  *       400:
  *         description: Validation error
  */
-export const POST = apiHandler(async (req: Request) => {
-  const headersList = await headers();
-  const userId = headersList.get('x-user-id');
+import { ApiKeyPermission } from '@/entities/ApiKey';
+import { ForbiddenError } from '@/lib/errors';
 
-  if (!userId) {
-    return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
+export const POST = apiHandler(async (req: Request) => {
+  const user = await getAuthenticatedUser();
+  const userId = user.id;
+
+  if (user.permission && user.permission === ApiKeyPermission.READ_ONLY) {
+    throw new ForbiddenError('Read-only API key');
   }
 
   const body = await req.json();

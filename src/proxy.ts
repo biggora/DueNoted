@@ -88,6 +88,11 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // Allow API Keys to bypass JWT check (validation happens in API route)
+  if (request.headers.get('x-api-key')) {
+    return NextResponse.next();
+  }
+
   const token =
     request.cookies.get('token')?.value ||
     request.headers.get('Authorization')?.replace('Bearer ', '');

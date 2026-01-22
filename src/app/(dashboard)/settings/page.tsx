@@ -9,6 +9,7 @@ import { ProfileSettings } from '@/components/settings/profile-settings';
 import { NotificationPreferences } from '@/components/settings/notification-preferences';
 import { PasswordChange } from '@/components/settings/password-change';
 import { DataExport } from '@/components/settings/data-export';
+import { ApiKeysSettings } from '@/components/settings/api-keys-settings';
 import { useLocale } from '@/providers/locale-provider';
 import { useDocumentTitle } from '@/hooks/use-document-title';
 import { PageHeader } from '@/components/shared/page-header';
@@ -184,6 +185,7 @@ export default function SettingsPage() {
 
         {/* Sidebar */}
         <div className="space-y-8">
+          <ApiKeysSettings />
           <SettingsSection icon={Download} title={t('settings.dataManagement', 'Data Management')}>
             <DataExport />
           </SettingsSection>

@@ -5,11 +5,13 @@ import { Reminder, ReminderPriority, NotifyVia } from '@/entities/Reminder';
 import { apiHandler } from '@/lib/api-wrapper';
 import { createSubscriptionSchema } from '@/lib/validation';
 import { calculateNextBillingDate } from '@/lib/billing';
-import { headers } from 'next/headers';
-import { AuthError } from '@/lib/errors';
 import { QueryOrder, FilterQuery } from '@mikro-orm/core';
 import { subDays } from 'date-fns';
 import { NEXT_BILLING_DATE, ITEMS_PER_PAGE } from '@/lib/constants';
+
+import { getAuthenticatedUser } from '@/lib/auth-helpers';
+import { ApiKeyPermission } from '@/entities/ApiKey';
+import { ForbiddenError } from '@/lib/errors';
 
 /**
  * @swagger
@@ -114,14 +116,10 @@ import { NEXT_BILLING_DATE, ITEMS_PER_PAGE } from '@/lib/constants';
  *                   type: boolean
  *                 data:
  *                   type: object
- */
+ *  */
 export const GET = apiHandler(async (req: Request) => {
-  const headersList = await headers();
-  const userId = headersList.get('x-user-id');
-
-  if (!userId) {
-    throw new AuthError();
-  }
+  const user = await getAuthenticatedUser();
+  const userId = user.id;
 
   const { searchParams } = new URL(req.url);
   const page = parseInt(searchParams.get('page') || '1');
@@ -183,11 +181,11 @@ export const GET = apiHandler(async (req: Request) => {
  * Create a new subscription
  */
 export const POST = apiHandler(async (req: Request) => {
-  const headersList = await headers();
-  const userId = headersList.get('x-user-id');
+  const user = await getAuthenticatedUser();
+  const userId = user.id;
 
-  if (!userId) {
-    throw new AuthError();
+  if (user.permission && user.permission === ApiKeyPermission.READ_ONLY) {
+    throw new ForbiddenError('Read-only API key');
   }
 
   const body = await req.json();
