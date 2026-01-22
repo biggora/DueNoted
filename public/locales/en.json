@@ -500,6 +500,35 @@
       "testFailed": "Failed: {error}",
       "saveSuccess": "Webhook settings saved successfully",
       "saveFailed": "Failed to save webhook settings"
+    },
+    "integrations": {
+      "title": "Integrations",
+      "manageIntegrations": "Manage Authentication Providers",
+      "providers": "Authentication Providers",
+      "noProviders": "No providers found",
+      "noProvidersDesc": "Get started by adding your first authentication provider.",
+      "addProvider": "Add Provider",
+      "editProvider": "Edit Provider",
+      "deleteConfirm": "Are you sure you want to delete this provider? Users linked to this provider may lose access.",
+      "form": {
+        "title": "Auth Provider",
+        "description": "Configure OAuth2/OpenID provider details.",
+        "name": "Name",
+        "slug": "Slug",
+        "slugDesc": "Used in URLs: /api/auth/[slug]",
+        "clientId": "Client ID",
+        "clientSecret": "Client Secret",
+        "advanced": "Advanced Configuration (Optional for standard providers)",
+        "authUrl": "Authorization URL",
+        "tokenUrl": "Token URL",
+        "userInfoUrl": "User Info URL",
+        "scopes": "Scopes",
+        "enable": "Enable Provider",
+        "enableDesc": "Users will be able to login with this provider"
+      },
+      "active": "Active",
+      "disabled": "Disabled",
+      "type": "Type"
     }
   },
   "urgency": {

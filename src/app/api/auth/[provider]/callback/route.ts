@@ -1,0 +1,243 @@
+import { NextResponse } from 'next/server';
+import { cookies } from 'next/headers';
+import { apiHandler } from '@/lib/api-wrapper';
+import { getEM } from '@/lib/db';
+import { User, UserRole } from '@/entities/User';
+import { RefreshToken } from '@/entities/RefreshToken';
+import { AuthProvider } from '@/entities/AuthProvider';
+import { UserIdentity } from '@/entities/UserIdentity';
+import { signAccessToken, signRefreshToken } from '@/lib/jwt';
+import { hashToken } from '@/lib/token';
+import { logAuthAction, AuditAction } from '@/lib/audit-logger';
+import { randomBytes } from 'crypto';
+import * as bcrypt from 'bcrypt';
+import { DEFAULT_CURRENCY, DEFAULT_LOCALE, DEFAULT_THEME } from '@/lib/constants';
+
+interface UserInfo {
+  id: string;
+  email: string;
+  name: string;
+  avatar?: string;
+}
+
+export const GET = apiHandler(
+  async (req: Request, context: { params: Promise<{ provider: string }> }) => {
+    const { provider: providerSlug } = await context.params;
+    const { searchParams } = new URL(req.url);
+    const code = searchParams.get('code');
+    const error = searchParams.get('error');
+
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+
+    if (error || !code) {
+      return NextResponse.redirect(new URL(`/login?error=${error || 'NoCode'}`, baseUrl));
+    }
+
+    const em = await getEM();
+    const config = await em.findOne(AuthProvider, { slug: providerSlug, enabled: true });
+
+    if (!config) {
+      return NextResponse.redirect(new URL('/login?error=ProviderDisabled', baseUrl));
+    }
+
+    const redirectUri = `${baseUrl}/api/auth/${providerSlug}/callback`;
+    let userInfo: UserInfo | null = null;
+    let tokenUrl = config.tokenUrl;
+    let userInfoUrl = config.userInfoUrl;
+
+    // Fallbacks
+    if (providerSlug === 'google') {
+      tokenUrl = tokenUrl || 'https://oauth2.googleapis.com/token';
+      userInfoUrl = userInfoUrl || 'https://www.googleapis.com/oauth2/v2/userinfo';
+    } else if (providerSlug === 'github') {
+      tokenUrl = tokenUrl || 'https://github.com/login/oauth/access_token';
+      userInfoUrl = userInfoUrl || 'https://api.github.com/user';
+    }
+
+    if (!tokenUrl || !userInfoUrl) {
+      return NextResponse.redirect(new URL('/login?error=ProviderMisconfigured', baseUrl));
+    }
+
+    try {
+      // Exchange Code
+      const bodyParams: Record<string, string> = {
+        client_id: config.clientId,
+        client_secret: config.clientSecret,
+        code,
+        redirect_uri: redirectUri,
+        grant_type: 'authorization_code',
+      };
+
+      let response: Response;
+      if (providerSlug === 'github') {
+        response = await fetch(tokenUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify(bodyParams),
+        });
+      } else {
+        response = await fetch(tokenUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams(bodyParams),
+        });
+      }
+
+      const tokenData = await response.json();
+      if (tokenData.error) throw new Error(tokenData.error_description || 'Token Exchange Error');
+
+      const accessToken = tokenData.access_token;
+
+      // Get User Info
+      const userRes = await fetch(userInfoUrl, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      const userData = await userRes.json();
+
+      const id = String(userData.id || userData.sub);
+      let email = userData.email;
+      const name = userData.name || userData.login || userData.given_name;
+      const avatar = userData.picture || userData.avatar_url;
+
+      // GitHub specific email logic
+      if (providerSlug === 'github' && !email) {
+        const emailRes = await fetch('https://api.github.com/user/emails', {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        });
+        if (emailRes.ok) {
+          const emails = await emailRes.json();
+          const primary = emails.find(
+            (e: { primary?: boolean; verified?: boolean; email?: string }) =>
+              e.primary && e.verified
+          );
+          if (primary) email = primary.email;
+        }
+      }
+
+      if (!email || !id) throw new Error('Failed to retrieve user identity');
+
+      userInfo = { id, email, name, avatar };
+    } catch (err) {
+      console.error('OAuth Error:', err);
+      return NextResponse.redirect(new URL('/login?error=OAuthExchangeFailed', baseUrl));
+    }
+
+    // --- Identity Reconciliation ---
+
+    // 1. Check if Identity exists
+    const identity = await em.findOne(
+      UserIdentity,
+      {
+        provider: providerSlug,
+        providerId: userInfo.id,
+      },
+      { populate: ['user'] }
+    );
+
+    let user: User | null = null;
+
+    if (identity) {
+      user = identity.user;
+      // Update user info if needed
+      if (!user.avatarUrl && userInfo.avatar) {
+        user.avatarUrl = userInfo.avatar;
+        await em.flush();
+      }
+    } else {
+      // 2. Identity doesn't exist, check User by email
+      user = await em.findOne(User, { email: userInfo.email });
+
+      if (user) {
+        // Link Account
+        const newIdentity = em.create(UserIdentity, {
+          user,
+          provider: providerSlug,
+          providerId: userInfo.id,
+          profileData: {}, // Could store raw userData here
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        });
+        await em.persistAndFlush(newIdentity);
+      } else {
+        // 3. Create New User & Identity
+        const randomPassword = randomBytes(16).toString('hex');
+        const passwordHash = await bcrypt.hash(randomPassword, 10);
+
+        user = em.create(User, {
+          email: userInfo.email,
+          name: userInfo.name || 'User',
+          passwordHash,
+          role: UserRole.USER,
+          avatarUrl: userInfo.avatar,
+          locale: DEFAULT_LOCALE,
+          theme: DEFAULT_THEME,
+          currency: DEFAULT_CURRENCY,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        });
+
+        const newIdentity = em.create(UserIdentity, {
+          user,
+          provider: providerSlug,
+          providerId: userInfo.id,
+          profileData: {},
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        });
+
+        em.persist(user);
+        em.persist(newIdentity);
+        await em.flush();
+
+        await logAuthAction(
+          user,
+          AuditAction.REGISTER,
+          `User registered via ${providerSlug}: ${userInfo.email}`,
+          req
+        );
+      }
+    }
+
+    // Issue Session Tokens
+    const payload = { userId: user.id, email: user.email, role: user.role };
+    const sessionAccessToken = await signAccessToken(payload);
+    const sessionRefreshToken = await signRefreshToken(payload, '7d');
+
+    const tokenHash = hashToken(sessionRefreshToken);
+    const refreshTokenEntity = em.create(RefreshToken, {
+      tokenHash,
+      user,
+      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      revoked: false,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    await em.persistAndFlush(refreshTokenEntity);
+
+    const cookieStore = await cookies();
+    cookieStore.set('token', sessionAccessToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 15 * 60,
+      path: '/',
+    });
+
+    cookieStore.set('refresh_token', sessionRefreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 7 * 24 * 60 * 60,
+      path: '/',
+    });
+
+    await logAuthAction(
+      user,
+      AuditAction.LOGIN,
+      `User logged in via ${providerSlug}: ${user.email}`,
+      req
+    );
+
+    return NextResponse.redirect(new URL('/', baseUrl));
+  }
+);

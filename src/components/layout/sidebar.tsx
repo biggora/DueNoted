@@ -25,6 +25,7 @@ import {
   Tags,
   Bell,
   Calendar,
+  Plug,
 } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -53,6 +54,11 @@ export function AppSidebar() {
     { title: t('common.users'), url: '/admin/users', icon: Users },
     { title: t('common.categories'), url: '/admin/categories', icon: Tags },
     { title: t('common.settings'), url: '/admin/settings', icon: Cog },
+    {
+      title: t('admin.integrations.title', 'Integrations'),
+      url: '/admin/integrations',
+      icon: Plug,
+    },
   ];
 
   return (

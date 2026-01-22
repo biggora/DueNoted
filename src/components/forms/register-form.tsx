@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useLocale } from '@/providers/locale-provider';
 import { Loader2, User, Mail, Lock, Eye, EyeOff } from 'lucide-react';
 import { PasswordStrengthIndicator } from '@/components/shared/password-strength-indicator';
@@ -26,6 +26,16 @@ export function RegisterForm() {
 
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [providers, setProviders] = useState<Array<{ slug: string; name: string }>>([]);
+
+  useEffect(() => {
+    fetch('/api/auth/providers')
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success) setProviders(data.data);
+      })
+      .catch((err) => console.error(err));
+  }, []);
 
   const registerSchema = z.object({
     name: z.string().min(2, t('validation.nameMin', 'Name must be at least 2 characters')),
@@ -155,6 +165,35 @@ export function RegisterForm() {
             ? t('auth.creatingAccount', 'Creating account...')
             : t('auth.registerButton', 'Create account')}
         </Button>
+
+        {/* Social Login Divider */}
+        <div className="relative my-6 text-center">
+          <div className="absolute inset-0 flex items-center">
+            <span className="w-full border-t border-gray-300"></span>
+          </div>
+          <span className="relative px-4 bg-white text-sm text-muted-foreground">
+            {t('auth.orContinueWith', 'Or continue with')}
+          </span>
+        </div>
+
+        {/* Social Login Buttons */}
+        <div className="grid grid-cols-2 gap-4">
+          {providers.map((provider) => (
+            <Button
+              key={provider.slug}
+              variant="outline"
+              type="button"
+              className="w-full font-medium"
+              onClick={() => (window.location.href = `/api/auth/${provider.slug}`)}
+            >
+              {/* Fallback Icon */}
+              <svg className="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z" />
+              </svg>
+              {provider.name}
+            </Button>
+          ))}
+        </div>
       </form>
     </Form>
   );

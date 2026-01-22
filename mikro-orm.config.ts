@@ -13,6 +13,8 @@ import { RefreshToken } from '@/entities/RefreshToken';
 import { DocumentType } from '@/entities/DocumentType';
 import { AuditLog } from '@/entities/AuditLog';
 import { ApiKey } from '@/entities/ApiKey';
+import { AuthProvider } from '@/entities/AuthProvider';
+import { UserIdentity } from '@/entities/UserIdentity';
 
 export default defineConfig({
   dbName: process.env.DB_NAME || './data/noteme.db',
@@ -29,6 +31,8 @@ export default defineConfig({
     PasswordResetToken,
     Setting,
     ApiKey,
+    AuthProvider,
+    UserIdentity,
   ],
   extensions: [Migrator],
   migrations: {

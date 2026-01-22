@@ -17,7 +17,7 @@ import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import Link from 'next/link';
 import { toast } from 'sonner';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useLocale } from '@/providers/locale-provider';
 import { Loader2, Mail, Lock, Eye, EyeOff } from 'lucide-react';
 
@@ -27,6 +27,16 @@ export function LoginForm() {
 
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [providers, setProviders] = useState<Array<{ slug: string; name: string }>>([]);
+
+  useEffect(() => {
+    fetch('/api/auth/providers')
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success) setProviders(data.data);
+      })
+      .catch((err) => console.error(err));
+  }, []);
 
   const loginSchema = z.object({
     email: z.string().email(t('validation.emailInvalid', 'Invalid email')),
@@ -168,24 +178,21 @@ export function LoginForm() {
 
         {/* Social Login Buttons */}
         <div className="grid grid-cols-2 gap-4">
-          <Button variant="outline" type="button" className="w-full font-medium" disabled>
-            <svg className="w-4 h-4 mr-2" viewBox="0 0 24 24">
-              <path
-                fill="currentColor"
-                d="M12.48 10.92v3.28h7.84c-.24 1.84-.91 3.22-1.91 4.22c-1.12 1.12-2.8 2.33-5.93 2.33c-5.13 0-9.23-4.14-9.23-9.27S7.35 2.21 12.48 2.21c2.75 0 4.9 1.08 6.39 2.52l2.34-2.33c-2.1-2.02-4.91-3.21-8.73-3.21C5.65 1.19 0 6.84 0 13.68S5.65 26.17 12.48 26.17c3.67 0 6.64-1.21 8.87-3.56c2.3-2.3 3.12-5.54 3.12-8.31c0-.85-.05-1.66-.16-2.38z"
-              />
-            </svg>
-            Google
-          </Button>
-          <Button variant="outline" type="button" className="w-full font-medium" disabled>
-            <svg className="w-4 h-4 mr-2" viewBox="0 0 24 24">
-              <path
-                fill="currentColor"
-                d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"
-              />
-            </svg>
-            GitHub
-          </Button>
+          {providers.map((provider) => (
+            <Button
+              key={provider.slug}
+              variant="outline"
+              type="button"
+              className="w-full font-medium"
+              onClick={() => (window.location.href = `/api/auth/${provider.slug}`)}
+            >
+              {/* Fallback Icon */}
+              <svg className="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z" />
+              </svg>
+              {provider.name}
+            </Button>
+          ))}
         </div>
       </form>
     </Form>

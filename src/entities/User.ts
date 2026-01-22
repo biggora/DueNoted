@@ -6,6 +6,7 @@ import type { Document } from './Document';
 import type { Reminder } from './Reminder';
 import type { Notification } from './Notification';
 import type { ApiKey } from './ApiKey';
+import type { UserIdentity } from './UserIdentity';
 import { DEFAULT_CURRENCY, DEFAULT_LOCALE } from '@/lib/constants';
 import { UserThemes } from '@/config';
 
@@ -98,4 +99,20 @@ export class User extends BaseEntity {
   /** User's API keys */
   @OneToMany('ApiKey', 'user')
   apiKeys = new Collection<ApiKey>(this);
+
+  /** User's OAuth identities */
+  @OneToMany('UserIdentity', 'user')
+  identities = new Collection<UserIdentity>(this);
+
+  /** Google OAuth ID (Deprecated: Use identities) */
+  @Property({ type: 'string', nullable: true, unique: true })
+  googleId?: string;
+
+  /** GitHub OAuth ID (Deprecated: Use identities) */
+  @Property({ type: 'string', nullable: true, unique: true })
+  githubId?: string;
+
+  /** User's avatar URL from OAuth provider */
+  @Property({ type: 'string', nullable: true })
+  avatarUrl?: string;
 }

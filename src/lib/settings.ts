@@ -244,3 +244,40 @@ export async function setReminderDefaults(defaults: ReminderDefaults): Promise<v
 
   await setSettings(settings);
 }
+
+export interface IntegrationConfig {
+  enabled: boolean;
+  clientId: string;
+  clientSecret: string;
+}
+
+/**
+ * Get integration configuration from database
+ */
+export async function getIntegrationConfig(
+  provider: 'google' | 'github'
+): Promise<IntegrationConfig> {
+  const settings = await getSettingsByPrefix(`integration_${provider}_`);
+
+  return {
+    enabled: settings.enabled === 'true',
+    clientId: settings.client_id || '',
+    clientSecret: settings.client_secret || '',
+  };
+}
+
+/**
+ * Set integration configuration
+ */
+export async function setIntegrationConfig(
+  provider: 'google' | 'github',
+  config: IntegrationConfig
+): Promise<void> {
+  const settings: Record<string, string> = {
+    [`integration_${provider}_enabled`]: String(config.enabled),
+    [`integration_${provider}_client_id`]: config.clientId,
+    [`integration_${provider}_client_secret`]: config.clientSecret,
+  };
+
+  await setSettings(settings);
+}
