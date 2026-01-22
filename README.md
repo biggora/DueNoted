@@ -107,6 +107,8 @@ A self-hosted personal management application designed to help you track subscri
 | `npm run db:seed`      | Seed database              |
 | `npm run db:seed:demo` | Seed with demo data        |
 | `npm run db:reset`     | Drop, migrate, and reseed  |
+| `npm run cron:job`     | Cron job runner            |
+| `npm run cron:worker`  | Cron scheduler             |
 
 ## Docker Deployment
 
@@ -152,7 +154,8 @@ note-me/
 ├── data/                      # SQLite database
 ├── migrations/                # Database migrations
 ├── e2e/                       # Playwright E2E tests
-└── tests/                     # Unit tests
+├── tests/                     # Unit tests
+└── scripts/                   # Scripts for development and debugging
 ```
 
 ## Security Features

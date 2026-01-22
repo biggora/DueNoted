@@ -52,10 +52,10 @@ async function runCronJobs() {
     }
   });
 
-  // Keep process alive
+  // Keep the process alive
   logger.info('Cron Worker is running. Press Ctrl+C to exit.');
 
-  // Handle graceful shutdown
+  // Handle a graceful shutdown
   const shutdown = async () => {
     logger.info('Shutting down Cron Worker...');
     // Close DB connection if needed
