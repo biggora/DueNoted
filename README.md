@@ -10,17 +10,18 @@ A self-hosted personal management application designed to help you track subscri
 ## Features
 
 - **First User Admin**: The first registered user automatically becomes an administrator, with subsequent users defaulting to the standard user role.
-- **Subscription Management**: Track recurring payments, billing cycles, and costs with archive support
-- **Document Management**: Monitor expiry dates for passports, visas, insurance, and more with custom document types
-- **Reminders**: Customizable alerts via in-app notifications and email (SMTP)
-- **Dashboard**: Visual overview of upcoming events, spending by category, and recent activity
-- **Admin Panel**: User management, category management, system settings, SMTP/webhook configuration
-- **Self-Hosted**: Your data stays with you - SQLite database
-- **Modern UI**: Built with Next.js, Tailwind CSS v4, and Radix UI
-- **Security**: JWT authentication with refresh token rotation, audit logging, rate limiting
-- **Internationalization**: Multi-language support
-- **API Documentation**: Interactive Swagger documentation at `/docs`
-- **Testing**: Vitest unit tests and Playwright E2E tests
+- **Subscription Management**: Track recurring payments, billing cycles, and costs with archive support.
+- **Document Management**: Monitor expiry dates for passports, visas, insurance, and more with custom document types.
+- **Reminders**: Customizable alerts via in-app notifications and email (SMTP).
+- **Dashboard**: Visual overview of upcoming events, spending by category, and recent activity using interactive charts.
+- **Admin Panel**: User management, category management with drag-and-drop reordering, system settings, SMTP/webhook configuration.
+- **Data Portability**: Import and export data via CSV.
+- **Self-Hosted**: Your data stays with you - SQLite database.
+- **Modern UI**: Built with Next.js, Tailwind CSS v4, and Radix UI.
+- **Security**: JWT authentication with refresh token rotation, audit logging, rate limiting.
+- **Internationalization**: Multi-language support.
+- **API Documentation**: Interactive Swagger documentation at `/docs`.
+- **Testing**: Vitest unit tests and Playwright E2E tests.
 
 ## Tech Stack
 
@@ -31,6 +32,9 @@ A self-hosted personal management application designed to help you track subscri
 - **UI Components**: Radix UI primitives
 - **Authentication**: JWT (jose), refresh token rotation, bcrypt
 - **Form Handling**: React Hook Form + Zod
+- **Visualization**: Recharts
+- **Scheduling**: node-cron
+- **Utilities**: dnd-kit (drag-and-drop), csv-parse, uuid, date-fns
 - **Testing**: Vitest (unit), Playwright (E2E)
 - **Email**: Nodemailer with configurable SMTP
 - **Logging**: Pino structured logging
