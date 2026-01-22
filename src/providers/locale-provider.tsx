@@ -1,19 +1,18 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-
-type Locale = 'ru' | 'en';
+import { DEFAULT_LOCALE, type LocaleCode } from '@/config';
 
 interface LocaleContextType {
-  locale: Locale;
-  setLocale: (locale: Locale) => void;
+  locale: LocaleCode;
+  setLocale: (locale: LocaleCode) => void;
   t: (key: string, defaultValue?: string) => string;
 }
 
 const LocaleContext = createContext<LocaleContextType | undefined>(undefined);
 
 // Load translations
-const loadTranslations = async (locale: Locale) => {
+const loadTranslations = async (locale: LocaleCode) => {
   try {
     const response = await fetch(`/locales/${locale}.json`);
     if (!response.ok) {
@@ -29,19 +28,19 @@ const loadTranslations = async (locale: Locale) => {
 
 export function LocaleProvider({
   children,
-  defaultLocale = 'en',
+  defaultLocale = DEFAULT_LOCALE,
 }: {
   children: ReactNode;
-  defaultLocale?: Locale;
+  defaultLocale?: LocaleCode;
 }) {
-  const [locale, setLocaleState] = useState<Locale>(defaultLocale);
+  const [locale, setLocaleState] = useState<LocaleCode>(defaultLocale);
   const [translations, setTranslations] = useState<Record<string, unknown>>({});
   const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
     const initLocale = async () => {
       // Load locale from localStorage
-      const savedLocale = localStorage.getItem('locale') as Locale | null;
+      const savedLocale = localStorage.getItem('locale') as LocaleCode | null;
       const localeToLoad = savedLocale || defaultLocale;
 
       if (localeToLoad !== locale) {
@@ -57,8 +56,8 @@ export function LocaleProvider({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const setLocale = async (newLocale: Locale) => {
-    setIsLoaded(false); // Show loading state when switching (optional, might want to keep old text until new ready)
+  const setLocale = async (newLocale: LocaleCode) => {
+    setIsLoaded(false);
     setLocaleState(newLocale);
     localStorage.setItem('locale', newLocale);
     const trans = await loadTranslations(newLocale);
@@ -77,8 +76,6 @@ export function LocaleProvider({
   };
 
   if (!isLoaded) {
-    // You might want to render a global loading spinner here
-    // For now, we return null to prevent raw keys flash
     return null;
   }
 

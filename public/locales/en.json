@@ -206,7 +206,11 @@
     "noNotificationsDesc": "You're all caught up!",
     "preferences": "Notification Preferences",
     "preferencesDesc": "Customize how and when you receive notifications",
-    "configureSettings": "Configure Settings"
+    "configureSettings": "Configure Settings",
+    "cron": {
+      "documentExpiringTitle": "Document expiring: {name}",
+      "documentExpiringMessage": "Document {name} expires on {date} ({days} days)"
+    }
   },
   "categories": {
     "title": "Categories",

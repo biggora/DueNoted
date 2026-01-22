@@ -6,6 +6,7 @@ import { subDays, isAfter, differenceInDays, format } from 'date-fns';
 import { sendEmail, isEmailConfiguredAsync } from '@/lib/email';
 import { getReminderEmailTemplate } from '@/app/email-templates/reminder';
 import { getDocumentLeadTimeDays, DocumentReminderLeadTime } from '@/config/reminder';
+import { t } from '@/lib/i18n';
 
 const DEFAULT_LEAD_TIME_DAYS = 7;
 
@@ -58,10 +59,18 @@ export async function processDocuments(em: EntityManager): Promise<CronStreamSta
         if (daysUntil <= 14) type = NotificationType.WARNING; // Documents might need more time
         if (daysUntil <= 3) type = NotificationType.DANGER;
 
+        const formattedDate = format(targetDate, 'dd.MM.yyyy');
+
         const notification = em.create(Notification, {
           user: doc.user,
-          title: `Истекает срок действия: ${doc.name}`,
-          message: `Документ ${doc.name} истекает ${format(targetDate, 'dd.MM.yyyy')} (${daysUntil} дн.)`,
+          title: t('notifications.cron.documentExpiringTitle', doc.user.locale as 'en' | 'ru', {
+            name: doc.name,
+          }),
+          message: t('notifications.cron.documentExpiringMessage', doc.user.locale as 'en' | 'ru', {
+            name: doc.name,
+            date: formattedDate,
+            days: daysUntil,
+          }),
           type,
           isRead: false,
           createdAt: new Date(),

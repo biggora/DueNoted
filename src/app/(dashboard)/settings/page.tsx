@@ -13,7 +13,7 @@ import { useLocale } from '@/providers/locale-provider';
 import { useDocumentTitle } from '@/hooks/use-document-title';
 import { PageHeader } from '@/components/shared/page-header';
 import { DEFAULT_CURRENCY } from '@/lib/constants';
-import { UserThemes } from '@/config';
+import { UserThemes, type LocaleCode } from '@/config';
 import { toast } from 'sonner';
 
 interface SubscriptionReminderDefault {
@@ -97,7 +97,7 @@ export default function SettingsPage() {
       if (data.success) {
         toast.success(t('settings.success', 'Settings saved successfully'));
         if (settings.locale !== currentLocale) {
-          setLocale(settings.locale as 'ru' | 'en');
+          setLocale(settings.locale as LocaleCode);
         }
       }
     } catch (error) {

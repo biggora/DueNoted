@@ -206,7 +206,11 @@
     "noNotificationsDesc": "Вы всё прочитали!",
     "preferences": "Настройки уведомлений",
     "preferencesDesc": "Настройте как и когда вы получаете уведомления",
-    "configureSettings": "Настроить параметры"
+    "configureSettings": "Настроить параметры",
+    "cron": {
+      "documentExpiringTitle": "Истекает срок действия: {name}",
+      "documentExpiringMessage": "Документ {name} истекает {date} ({days} дн.)"
+    }
   },
   "categories": {
     "title": "Категории",

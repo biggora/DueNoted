@@ -14,6 +14,8 @@ export type LocaleCode = (typeof SystemLocales)[keyof typeof SystemLocales]['COD
 
 export const SUPPORTED_LOCALES = [SystemLocales.EN.CODE, SystemLocales.RU.CODE] as const;
 
+export const DEFAULT_LOCALE: LocaleCode = SystemLocales.EN.CODE;
+
 export const LOCALE_OPTIONS = [
   { value: SystemLocales.RU.CODE, label: SystemLocales.RU.NAME },
   { value: SystemLocales.EN.CODE, label: SystemLocales.EN.NAME },
