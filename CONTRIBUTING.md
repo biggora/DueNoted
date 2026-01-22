@@ -1,6 +1,6 @@
-# Contributing to NoteMe
+# Contributing to DueNoted
 
-Thank you for your interest in contributing to NoteMe!
+Thank you for your interest in contributing to DueNoted!
 
 ## Getting Started
 

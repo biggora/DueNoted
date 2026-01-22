@@ -116,15 +116,61 @@ A self-hosted personal management application designed to help you track subscri
 
 ## Docker Deployment
 
-1. **Build and Run:**
+To deploy the application using Docker, use the included `docker-compose.yml` file. This sets up two services:
 
-   ```bash
-   docker-compose up -d --build
-   ```
+1.  **app**: The main Next.js application.
+2.  **cron**: A lightweight sidecar service that periodically triggers the application's cron endpoint.
 
-2. **Access the application:**
+### Configuration (`docker-compose.yml`)
 
-   Open [http://localhost:3000](http://localhost:3000)
+```yaml
+version: '3.8'
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        - JWT_SECRET=${JWT_SECRET}
+    container_name: duenoted
+    ports:
+      - '3000:3000'
+    volumes:
+      - ./data:/app/data # Persist SQLite database
+    env_file:
+      - .env
+    environment:
+      - DATABASE_URL=file:/app/data/duenoted.db
+
+  cron:
+    image: curlimages/curl
+    container_name: duenoted_cron
+    restart: always
+    depends_on:
+      - app
+    env_file:
+      - .env
+    entrypoint: >
+      /bin/sh -c "
+      echo 'Starting cron job looper...';
+      while true; do
+        echo 'Triggering cron check...';
+        curl -fsS -X POST http://app:3000/api/cron/check-reminders -H \"x-cron-secret: $$CRON_SECRET\" && echo ' Success' || echo ' Failed';
+        sleep 600;
+      done
+      "
+```
+
+### Instructions
+
+1.  **Prepare Environment**: Ensure your `.env` file is configured (specifically `JWT_SECRET` and `CRON_SECRET`).
+2.  **Build and Run**:
+
+    ```bash
+    docker-compose up -d --build
+    ```
+
+3.  **Access**: Open [http://localhost:3000](http://localhost:3000). The cron job will run automatically in the background every 10 minutes.
 
 ## Documentation
 

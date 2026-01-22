@@ -5,6 +5,7 @@ import { processSubscriptions } from '@/lib/cron/subscriptions';
 import { processDocuments } from '@/lib/cron/documents';
 import { processReminders } from '@/lib/cron/reminders';
 import { CronResult } from '@/lib/cron/types';
+import { setSetting } from '@/lib/settings';
 
 /**
  * @swagger
@@ -82,6 +83,13 @@ export const POST = apiHandler(async (req) => {
     `Docs: ${documents.sent}/${documents.checked}`,
     `Rems: ${reminders.sent}/${reminders.checked}`,
   ].join(', ');
+
+  // Update last run time
+  try {
+    await setSetting('system_cron_last_run', new Date().toISOString());
+  } catch (err) {
+    console.error('Failed to update cron system status', err);
+  }
 
   return NextResponse.json({
     success: true,

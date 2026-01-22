@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Moon, Sun, Monitor, Languages } from 'lucide-react';
 import { UserThemes } from '@/config';
+import { CronStatus } from './cron-status';
 
 export function Header() {
   const pathname = usePathname();
@@ -43,6 +44,7 @@ export function Header() {
         <h1 className="text-sm font-semibold capitalize">{routeTitle}</h1>
       </div>
       <div className="flex items-center gap-4">
+        <CronStatus />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" className="h-9 w-9">

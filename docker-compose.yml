@@ -6,7 +6,8 @@ services:
       dockerfile: Dockerfile
       args:
         - JWT_SECRET=${JWT_SECRET}
-    container_name: noteme
+    container_name: duenoted
+
     ports:
       - '3000:3000'
     volumes:
@@ -14,4 +15,22 @@ services:
     env_file:
       - .env
     environment:
-      - DATABASE_URL=file:/app/data/noteme.db
+      - DATABASE_URL=file:/app/data/duenoted.db
+
+  cron:
+    image: curlimages/curl
+    container_name: duenoted_cron
+    restart: always
+    depends_on:
+      - app
+    env_file:
+      - .env
+    entrypoint: >
+      /bin/sh -c "
+      echo 'Starting cron job looper...';
+      while true; do
+        echo 'Triggering cron check...';
+        curl -fsS -X POST http://app:3000/api/cron/check-reminders -H \"x-cron-secret: $$CRON_SECRET\" && echo ' Success' || echo ' Failed';
+        sleep 600;
+      done
+      "
