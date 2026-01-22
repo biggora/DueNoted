@@ -15,5 +15,5 @@ describe('swagger-schema-generator', () => {
     } catch (e) {
       console.warn('Skipping swagger-schema-generator test: ', e);
     }
-  });
+  }, 30000); // Increased timeout for TS compiler API usage
 });

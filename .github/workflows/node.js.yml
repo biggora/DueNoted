@@ -5,18 +5,17 @@ name: Node.js CI
 
 on:
   push:
-    branches: [ "master" ]
+    branches: ['master']
   pull_request:
-    branches: [ "master" ]
+    branches: ['master']
 env:
-  JWT_SECRET: "secret"
-  JWT_EXPIRES_IN: "1h"
-  CRON_SECRET: "supersecret"
-  CRON_SCHEDULE: "0/1 * * *"
+  JWT_SECRET: 'secret'
+  JWT_EXPIRES_IN: '1h'
+  CRON_SECRET: 'supersecret'
+  CRON_SCHEDULE: '0/1 * * *'
 
 jobs:
   build:
-
     runs-on: ubuntu-latest
 
     strategy:
@@ -25,14 +24,14 @@ jobs:
         # See the supported Node.js release schedule at https://nodejs.org/en/about/releases/
 
     steps:
-    - uses: actions/checkout@v4
-    - name: Use Node.js ${{ matrix.node-version }}
-      uses: actions/setup-node@v4
-      with:
-        node-version: ${{ matrix.node-version }}
-        cache: 'npm'
-    - run: npm install
-    - run: npm run typecheck
-    - run: npm run lint
-    - run: npm run build --if-present
-    - run: npm test
+      - uses: actions/checkout@v4
+      - name: Use Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'npm'
+      - run: npm install
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build --if-present
+      - run: npm test
