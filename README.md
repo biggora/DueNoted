@@ -43,7 +43,7 @@ A self-hosted personal management application designed to help you track subscri
 
 ### Prerequisites
 
-- Node.js 20+
+- Node.js 22+
 - npm
 
 ### Installation
@@ -51,8 +51,8 @@ A self-hosted personal management application designed to help you track subscri
 1. **Clone the repository:**
 
    ```bash
-   git clone https://github.com/yourusername/note-me.git
-   cd note-me
+   git clone https://github.com/biggora/DueNoted.git
+   cd DueNoted
    ```
 
 2. **Install dependencies:**
