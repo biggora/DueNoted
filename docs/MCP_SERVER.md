@@ -1,0 +1,219 @@
+# DueNoted MCP Server Documentation
+
+The DueNoted MCP Server enables AI assistants (like Claude Desktop) to interact with your DueNoted account for managing reminders, subscriptions, and documents via the [Model Context Protocol (MCP)](https://modelcontextprotocol.io/).
+
+## Quick Start
+
+### 1. Generate an API Key
+
+1. Log in to your DueNoted account
+2. Navigate to **Settings** → **API Keys**
+3. Create a new API key with `FULL_ACCESS` or `SYNC` permission
+4. Copy the generated API key (starts with `sk_`)
+
+### 2. Configure Claude Desktop
+
+Add the following to your Claude Desktop configuration file:
+
+**macOS:** `~/Library/Application Support/Claude/claude_desktop_config.json`
+**Windows:** `%APPDATA%\Claude\claude_desktop_config.json`
+
+```json
+{
+  "mcpServers": {
+    "duenoted": {
+      "url": "https://your-duenoted-instance.com/api/mcp",
+      "headers": {
+        "x-api-key": "sk_your_api_key_here"
+      }
+    }
+  }
+}
+```
+
+For local development:
+
+```json
+{
+  "mcpServers": {
+    "duenoted": {
+      "url": "http://localhost:3000/api/mcp",
+      "headers": {
+        "x-api-key": "sk_your_api_key_here"
+      }
+    }
+  }
+}
+```
+
+### 3. Restart Claude Desktop
+
+After updating the configuration, restart Claude Desktop to load the MCP server.
+
+---
+
+## Available Tools
+
+### Reminders
+
+| Tool                | Description                              |
+| ------------------- | ---------------------------------------- |
+| `list_reminders`    | List all reminders with optional filters |
+| `get_reminder`      | Get details of a specific reminder       |
+| `create_reminder`   | Create a new reminder                    |
+| `update_reminder`   | Update an existing reminder              |
+| `complete_reminder` | Mark a reminder as completed             |
+| `delete_reminder`   | Delete a reminder                        |
+
+#### Example Usage
+
+```
+You: Create a reminder for my dentist appointment on March 15th at 2 PM
+Claude: [Uses create_reminder tool] I've created a reminder for your dentist appointment on March 15th, 2025 at 2:00 PM.
+
+You: Show me all my high-priority reminders
+Claude: [Uses list_reminders tool] Here are your high-priority reminders: [lists reminders]
+```
+
+### Subscriptions
+
+| Tool                   | Description                                  |
+| ---------------------- | -------------------------------------------- |
+| `list_subscriptions`   | List all subscriptions with optional filters |
+| `get_subscription`     | Get details of a specific subscription       |
+| `create_subscription`  | Create a new subscription                    |
+| `update_subscription`  | Update an existing subscription              |
+| `archive_subscription` | Archive a subscription                       |
+| `delete_subscription`  | Delete a subscription                        |
+
+#### Example Usage
+
+```
+You: Add my Netflix subscription, it's $15.99 monthly, started today
+Claude: [Uses create_subscription tool] I've added your Netflix subscription ($15.99/month).
+
+You: How much am I spending on subscriptions each month?
+Claude: [Uses get_summary tool] Your monthly subscription spending is approximately $127.45.
+```
+
+### Documents
+
+| Tool              | Description                              |
+| ----------------- | ---------------------------------------- |
+| `list_documents`  | List all documents with optional filters |
+| `get_document`    | Get details of a specific document       |
+| `create_document` | Create a new document                    |
+| `update_document` | Update an existing document              |
+| `delete_document` | Delete a document                        |
+
+#### Example Usage
+
+```
+You: My passport expires on August 20th, 2026. Add it to my documents.
+Claude: [Uses create_document tool] I've added your passport with expiry date August 20th, 2026.
+
+You: Which documents are expiring in the next 30 days?
+Claude: [Uses list_documents with expiringSoon filter] Here are your documents expiring soon: [lists documents]
+```
+
+### Utility Tools
+
+| Tool              | Description                      |
+| ----------------- | -------------------------------- |
+| `get_summary`     | Get dashboard summary statistics |
+| `list_categories` | List all categories              |
+| `search`          | Global search across all items   |
+
+---
+
+## Permissions
+
+The MCP Server respects your API key permissions:
+
+| Permission    | Read Operations | Write Operations     |
+| ------------- | --------------- | -------------------- |
+| `SYNC`        | ✅              | ❌                   |
+| `FULL_ACCESS` | ✅              | ✅                   |
+| `READ_ONLY`   | ❌              | ❌ (blocked for MCP) |
+
+---
+
+## API Endpoint
+
+- **URL:** `/api/mcp`
+- **Methods:** `GET`, `POST`, `DELETE`
+- **Authentication:** Bearer token via `x-api-key` header
+
+---
+
+## Troubleshooting
+
+### "Invalid or missing MCP credentials"
+
+- Ensure your API key is valid
+- Check that the API key has at least `SYNC` permission
+- Verify the `x-api-key` header is set correctly in your config
+
+### MCP Server not responding
+
+- Check that your DueNoted instance is running
+- Verify the URL in your config matches your instance URL
+- Check network/firewall settings
+
+### Tools not appearing in Claude
+
+- Restart Claude Desktop after updating the config
+- Check the Claude Desktop logs for connection errors
+- Verify your API key is valid
+
+---
+
+## Security
+
+- **API Keys**: Never share your API key. It provides access to your personal data.
+- **HTTPS**: Always use HTTPS in production environments.
+- **Permissions**: Use the minimum required permission level (`SYNC` for read-only, `FULL_ACCESS` for read/write).
+
+---
+
+## Development
+
+For local development, you can test the MCP server using curl:
+
+```bash
+# Get server info
+curl -H "x-api-key: sk_your_key" http://localhost:3000/api/mcp
+
+# Initialize connection
+curl -X POST http://localhost:3000/api/mcp \
+  -H "x-api-key: sk_your_key" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "jsonrpc": "2.0",
+    "method": "initialize",
+    "params": {
+      "protocolVersion": "2024-11-05",
+      "capabilities": {}
+    },
+    "id": 1
+  }'
+
+# List available tools
+curl -X POST http://localhost:3000/api/mcp \
+  -H "x-api-key: sk_your_key" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "jsonrpc": "2.0",
+    "method": "tools/list",
+    "id": 2
+  }'
+```
+
+---
+
+## Support
+
+For issues or questions:
+
+- GitHub: https://github.com/biggora/DueNoted
+- MCP Specification: https://spec.modelcontextprotocol.io/
