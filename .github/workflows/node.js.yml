@@ -8,6 +8,11 @@ on:
     branches: [ "master" ]
   pull_request:
     branches: [ "master" ]
+env:
+  JWT_SECRET: "secret"
+  JWT_EXPIRES_IN: "1h"
+  CRON_SECRET: "supersecret"
+  CRON_SCHEDULE: "0/1 * * *"
 
 jobs:
   build:
