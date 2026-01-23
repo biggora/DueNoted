@@ -17,7 +17,7 @@ COPY . .
 # First, install all dependencies (including dev)
 RUN npm install
 # Then, run build, which also runs migrate
-RUN npm run db:migrate
+# RUN npm run db:migrate
 RUN npm run build
 
 
@@ -25,28 +25,31 @@ RUN npm run build
 FROM base AS runner
 LABEL authors="dv"
 
-# Copy production dependencies
-COPY --from=deps /app/node_modules /app/node_modules
-COPY --from=builder /app/package.json /app/package.json
-
-# Copy standalone output
-COPY --from=builder /app/.next/standalone /app/
-COPY --from=builder /app/.next/static /app/.next/static
-
-# Copy public folder
-COPY --from=builder /app/public /app/public
+ENV NEXT_TELEMETRY_DISABLED 1
 
 # Add a non-root user
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
 
-# Run as non-root user
+# Copy public folder
+COPY --from=builder /app/public ./public
+
+# Set the correct permission for prerender cache
+RUN mkdir .next
+RUN chown nextjs:nodejs .next
+
+# Automatically leverage output traces to reduce image size
+# https://nextjs.org/docs/advanced-features/output-file-tracing
+COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+
 USER nextjs
 
 EXPOSE 3000
 
 ENV PORT 3000
 ENV HOSTNAME "0.0.0.0"
+ENV NODE_ENV production
 
 # The standalone output creates a server.js file
 CMD ["node", "server.js"]

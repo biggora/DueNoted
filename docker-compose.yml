@@ -15,7 +15,7 @@ services:
     env_file:
       - .env
     environment:
-      - DATABASE_URL=file:/app/data/duenoted.db
+      - DATABASE_URL=file:/app/data/noteme.db
 
   cron:
     image: curlimages/curl

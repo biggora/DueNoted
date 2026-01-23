@@ -17,7 +17,9 @@ import { AuthProvider } from '@/entities/AuthProvider';
 import { UserIdentity } from '@/entities/UserIdentity';
 
 export default defineConfig({
-  dbName: process.env.DB_NAME || './data/noteme.db',
+  dbName:
+    process.env.DB_NAME ||
+    (process.env.DATABASE_URL ? process.env.DATABASE_URL.replace('file:', '') : './data/noteme.db'),
   entities: [
     AuditLog,
     Category,
