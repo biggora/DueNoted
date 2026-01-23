@@ -16,13 +16,19 @@ ENV JWT_SECRET=$JWT_SECRET
 COPY . .
 # First, install all dependencies (including dev)
 RUN npm install
-# Generate declaration files for entities
-RUN npx tsc --emitDeclarationOnly
+
+ENV NODE_ENV production
+
+# Generate declaration files and compile entities
+# RUN npx tsc -p tsconfig.build.json && npx tsc-alias -p tsconfig.build.json
 # Then, run build, which also runs migrate
 # RUN npm run db:migrate
 RUN npm run build
 
-# 4. Runner stage
+RUN npm exec -- mikro-orm database:create
+RUN npm exec -- mikro-orm migration:fresh
+
+# 4. Runner Stage
 FROM base AS runner
 LABEL authors="dv"
 
@@ -52,20 +58,16 @@ RUN chown -R nextjs:nodejs /app/temp /app/.cache
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 
-# Copy entity TypeScript source files and their compiled declarations
-COPY --from=builder --chown=nextjs:nodejs /app/src/entities ./src/entities
-COPY --from=builder --chown=nextjs:nodejs /app/src/entities/*.d.ts ./src/entities/
+# Copy compiled entities
+# COPY --from=builder --chown=nextjs:nodejs /app/dist/entities ./dist/entities
 COPY --from=builder --chown=nextjs:nodejs /app/migrations ./migrations
 COPY --from=builder --chown=nextjs:nodejs /app/src/seeders ./src/seeders
+COPY --from=builder --chown=nextjs:nodejs /app/src/config ./src/config
+COPY --from=builder --chown=nextjs:nodejs /app/src/types ./src/types
 COPY --from=builder --chown=nextjs:nodejs /app/mikro-orm.config.ts ./mikro-orm.config.ts
 COPY --from=builder --chown=nextjs:nodejs /app/tsconfig.json ./tsconfig.json
 
-# Install ts-node and typescript for runtime loading of entities
-RUN npm install --no-save ts-node typescript
-
 USER nextjs
-
-EXPOSE 3000
 
 ENV PORT 3000
 ENV HOSTNAME "0.0.0.0"

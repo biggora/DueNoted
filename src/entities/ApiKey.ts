@@ -2,11 +2,13 @@ import { Entity, Property, Enum, ManyToOne } from '@mikro-orm/core';
 import { BaseEntity } from './BaseEntity';
 import { User } from './User';
 
-export enum ApiKeyPermission {
-  READ_ONLY = 'read-only',
-  SYNC = 'sync',
-  FULL_ACCESS = 'full-access',
-}
+export const ApiKeyPermission = {
+  READ_ONLY: 'read-only',
+  SYNC: 'sync',
+  FULL_ACCESS: 'full-access',
+} as const;
+
+export type ApiKeyPermission = (typeof ApiKeyPermission)[keyof typeof ApiKeyPermission];
 
 @Entity()
 export class ApiKey extends BaseEntity {

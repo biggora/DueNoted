@@ -43,7 +43,19 @@ export function apiHandler(handler: ApiHandler): ApiHandler {
         );
       }
 
-      logger.error({ msg: 'Unhandled API Error', url, method, error });
+      // Enhanced error logging
+      const errorDetails =
+        error instanceof Error
+          ? {
+              ...error,
+              name: error.name,
+              message: error.message,
+              stack: error.stack,
+              cause: error.cause,
+            }
+          : error;
+
+      logger.error({ msg: 'Unhandled API Error', url, method, error: errorDetails });
 
       return NextResponse.json(
         {

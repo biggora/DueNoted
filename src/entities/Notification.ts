@@ -3,11 +3,13 @@ import { BaseEntity } from './BaseEntity';
 import type { User } from './User';
 import type { Reminder } from './Reminder';
 
-export enum NotificationType {
-  INFO = 'info',
-  WARNING = 'warning',
-  DANGER = 'danger',
-}
+export const NotificationType = {
+  INFO: 'info',
+  WARNING: 'warning',
+  DANGER: 'danger',
+} as const;
+
+export type NotificationType = (typeof NotificationType)[keyof typeof NotificationType];
 
 @Entity()
 export class Notification extends BaseEntity {

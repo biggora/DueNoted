@@ -7,7 +7,6 @@ services:
       args:
         - JWT_SECRET=${JWT_SECRET}
     container_name: duenoted
-
     ports:
       - '3000:3000'
     volumes:
@@ -15,7 +14,7 @@ services:
     env_file:
       - .env
     environment:
-      - DATABASE_URL=file:/app/data/noteme.db
+      - DATABASE_URL=file:/app/data/duenoted.db
 
   cron:
     image: curlimages/curl

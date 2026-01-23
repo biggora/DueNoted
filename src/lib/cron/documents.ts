@@ -55,7 +55,7 @@ export async function processDocuments(em: EntityManager): Promise<CronStreamSta
         // Send In-App Notification
         const daysUntil = differenceInDays(targetDate, now);
 
-        let type = NotificationType.INFO;
+        let type: NotificationType = NotificationType.INFO;
         if (daysUntil <= 14) type = NotificationType.WARNING; // Documents might need more time
         if (daysUntil <= 3) type = NotificationType.DANGER;
 

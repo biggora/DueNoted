@@ -5,58 +5,64 @@ import { User } from './User';
 /**
  * Audit action types for categorization
  */
-export enum AuditActionType {
-  ADMIN = 'admin',
-  AUTH = 'auth',
-  SECURITY = 'security',
-  DATA = 'data',
-}
+export const AuditActionType = {
+  ADMIN: 'admin',
+  AUTH: 'auth',
+  SECURITY: 'security',
+  DATA: 'data',
+} as const;
+
+export type AuditActionType = (typeof AuditActionType)[keyof typeof AuditActionType];
 
 /**
  * Specific actions within each type
  */
-export enum AuditAction {
+export const AuditAction = {
   // Admin actions
-  USER_CREATED = 'user_created',
-  USER_UPDATED = 'user_updated',
-  USER_DELETED = 'user_deleted',
-  SETTINGS_UPDATED = 'settings_updated',
-  CATEGORY_CREATED = 'category_created',
-  CATEGORY_UPDATED = 'category_updated',
-  CATEGORY_DELETED = 'category_deleted',
+  USER_CREATED: 'user_created',
+  USER_UPDATED: 'user_updated',
+  USER_DELETED: 'user_deleted',
+  SETTINGS_UPDATED: 'settings_updated',
+  CATEGORY_CREATED: 'category_created',
+  CATEGORY_UPDATED: 'category_updated',
+  CATEGORY_DELETED: 'category_deleted',
 
   // Auth actions
-  LOGIN = 'login',
-  LOGOUT = 'logout',
-  REGISTER = 'register',
-  PASSWORD_CHANGE = 'password_change',
-  PASSWORD_RESET_REQUEST = 'password_reset_request',
-  PASSWORD_RESET_COMPLETE = 'password_reset_complete',
+  LOGIN: 'login',
+  LOGOUT: 'logout',
+  REGISTER: 'register',
+  PASSWORD_CHANGE: 'password_change',
+  PASSWORD_RESET_REQUEST: 'password_reset_request',
+  PASSWORD_RESET_COMPLETE: 'password_reset_complete',
 
   // Security actions
-  LOGIN_FAILED = 'login_failed',
-  UNAUTHORIZED_ACCESS = 'unauthorized_access',
-  RATE_LIMIT_EXCEEDED = 'rate_limit_exceeded',
-  TOKEN_REFRESHED = 'token_refreshed',
-  TOKEN_INVALIDATED = 'token_invalidated',
+  LOGIN_FAILED: 'login_failed',
+  UNAUTHORIZED_ACCESS: 'unauthorized_access',
+  RATE_LIMIT_EXCEEDED: 'rate_limit_exceeded',
+  TOKEN_REFRESHED: 'token_refreshed',
+  TOKEN_INVALIDATED: 'token_invalidated',
 
   // Data actions
-  SUBSCRIPTION_CREATED = 'subscription_created',
-  SUBSCRIPTION_UPDATED = 'subscription_updated',
-  SUBSCRIPTION_DELETED = 'subscription_deleted',
-  DOCUMENT_CREATED = 'document_created',
-  DOCUMENT_UPDATED = 'document_updated',
-  DOCUMENT_DELETED = 'document_deleted',
-}
+  SUBSCRIPTION_CREATED: 'subscription_created',
+  SUBSCRIPTION_UPDATED: 'subscription_updated',
+  SUBSCRIPTION_DELETED: 'subscription_deleted',
+  DOCUMENT_CREATED: 'document_created',
+  DOCUMENT_UPDATED: 'document_updated',
+  DOCUMENT_DELETED: 'document_deleted',
+} as const;
+
+export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];
 
 /**
  * Audit log status
  */
-export enum AuditStatus {
-  SUCCESS = 'success',
-  FAILURE = 'failure',
-  PARTIAL = 'partial',
-}
+export const AuditStatus = {
+  SUCCESS: 'success',
+  FAILURE: 'failure',
+  PARTIAL: 'partial',
+} as const;
+
+export type AuditStatus = (typeof AuditStatus)[keyof typeof AuditStatus];
 
 /**
  * Audit log entity for tracking admin and security-sensitive actions

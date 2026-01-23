@@ -3,17 +3,21 @@ import { BaseEntity } from './BaseEntity';
 import type { User } from './User';
 import { type ReminderRepeat, ReminderRepeats } from '@/config';
 
-export enum ReminderPriority {
-  LOW = 'low',
-  MEDIUM = 'medium',
-  HIGH = 'high',
-}
+export const ReminderPriority = {
+  LOW: 'low',
+  MEDIUM: 'medium',
+  HIGH: 'high',
+} as const;
 
-export enum NotifyVia {
-  APP = 'app',
-  EMAIL = 'email',
-  WEBHOOK = 'webhook',
-}
+export type ReminderPriority = (typeof ReminderPriority)[keyof typeof ReminderPriority];
+
+export const NotifyVia = {
+  APP: 'app',
+  EMAIL: 'email',
+  WEBHOOK: 'webhook',
+} as const;
+
+export type NotifyVia = (typeof NotifyVia)[keyof typeof NotifyVia];
 
 @Entity()
 export class Reminder extends BaseEntity {

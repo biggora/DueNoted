@@ -55,7 +55,7 @@ export async function processSubscriptions(em: EntityManager): Promise<CronStrea
         // Send In-App Notification
         const daysUntil = differenceInDays(targetDate, now);
 
-        let type = NotificationType.INFO;
+        let type: NotificationType = NotificationType.INFO;
         if (daysUntil <= 3) type = NotificationType.WARNING;
         if (daysUntil <= 1) type = NotificationType.DANGER;
 

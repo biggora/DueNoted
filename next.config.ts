@@ -1,14 +1,6 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
-  output: 'standalone',
-  reactCompiler: true,
-  serverExternalPackages: [
-    '@mikro-orm/core',
-    '@mikro-orm/sqlite',
-    '@mikro-orm/migrations',
-    '@mikro-orm/reflection',
-  ],
   async headers() {
     return [
       {
