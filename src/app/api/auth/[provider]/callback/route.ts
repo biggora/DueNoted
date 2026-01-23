@@ -2,10 +2,10 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { apiHandler } from '@/lib/api-wrapper';
 import { getEM } from '@/lib/db';
-import { User, UserRole } from '@/entities/User';
-import { RefreshToken } from '@/entities/RefreshToken';
-import { AuthProvider } from '@/entities/AuthProvider';
-import { UserIdentity } from '@/entities/UserIdentity';
+import { UserEntity, UserRole } from '@/entities/User.entity';
+import { RefreshTokenEntity } from '@/entities/RefreshToken.entity';
+import { AuthProviderEntity } from '@/entities/AuthProvider.entity';
+import { UserIdentityEntity } from '@/entities/UserIdentity.entity';
 import { signAccessToken, signRefreshToken } from '@/lib/jwt';
 import { hashToken } from '@/lib/token';
 import { logAuthAction, AuditAction } from '@/lib/audit-logger';
@@ -34,7 +34,7 @@ export const GET = apiHandler(
     }
 
     const em = await getEM();
-    const config = await em.findOne(AuthProvider, { slug: providerSlug, enabled: true });
+    const config = await em.findOne(AuthProviderEntity, { slug: providerSlug, enabled: true });
 
     if (!config) {
       return NextResponse.redirect(new URL('/login?error=ProviderDisabled', baseUrl));
@@ -126,7 +126,7 @@ export const GET = apiHandler(
 
     // 1. Check if Identity exists
     const identity = await em.findOne(
-      UserIdentity,
+      UserIdentityEntity,
       {
         provider: providerSlug,
         providerId: userInfo.id,
@@ -134,7 +134,7 @@ export const GET = apiHandler(
       { populate: ['user'] }
     );
 
-    let user: User | null = null;
+    let user: UserEntity | null = null;
 
     if (identity) {
       user = identity.user;
@@ -145,11 +145,11 @@ export const GET = apiHandler(
       }
     } else {
       // 2. Identity doesn't exist, check User by email
-      user = await em.findOne(User, { email: userInfo.email });
+      user = await em.findOne(UserEntity, { email: userInfo.email });
 
       if (user) {
         // Link Account
-        const newIdentity = em.create(UserIdentity, {
+        const newIdentity = em.create(UserIdentityEntity, {
           user,
           provider: providerSlug,
           providerId: userInfo.id,
@@ -163,7 +163,7 @@ export const GET = apiHandler(
         const randomPassword = randomBytes(16).toString('hex');
         const passwordHash = await bcrypt.hash(randomPassword, 10);
 
-        user = em.create(User, {
+        user = em.create(UserEntity, {
           email: userInfo.email,
           name: userInfo.name || 'User',
           passwordHash,
@@ -176,7 +176,7 @@ export const GET = apiHandler(
           updatedAt: new Date(),
         });
 
-        const newIdentity = em.create(UserIdentity, {
+        const newIdentity = em.create(UserIdentityEntity, {
           user,
           provider: providerSlug,
           providerId: userInfo.id,
@@ -204,7 +204,7 @@ export const GET = apiHandler(
     const sessionRefreshToken = await signRefreshToken(payload, '7d');
 
     const tokenHash = hashToken(sessionRefreshToken);
-    const refreshTokenEntity = em.create(RefreshToken, {
+    const refreshTokenEntity = em.create(RefreshTokenEntity, {
       tokenHash,
       user,
       expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
-import { User } from '@/entities/User';
-import { PasswordResetToken } from '@/entities/PasswordResetToken';
+import { UserEntity } from '@/entities/User.entity';
+import { PasswordResetTokenEntity } from '@/entities/PasswordResetToken.entity';
 import { generateResetToken } from '@/lib/token';
 import { validateBody, forgotPasswordSchema } from '@/lib/validation';
 import { apiHandler } from '@/lib/api-wrapper';
@@ -47,7 +47,7 @@ export const POST = apiHandler(async (request: Request) => {
   const { email } = validateBody(forgotPasswordSchema, body);
 
   const em = await getEM();
-  const user = await em.findOne(User, { email });
+  const user = await em.findOne(UserEntity, { email });
 
   // Always return success to prevent email enumeration
   if (!user) {
@@ -61,20 +61,20 @@ export const POST = apiHandler(async (request: Request) => {
   }
 
   // Invalidate any existing reset tokens for this user
-  await em.nativeUpdate(PasswordResetToken, { user: user.id, used: false }, { used: true });
+  await em.nativeUpdate(PasswordResetTokenEntity, { user: user.id, used: false }, { used: true });
 
   // Generate new reset token
   const { token, hashedToken, expiresAt } = generateResetToken();
 
   // Create a reset token record
-  const resetToken = em.create(PasswordResetToken, {
+  const resetToken = em.create(PasswordResetTokenEntity, {
     token: hashedToken,
     expiresAt,
     user,
     used: false,
     createdAt: new Date(),
     updatedAt: new Date(),
-  } as unknown as PasswordResetToken);
+  } as unknown as PasswordResetTokenEntity);
 
   await em.persistAndFlush(resetToken);
 

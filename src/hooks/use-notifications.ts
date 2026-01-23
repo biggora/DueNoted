@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Notification } from '@/entities/Notification';
+import { NotificationEntity } from '@/entities/Notification.entity';
 
 interface UseNotificationsOptions {
   isRead?: boolean;
@@ -10,7 +10,7 @@ interface UseNotificationsOptions {
 }
 
 interface UseNotificationsReturn {
-  notifications: Notification[];
+  notifications: NotificationEntity[];
   unreadCount: number;
   isLoading: boolean;
   error: string | null;
@@ -30,7 +30,7 @@ interface UseNotificationsReturn {
 
 export function useNotifications(options: UseNotificationsOptions = {}): UseNotificationsReturn {
   const { isRead, type, pollingInterval = 30000, page = 1, limit = 10 } = options;
-  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [notifications, setNotifications] = useState<NotificationEntity[]>([]);
   const [pagination, setPagination] = useState({
     total: 0,
     page: 1,

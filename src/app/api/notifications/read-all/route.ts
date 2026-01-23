@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
-import { Notification } from '@/entities/Notification';
+import { NotificationEntity } from '@/entities/Notification.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { headers } from 'next/headers';
 import { AuthError } from '@/lib/errors';
@@ -39,7 +39,7 @@ export const POST = apiHandler(async () => {
   const em = await getEM();
 
   await em.nativeUpdate(
-    Notification,
+    NotificationEntity,
     { user: userId as string, isRead: false },
     { isRead: true, updatedAt: new Date() }
   );

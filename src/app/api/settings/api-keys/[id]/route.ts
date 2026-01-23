@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
-import { ApiKey } from '@/entities/ApiKey';
+import { ApiKeyEntity } from '@/entities/ApiKey.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { getAuthenticatedUser } from '@/lib/auth-helpers';
 import { NotFoundError, ForbiddenError } from '@/lib/errors';
@@ -32,7 +32,7 @@ export const DELETE = apiHandler(
     const user = await getAuthenticatedUser();
     const em = await getEM();
 
-    const apiKey = await em.findOne(ApiKey, { id });
+    const apiKey = await em.findOne(ApiKeyEntity, { id });
 
     if (!apiKey) {
       throw new NotFoundError('API Key');

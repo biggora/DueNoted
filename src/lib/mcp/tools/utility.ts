@@ -6,10 +6,10 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { getEM } from '@/lib/db';
-import { Reminder } from '@/entities/Reminder';
-import { Subscription } from '@/entities/Subscription';
-import { Document } from '@/entities/Document';
-import { Category } from '@/entities/Category';
+import { ReminderEntity } from '@/entities/Reminder.entity';
+import { SubscriptionEntity } from '@/entities/Subscription.entity';
+import { DocumentEntity } from '@/entities/Document.entity';
+import { CategoryEntity } from '@/entities/Category.entity';
 import { logger } from '@/lib/logger';
 import { ValidationError } from '@/lib/errors';
 import { FilterQuery } from '@mikro-orm/core';
@@ -54,32 +54,32 @@ export function registerUtilityTools(server: McpServer): void {
       const weekFromNow = new Date(now);
       weekFromNow.setDate(weekFromNow.getDate() + 7);
 
-      const upcomingFilter: FilterQuery<Reminder> = {
+      const upcomingFilter: FilterQuery<ReminderEntity> = {
         user: userId,
         isActive: true,
         isCompleted: false,
         dueDate: { $lte: weekFromNow },
       };
-      const upcomingReminders = await em.count(Reminder, upcomingFilter);
+      const upcomingReminders = await em.count(ReminderEntity, upcomingFilter);
 
       // Count overdue reminders
-      const overdueFilter: FilterQuery<Reminder> = {
+      const overdueFilter: FilterQuery<ReminderEntity> = {
         user: userId,
         isActive: true,
         isCompleted: false,
         dueDate: { $lt: now },
       };
-      const overdueReminders = await em.count(Reminder, overdueFilter);
+      const overdueReminders = await em.count(ReminderEntity, overdueFilter);
 
       // Count active subscriptions
-      const activeSubscriptions = await em.count(Subscription, {
+      const activeSubscriptions = await em.count(SubscriptionEntity, {
         user: userId,
         isActive: true,
         isArchived: false,
       });
 
       // Calculate monthly spending
-      const subscriptions = await em.find(Subscription, {
+      const subscriptions = await em.find(SubscriptionEntity, {
         user: userId,
         isActive: true,
         isArchived: false,
@@ -124,7 +124,7 @@ export function registerUtilityTools(server: McpServer): void {
       const thirtyDaysFromNow = new Date(now);
       thirtyDaysFromNow.setDate(thirtyDaysFromNow.getDate() + 30);
 
-      const expiringDocuments = await em.count(Document, {
+      const expiringDocuments = await em.count(DocumentEntity, {
         user: userId,
         isActive: true,
         expiryDate: { $lte: thirtyDaysFromNow },
@@ -179,7 +179,7 @@ export function registerUtilityTools(server: McpServer): void {
 
       const em = await getEM();
       const categories = await em.find(
-        Category,
+        CategoryEntity,
         { user: userId },
         { orderBy: { sortOrder: 'ASC' } }
       );
@@ -228,29 +228,29 @@ export function registerUtilityTools(server: McpServer): void {
 
       // Search reminders
       const reminders = await em.find(
-        Reminder,
+        ReminderEntity,
         {
           user: userId,
           isActive: true,
           $or: [{ title: { $like: searchPattern } }, { description: { $like: searchPattern } }],
-        } as FilterQuery<Reminder>,
+        } as FilterQuery<ReminderEntity>,
         { limit }
       );
 
       // Search subscriptions
       const subscriptions = await em.find(
-        Subscription,
+        SubscriptionEntity,
         {
           user: userId,
           isArchived: false,
           $or: [{ name: { $like: searchPattern } }, { description: { $like: searchPattern } }],
-        } as FilterQuery<Subscription>,
+        } as FilterQuery<SubscriptionEntity>,
         { limit, populate: ['category'] }
       );
 
       // Search documents
       const documents = await em.find(
-        Document,
+        DocumentEntity,
         {
           user: userId,
           isActive: true,
@@ -260,7 +260,7 @@ export function registerUtilityTools(server: McpServer): void {
             { issuingAuthority: { $like: searchPattern } },
             { notes: { $like: searchPattern } },
           ],
-        } as FilterQuery<Document>,
+        } as FilterQuery<DocumentEntity>,
         { limit }
       );
 

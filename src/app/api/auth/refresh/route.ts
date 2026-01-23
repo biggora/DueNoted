@@ -4,10 +4,10 @@ import { verifyToken, signAccessToken, signRefreshToken } from '@/lib/jwt';
 import { apiHandler } from '@/lib/api-wrapper';
 import { AuthError } from '@/lib/errors';
 import { getEM } from '@/lib/db';
-import { RefreshToken } from '@/entities/RefreshToken';
+import { RefreshTokenEntity } from '@/entities/RefreshToken.entity';
 import { hashToken } from '@/lib/token';
 import { logAuthAction, logSecurityEvent, AuditAction } from '@/lib/audit-logger';
-import { User } from '@/entities/User';
+import { UserEntity } from '@/entities/User.entity';
 
 /**
  * @swagger
@@ -46,11 +46,11 @@ export const POST = apiHandler(async (req: Request) => {
   }
 
   const em = await getEM();
-  const user = await em.findOne(User, { id: payload.userId });
+  const user = await em.findOne(UserEntity, { id: payload.userId });
   const tokenHash = hashToken(refreshToken);
 
   // Find the token in the database
-  const storedToken = await em.findOne(RefreshToken, {
+  const storedToken = await em.findOne(RefreshTokenEntity, {
     tokenHash,
     user: payload.userId,
   });
@@ -72,7 +72,10 @@ export const POST = apiHandler(async (req: Request) => {
     // Revoke all valid tokens for this user family
     // Note: In a more complex system we might trace the 'replacedByTokenHash' chain
     // For now, revoke all tokens for this user to force re-login
-    const allUserTokens = await em.find(RefreshToken, { user: payload.userId, revoked: false });
+    const allUserTokens = await em.find(RefreshTokenEntity, {
+      user: payload.userId,
+      revoked: false,
+    });
     allUserTokens.forEach((t) => (t.revoked = true));
     await em.flush();
 
@@ -132,7 +135,7 @@ export const POST = apiHandler(async (req: Request) => {
   storedToken.replacedByTokenHash = newTokenHash;
 
   // Create new token record
-  const newRefreshTokenEntity = em.create(RefreshToken, {
+  const newRefreshTokenEntity = em.create(RefreshTokenEntity, {
     tokenHash: newTokenHash,
     user: payload.userId, // ID reference is enough
     expiresAt: refreshTokenExpiresAt,

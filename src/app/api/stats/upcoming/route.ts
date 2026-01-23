@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
-import { Subscription } from '@/entities/Subscription';
-import { Document } from '@/entities/Document';
+import { SubscriptionEntity } from '@/entities/Subscription.entity';
+import { DocumentEntity } from '@/entities/Document.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { headers } from 'next/headers';
 import { AuthError } from '@/lib/errors';
@@ -89,13 +89,13 @@ export const GET = apiHandler(async () => {
 
   // Get all active, non-archived subscriptions for the user
   const subscriptions = await em.find(
-    Subscription,
+    SubscriptionEntity,
     { user: userId, isActive: true, isArchived: false },
     { populate: ['category'] }
   );
 
   // Get all documents for the user
-  const documents = await em.find(Document, { user: userId });
+  const documents = await em.find(DocumentEntity, { user: userId });
 
   const upcomingEvents: UpcomingEvent[] = [];
 

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
-import { Document } from '@/entities/Document';
+import { DocumentEntity } from '@/entities/Document.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { updateDocumentSchema } from '@/lib/validation';
 import { headers } from 'next/headers';
@@ -49,7 +49,7 @@ export const GET = apiHandler(
 
     const { id } = await context.params;
     const em = await getEM();
-    const document = await em.findOne(Document, { id, user: userId as string });
+    const document = await em.findOne(DocumentEntity, { id, user: userId as string });
 
     if (!document) {
       throw new NotFoundError('Document not found');
@@ -128,7 +128,7 @@ export const PATCH = apiHandler(
     const validatedData = updateDocumentSchema.parse(body);
 
     const em = await getEM();
-    const document = await em.findOne(Document, { id, user: userId as string });
+    const document = await em.findOne(DocumentEntity, { id, user: userId as string });
 
     if (!document) {
       throw new NotFoundError('Document not found');
@@ -186,7 +186,7 @@ export const DELETE = apiHandler(
 
     const { id } = await context.params;
     const em = await getEM();
-    const document = await em.findOne(Document, { id, user: userId as string });
+    const document = await em.findOne(DocumentEntity, { id, user: userId as string });
 
     if (!document) {
       throw new NotFoundError('Document not found');

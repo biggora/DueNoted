@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { processSubscriptions } from './subscriptions';
-import { Subscription } from '@/entities/Subscription';
-import { User } from '@/entities/User';
+import { SubscriptionEntity } from '@/entities/Subscription.entity';
+import { UserEntity } from '@/entities/User.entity';
 import { EntityManager } from '@mikro-orm/core';
 
 // Mock DB and Email
@@ -46,7 +46,7 @@ describe('processSubscriptions', () => {
       name: 'John Doe',
       email: 'john@example.com',
       defaultSubscriptionReminder: { leadTime: 7 },
-    } as User;
+    } as UserEntity;
 
     const mockSub = {
       id: 'sub-1',
@@ -56,7 +56,7 @@ describe('processSubscriptions', () => {
       reminderLeadTime: 7, // Default
       lastReminderSentAt: null, // Never sent
       user: mockUser,
-    } as unknown as Subscription;
+    } as unknown as SubscriptionEntity;
 
     findMock.mockResolvedValue([mockSub]);
 
@@ -87,7 +87,7 @@ describe('processSubscriptions', () => {
     const mockUser = {
       name: 'John Doe',
       email: 'john@example.com',
-    } as User;
+    } as UserEntity;
 
     const mockSub = {
       id: 'sub-idempotent',
@@ -97,7 +97,7 @@ describe('processSubscriptions', () => {
       reminderLeadTime: 7,
       lastReminderSentAt: lastSent, // Already sent inside window
       user: mockUser,
-    } as unknown as Subscription;
+    } as unknown as SubscriptionEntity;
 
     findMock.mockResolvedValue([mockSub]);
 
@@ -121,7 +121,7 @@ describe('processSubscriptions', () => {
 
     const nextBilling = new Date('2026-06-15T10:00:00Z');
 
-    const mockUser = { name: 'John Doe' } as User;
+    const mockUser = { name: 'John Doe' } as UserEntity;
 
     const mockSub = {
       id: 'sub-early',
@@ -131,7 +131,7 @@ describe('processSubscriptions', () => {
       reminderLeadTime: 7,
       lastReminderSentAt: null,
       user: mockUser,
-    } as unknown as Subscription;
+    } as unknown as SubscriptionEntity;
 
     findMock.mockResolvedValue([mockSub]);
 
@@ -157,7 +157,7 @@ describe('processSubscriptions', () => {
     const mockUser = {
       name: 'John Doe',
       email: 'john@example.com',
-    } as User;
+    } as UserEntity;
 
     const mockSub = {
       id: 'sub-recur',
@@ -167,7 +167,7 @@ describe('processSubscriptions', () => {
       reminderLeadTime: 7,
       lastReminderSentAt: lastSent, // Sent long ago (valid for checking again)
       user: mockUser,
-    } as unknown as Subscription;
+    } as unknown as SubscriptionEntity;
 
     findMock.mockResolvedValue([mockSub]);
 

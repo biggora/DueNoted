@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
-import { Subscription } from '@/entities/Subscription';
-import { Document } from '@/entities/Document';
-import { Category } from '@/entities/Category';
-import { User } from '@/entities/User';
+import { SubscriptionEntity } from '@/entities/Subscription.entity';
+import { DocumentEntity } from '@/entities/Document.entity';
+import { CategoryEntity } from '@/entities/Category.entity';
+import { UserEntity } from '@/entities/User.entity';
 
 import { apiHandler } from '@/lib/api-wrapper';
 import { headers } from 'next/headers';
@@ -86,7 +86,7 @@ export const POST = apiHandler(async (req: Request) => {
         }
 
         // Import Categories first (as they are dependencies)
-        const categoryMap = new Map<string, Category>();
+        const categoryMap = new Map<string, CategoryEntity>();
 
         if (data.categories && Array.isArray(data.categories)) {
           for (const catData of data.categories) {
@@ -100,9 +100,9 @@ export const POST = apiHandler(async (req: Request) => {
               ...rest
             } = catData;
 
-            const category = em.create(Category, {
+            const category = em.create(CategoryEntity, {
               ...rest,
-              user: em.getReference(User, userId),
+              user: em.getReference(UserEntity, userId),
               createdAt: new Date(),
               updatedAt: new Date(),
             });
@@ -132,10 +132,10 @@ export const POST = apiHandler(async (req: Request) => {
               ...rest
             } = subData;
 
-            const subscription = em.create(Subscription, {
+            const subscription = em.create(SubscriptionEntity, {
               ...rest,
               category: category || undefined,
-              user: em.getReference(User, userId),
+              user: em.getReference(UserEntity, userId),
               createdAt: new Date(),
               updatedAt: new Date(),
             });
@@ -153,9 +153,9 @@ export const POST = apiHandler(async (req: Request) => {
               ...rest
             } = docData;
 
-            const document = em.create(Document, {
+            const document = em.create(DocumentEntity, {
               ...rest,
-              user: em.getReference(User, userId),
+              user: em.getReference(UserEntity, userId),
               isActive: true,
               createdAt: new Date(),
               updatedAt: new Date(),
@@ -174,7 +174,7 @@ export const POST = apiHandler(async (req: Request) => {
       }) as Record<string, string>[];
 
       for (const record of records) {
-        const subscription = em.create(Subscription, {
+        const subscription = em.create(SubscriptionEntity, {
           name: record['Name'],
           amount: parseFloat(record['Amount']) || 0,
           currency: record['Currency'] || DEFAULT_CURRENCY,
@@ -185,7 +185,7 @@ export const POST = apiHandler(async (req: Request) => {
           url: record['URL'],
           notes: record['Notes'],
           isActive: record['Active'] === 'true',
-          user: em.getReference(User, userId),
+          user: em.getReference(UserEntity, userId),
           isArchived: false,
           createdAt: new Date(),
           updatedAt: new Date(),
@@ -193,7 +193,7 @@ export const POST = apiHandler(async (req: Request) => {
 
         if (record['Category']) {
           const catName = record['Category'];
-          let category = await em.findOne(Category, {
+          let category = await em.findOne(CategoryEntity, {
             $or: [
               { name: catName, user: userId },
               { name: catName, isSystem: true },
@@ -201,9 +201,9 @@ export const POST = apiHandler(async (req: Request) => {
           });
 
           if (!category) {
-            category = em.create(Category, {
+            category = em.create(CategoryEntity, {
               name: catName,
-              user: em.getReference(User, userId),
+              user: em.getReference(UserEntity, userId),
               color: '#808080',
               isSystem: false,
               sortOrder: 0,
@@ -225,7 +225,7 @@ export const POST = apiHandler(async (req: Request) => {
       }) as Record<string, string>[];
 
       for (const record of records) {
-        const document = em.create(Document, {
+        const document = em.create(DocumentEntity, {
           name: record['Name'],
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           type: (record['Type']?.toLowerCase() || 'custom') as any,
@@ -234,7 +234,7 @@ export const POST = apiHandler(async (req: Request) => {
           expiryDate: new Date(record['Expiry Date']),
           issuingAuthority: record['Issuing Authority'],
           notes: record['Notes'],
-          user: em.getReference(User, userId),
+          user: em.getReference(UserEntity, userId),
           isActive: true,
           createdAt: new Date(),
           updatedAt: new Date(),

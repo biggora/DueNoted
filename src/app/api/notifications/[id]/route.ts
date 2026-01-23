@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
-import { Notification } from '@/entities/Notification';
+import { NotificationEntity } from '@/entities/Notification.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { headers } from 'next/headers';
 import { AuthError, NotFoundError } from '@/lib/errors';
@@ -49,7 +49,7 @@ export const DELETE = apiHandler(
     const { id } = await params;
     const em = await getEM();
 
-    const notification = await em.findOne(Notification, {
+    const notification = await em.findOne(NotificationEntity, {
       id,
       user: userId as string,
     });

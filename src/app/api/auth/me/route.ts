@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
-import { User } from '@/entities/User';
+import { UserEntity } from '@/entities/User.entity';
 import { headers } from 'next/headers';
 import { apiHandler } from '@/lib/api-wrapper';
 import { AuthError, NotFoundError } from '@/lib/errors';
@@ -41,7 +41,7 @@ export const GET = apiHandler(async () => {
   }
 
   const em = await getEM();
-  const user = await em.findOne(User, { id: userId });
+  const user = await em.findOne(UserEntity, { id: userId });
 
   if (!user) {
     throw new NotFoundError('User');
@@ -120,7 +120,7 @@ export const PATCH = apiHandler(async (request: Request) => {
   }
 
   const em = await getEM();
-  const user = await em.findOne(User, { id: userId });
+  const user = await em.findOne(UserEntity, { id: userId });
 
   if (!user) {
     throw new NotFoundError('User');

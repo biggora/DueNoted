@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
-import { User } from '@/entities/User';
-import { RefreshToken } from '@/entities/RefreshToken';
+import { UserEntity } from '@/entities/User.entity';
+import { RefreshTokenEntity } from '@/entities/RefreshToken.entity';
 import { comparePassword } from '@/lib/password';
 import { signAccessToken, signRefreshToken } from '@/lib/jwt';
 import { validateBody, loginSchema } from '@/lib/validation';
@@ -64,7 +64,7 @@ export const POST = apiHandler(async (request: Request) => {
 
   const em = await getEM();
 
-  const user = await em.findOne(User, { email });
+  const user = await em.findOne(UserEntity, { email });
   if (!user) {
     // Log failed login attempt - user not found
     await logSecurityEvent(
@@ -113,7 +113,7 @@ export const POST = apiHandler(async (request: Request) => {
 
   // Store refresh token in DB
   const tokenHash = hashToken(refreshToken);
-  const refreshTokenEntity = em.create(RefreshToken, {
+  const refreshTokenEntity = em.create(RefreshTokenEntity, {
     tokenHash,
     user,
     expiresAt: refreshTokenExpiresAt,

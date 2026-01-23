@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { apiHandler } from '@/lib/api-wrapper';
 import { getEM } from '@/lib/db';
-import { RefreshToken } from '@/entities/RefreshToken';
+import { RefreshTokenEntity } from '@/entities/RefreshToken.entity';
 import { hashToken } from '@/lib/token';
 import { logAuthAction, AuditAction } from '@/lib/audit-logger';
 import { verifyToken } from '@/lib/jwt';
@@ -36,7 +36,7 @@ export const POST = apiHandler(async (req: Request) => {
     const tokenHash = hashToken(refreshToken);
 
     // Revoke the token if found
-    const storedToken = await em.findOne(RefreshToken, { tokenHash });
+    const storedToken = await em.findOne(RefreshTokenEntity, { tokenHash });
     if (storedToken) {
       storedToken.revoked = true;
       await em.flush();

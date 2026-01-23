@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
-import { Notification } from '@/entities/Notification';
+import { NotificationEntity } from '@/entities/Notification.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { headers } from 'next/headers';
 import { AuthError } from '@/lib/errors';
@@ -38,7 +38,7 @@ export const POST = apiHandler(async () => {
 
   const em = await getEM();
 
-  await em.nativeDelete(Notification, { user: userId as string });
+  await em.nativeDelete(NotificationEntity, { user: userId as string });
 
   return NextResponse.json({
     success: true,

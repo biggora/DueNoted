@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
-import { Category } from '@/entities/Category';
+import { CategoryEntity } from '@/entities/Category.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { headers } from 'next/headers';
 import { AuthError, NotFoundError } from '@/lib/errors';
@@ -66,7 +66,7 @@ export const PATCH = apiHandler(
     const { name, color, icon } = validateBody(updateCategorySchema, body);
 
     const em = await getEM();
-    const category = await em.findOne(Category, { id });
+    const category = await em.findOne(CategoryEntity, { id });
 
     if (!category) {
       throw new NotFoundError('Category not found');
@@ -135,7 +135,7 @@ export const DELETE = apiHandler(
 
     const { id } = await context.params;
     const em = await getEM();
-    const category = await em.findOne(Category, { id });
+    const category = await em.findOne(CategoryEntity, { id });
 
     if (!category) {
       throw new NotFoundError('Category not found');

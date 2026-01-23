@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
-import { User, UserRole } from '@/entities/User';
+import { UserEntity, UserRole } from '@/entities/User.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { headers } from 'next/headers';
 import { AuthError, NotFoundError } from '@/lib/errors';
@@ -52,7 +52,7 @@ export const GET = apiHandler(
 
     const { id } = await context.params;
     const em = await getEM();
-    const user = await em.findOne(User, { id });
+    const user = await em.findOne(UserEntity, { id });
 
     if (!user) {
       throw new NotFoundError('User not found');
@@ -138,8 +138,8 @@ export const PATCH = apiHandler(
     );
 
     const em = await getEM();
-    const adminUser = await em.findOne(User, { id: userId });
-    const user = await em.findOne(User, { id });
+    const adminUser = await em.findOne(UserEntity, { id: userId });
+    const user = await em.findOne(UserEntity, { id });
 
     if (!user) {
       throw new NotFoundError('User not found');
@@ -242,8 +242,8 @@ export const DELETE = apiHandler(
 
     const { id } = await context.params;
     const em = await getEM();
-    const adminUser = await em.findOne(User, { id: userId });
-    const user = await em.findOne(User, { id });
+    const adminUser = await em.findOne(UserEntity, { id: userId });
+    const user = await em.findOne(UserEntity, { id });
 
     if (!user) {
       throw new NotFoundError('User not found');

@@ -1,21 +1,21 @@
 import { defineConfig } from '@mikro-orm/sqlite';
 import { Migrator } from '@mikro-orm/migrations';
 import { FileCacheAdapter } from '@mikro-orm/core';
-import { TsMorphMetadataProvider } from '@mikro-orm/reflection';
-import { Category } from '@/entities/Category';
-import { Reminder } from '@/entities/Reminder';
-import { Subscription } from '@/entities/Subscription';
-import { PasswordResetToken } from '@/entities/PasswordResetToken';
-import { Setting } from '@/entities/Setting';
-import { User } from '@/entities/User';
-import { Document } from '@/entities/Document';
-import { Notification } from '@/entities/Notification';
-import { RefreshToken } from '@/entities/RefreshToken';
-import { DocumentType } from '@/entities/DocumentType';
-import { AuditLog } from '@/entities/AuditLog';
-import { ApiKey } from '@/entities/ApiKey';
-import { AuthProvider } from '@/entities/AuthProvider';
-import { UserIdentity } from '@/entities/UserIdentity';
+import { CategorySchema } from '@/entities/Category.entity';
+import { ReminderSchema } from '@/entities/Reminder.entity';
+import { SubscriptionSchema } from '@/entities/Subscription.entity';
+import { PasswordResetTokenSchema } from '@/entities/PasswordResetToken.entity';
+import { SettingSchema } from '@/entities/Setting.entity';
+import { UserSchema } from '@/entities/User.entity';
+import { DocumentSchema } from '@/entities/Document.entity';
+import { NotificationSchema } from '@/entities/Notification.entity';
+import { RefreshTokenSchema } from '@/entities/RefreshToken.entity';
+import { DocumentTypeSchema } from '@/entities/DocumentType.entity';
+import { AuditLogSchema } from '@/entities/AuditLog.entity';
+import { ApiKeySchema } from '@/entities/ApiKey.entity';
+import { AuthProviderSchema } from '@/entities/AuthProvider.entity';
+import { UserIdentitySchema } from '@/entities/UserIdentity.entity';
+import { BaseEntitySchema } from '@/entities/BaseEntity.entity';
 import { InitialSchema } from './migrations/InitialSchema';
 import { isProd } from '@/lib/env';
 
@@ -24,26 +24,23 @@ export default defineConfig({
     process.env.DB_NAME ||
     (process.env.DATABASE_URL ? process.env.DATABASE_URL.replace('file:', '') : './data/noteme.db'),
   entities: [
-    AuditLog,
-    Category,
-    Document,
-    DocumentType,
-    Notification,
-    RefreshToken,
-    Reminder,
-    Subscription,
-    User,
-    PasswordResetToken,
-    Setting,
-    ApiKey,
-    AuthProvider,
-    UserIdentity,
+    BaseEntitySchema,
+    AuditLogSchema,
+    CategorySchema,
+    DocumentSchema,
+    DocumentTypeSchema,
+    NotificationSchema,
+    RefreshTokenSchema,
+    ReminderSchema,
+    SubscriptionSchema,
+    UserSchema,
+    PasswordResetTokenSchema,
+    SettingSchema,
+    ApiKeySchema,
+    AuthProviderSchema,
+    UserIdentitySchema,
   ],
-  entitiesTs: ['./src/entities/**/*.ts'],
   baseDir: process.cwd(),
-  // Use TsMorphMetadataProvider in production (Docker) where SWC strips metadata and we need to read from source files
-  // In development, default reflection works better with Next.js hot reloading
-  metadataProvider: isProd() ? TsMorphMetadataProvider : undefined,
   extensions: [Migrator],
   migrations: {
     migrationsList: [InitialSchema],

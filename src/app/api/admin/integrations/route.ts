@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server';
 import { apiHandler } from '@/lib/api-wrapper';
 import { getEM } from '@/lib/db';
-import { AuthProvider } from '@/entities/AuthProvider';
+import { AuthProviderEntity } from '@/entities/AuthProvider.entity';
 import { z } from 'zod';
 import { validateBody } from '@/lib/validation';
 
 export const GET = apiHandler(async (_request: Request) => {
   const em = await getEM();
-  const providers = await em.find(AuthProvider, {}, { orderBy: { name: 'ASC' } });
+  const providers = await em.find(AuthProviderEntity, {}, { orderBy: { name: 'ASC' } });
 
   return NextResponse.json({
     success: true,
@@ -39,12 +39,12 @@ export const POST = apiHandler(async (request: Request) => {
   const em = await getEM();
 
   // Check slug uniqueness
-  const existing = await em.findOne(AuthProvider, { slug: data.slug });
+  const existing = await em.findOne(AuthProviderEntity, { slug: data.slug });
   if (existing) {
     throw new Error('Provider with this slug already exists');
   }
 
-  const provider = em.create(AuthProvider, {
+  const provider = em.create(AuthProviderEntity, {
     ...data,
     createdAt: new Date(),
     updatedAt: new Date(),
@@ -66,7 +66,7 @@ export const PUT = apiHandler(async (request: Request) => {
   if (!id) throw new Error('ID Required');
 
   const em = await getEM();
-  const provider = await em.findOne(AuthProvider, { id });
+  const provider = await em.findOne(AuthProviderEntity, { id });
 
   if (!provider) {
     throw new Error('Provider not found');
@@ -74,7 +74,7 @@ export const PUT = apiHandler(async (request: Request) => {
 
   // If slug is changing, check uniqueness
   if (updateData.slug && updateData.slug !== provider.slug) {
-    const existing = await em.findOne(AuthProvider, { slug: updateData.slug });
+    const existing = await em.findOne(AuthProviderEntity, { slug: updateData.slug });
     if (existing) throw new Error('Provider with this slug already exists');
   }
 
@@ -97,7 +97,7 @@ export const DELETE = apiHandler(async (request: Request) => {
   if (!id) throw new Error('ID Required');
 
   const em = await getEM();
-  const provider = await em.findOne(AuthProvider, { id });
+  const provider = await em.findOne(AuthProviderEntity, { id });
 
   if (!provider) {
     throw new Error('Provider not found');

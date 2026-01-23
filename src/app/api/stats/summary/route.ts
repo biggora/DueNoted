@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
-import { Subscription } from '@/entities/Subscription';
+import { SubscriptionEntity } from '@/entities/Subscription.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { headers } from 'next/headers';
 import { AuthError } from '@/lib/errors';
 import { addDays } from 'date-fns';
 import { logger } from '@/lib/logger';
 
-import { Document } from '@/entities/Document';
+import { DocumentEntity } from '@/entities/Document.entity';
 
 // ... existing imports
 
@@ -54,7 +54,7 @@ export const GET = apiHandler(async () => {
   const em = await getEM();
 
   // Get all active, non-archived subscriptions for the user
-  const subscriptions = await em.find(Subscription, {
+  const subscriptions = await em.find(SubscriptionEntity, {
     user: userId,
     isActive: true,
     isArchived: false,
@@ -75,37 +75,37 @@ export const GET = apiHandler(async () => {
   const thirtyDaysFromNow = addDays(now, 30);
   const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
 
-  const documentCount = await em.count(Document, {
+  const documentCount = await em.count(DocumentEntity, {
     user: userId,
   });
 
-  const inactiveCount = await em.count(Subscription, {
+  const inactiveCount = await em.count(SubscriptionEntity, {
     user: userId,
     isActive: false,
     isArchived: false,
   });
 
   // Urgency Counts (Subscriptions + Documents)
-  const upcomingSubscriptions = await em.count(Subscription, {
+  const upcomingSubscriptions = await em.count(SubscriptionEntity, {
     user: userId,
     isActive: true,
     isArchived: false,
     nextBillingDate: { $gte: now, $lte: sevenDaysFromNow },
   });
 
-  const upcomingDocuments = await em.count(Document, {
+  const upcomingDocuments = await em.count(DocumentEntity, {
     user: userId,
     expiryDate: { $gte: now, $lte: sevenDaysFromNow },
   });
 
-  const actionNeededSubscriptions = await em.count(Subscription, {
+  const actionNeededSubscriptions = await em.count(SubscriptionEntity, {
     user: userId,
     isActive: true,
     isArchived: false,
     nextBillingDate: { $gt: sevenDaysFromNow, $lte: thirtyDaysFromNow },
   });
 
-  const actionNeededDocuments = await em.count(Document, {
+  const actionNeededDocuments = await em.count(DocumentEntity, {
     user: userId,
     expiryDate: { $gt: sevenDaysFromNow, $lte: thirtyDaysFromNow },
   });
@@ -121,17 +121,17 @@ export const GET = apiHandler(async () => {
   // Let's assume distinct buckets for the visual cards to avoid double counting if displayed side-by-side.
   const actionNeededCount = actionNeededSubscriptions + actionNeededDocuments;
 
-  const expiringDocumentCount = await em.count(Document, {
+  const expiringDocumentCount = await em.count(DocumentEntity, {
     user: userId,
     expiryDate: { $gte: now, $lte: thirtyDaysFromNow },
   });
 
-  const expiredDocumentCount = await em.count(Document, {
+  const expiredDocumentCount = await em.count(DocumentEntity, {
     user: userId,
     expiryDate: { $lt: now },
   });
 
-  const validDocumentCount = await em.count(Document, {
+  const validDocumentCount = await em.count(DocumentEntity, {
     user: userId,
     expiryDate: { $gt: thirtyDaysFromNow },
   });

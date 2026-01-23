@@ -10,7 +10,7 @@ import {
 } from '@/lib/settings';
 import { z } from 'zod';
 import { getEM } from '@/lib/db';
-import { User } from '@/entities/User';
+import { UserEntity } from '@/entities/User.entity';
 import { logAdminAction, AuditAction } from '@/lib/audit-logger';
 
 const updateSettingsSchema = z.object({
@@ -148,7 +148,7 @@ export const PATCH = apiHandler(async (req: Request) => {
   const data = updateSettingsSchema.parse(body);
 
   const em = await getEM();
-  const user = await em.findOne(User, { id: userId });
+  const user = await em.findOne(UserEntity, { id: userId });
 
   const settingsToUpdate: Record<string, string> = {};
   const updatedCategories: string[] = [];

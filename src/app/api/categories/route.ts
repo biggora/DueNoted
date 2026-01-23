@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
-import { Category } from '@/entities/Category';
-import { Subscription } from '@/entities/Subscription';
+import { CategoryEntity } from '@/entities/Category.entity';
+import { SubscriptionEntity } from '@/entities/Subscription.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { createCategorySchema } from '@/lib/validation';
 import { getAuthenticatedUser } from '@/lib/auth-helpers';
@@ -47,7 +47,7 @@ export const GET = apiHandler(async () => {
 
   // Find categories that are either system or belong to the user
   const categories = await em.find(
-    Category,
+    CategoryEntity,
     {
       $or: [{ isSystem: true }, { user: userId }],
     },
@@ -59,7 +59,7 @@ export const GET = apiHandler(async () => {
   // Add usage counts
   const data = await Promise.all(
     categories.map(async (cat) => {
-      const subscriptionCount = await em.count(Subscription, {
+      const subscriptionCount = await em.count(SubscriptionEntity, {
         category: cat.id,
         user: userId,
         isArchived: false,
@@ -120,7 +120,7 @@ export const GET = apiHandler(async () => {
  *       400:
  *         description: Validation error
  */
-import { ApiKeyPermission } from '@/entities/ApiKey';
+import { ApiKeyPermission } from '@/entities/ApiKey.entity';
 import { ForbiddenError } from '@/lib/errors';
 
 export const POST = apiHandler(async (req: Request) => {
@@ -136,13 +136,13 @@ export const POST = apiHandler(async (req: Request) => {
 
   const em = await getEM();
 
-  const category = em.create(Category, {
+  const category = em.create(CategoryEntity, {
     ...validatedData,
     isSystem: false,
     user: userId,
     createdAt: new Date(),
     updatedAt: new Date(),
-  } as unknown as Category);
+  } as unknown as CategoryEntity);
 
   await em.persistAndFlush(category);
 

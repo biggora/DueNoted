@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
-import { Subscription } from '@/entities/Subscription';
-import { Category } from '@/entities/Category';
+import { SubscriptionEntity } from '@/entities/Subscription.entity';
+import { CategoryEntity } from '@/entities/Category.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { headers } from 'next/headers';
 import { AuthError } from '@/lib/errors';
@@ -71,14 +71,14 @@ export const GET = apiHandler(async () => {
   const em = await getEM();
 
   // Get all active, non-archived subscriptions for the user
-  const subscriptions = await em.find(Subscription, {
+  const subscriptions = await em.find(SubscriptionEntity, {
     user: userId,
     isActive: true,
     isArchived: false,
   });
 
   // Get all categories
-  const categories = await em.find(Category, {});
+  const categories = await em.find(CategoryEntity, {});
 
   // Create category map
   const categoryMap = new Map<string, CategoryStats>();

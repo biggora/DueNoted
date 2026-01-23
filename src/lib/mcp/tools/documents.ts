@@ -6,8 +6,8 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { getEM } from '@/lib/db';
-import { Document } from '@/entities/Document';
-import { Reminder, ReminderPriority, NotifyVia } from '@/entities/Reminder';
+import { DocumentEntity } from '@/entities/Document.entity';
+import { ReminderEntity, ReminderPriority, NotifyVia } from '@/entities/Reminder.entity';
 import { type DocumentType } from '@/config';
 import { getDocumentLeadTimeDays } from '@/config';
 import { logger } from '@/lib/logger';
@@ -82,7 +82,7 @@ export function registerDocumentTools(server: McpServer): void {
       }
 
       const em = await getEM();
-      const filter: FilterQuery<Document> = { user: userId };
+      const filter: FilterQuery<DocumentEntity> = { user: userId };
 
       if (search) {
         filter.name = { $like: `%${search}%` };
@@ -99,12 +99,12 @@ export function registerDocumentTools(server: McpServer): void {
         filter.expiryDate = { $lte: thirtyDaysFromNow };
       }
 
-      const documents = await em.find(Document, filter, {
+      const documents = await em.find(DocumentEntity, filter, {
         orderBy: { [sortBy]: sortOrder === 'asc' ? QueryOrder.ASC : QueryOrder.DESC },
         limit,
       });
 
-      const total = await em.count(Document, filter);
+      const total = await em.count(DocumentEntity, filter);
 
       logger.info({ msg: 'MCP: list_documents', userId, count: documents.length });
 
@@ -142,7 +142,7 @@ export function registerDocumentTools(server: McpServer): void {
       }
 
       const em = await getEM();
-      const document = await em.findOne(Document, { id, user: userId });
+      const document = await em.findOne(DocumentEntity, { id, user: userId });
 
       if (!document) {
         throw new NotFoundError('Document not found');
@@ -226,7 +226,7 @@ export function registerDocumentTools(server: McpServer): void {
 
       const em = await getEM();
 
-      const document = em.create(Document, {
+      const document = em.create(DocumentEntity, {
         user: userId,
         name,
         type,
@@ -241,7 +241,7 @@ export function registerDocumentTools(server: McpServer): void {
         isActive: true,
         createdAt: new Date(),
         updatedAt: new Date(),
-      } as unknown as Document);
+      } as unknown as DocumentEntity);
 
       await em.persistAndFlush(document);
 
@@ -253,7 +253,7 @@ export function registerDocumentTools(server: McpServer): void {
 
         // Only create reminder if due date is in the future
         if (dueDate > new Date()) {
-          const reminder = em.create(Reminder, {
+          const reminder = em.create(ReminderEntity, {
             user: userId,
             title: `${document.name} - expiry reminder`,
             dueDate,
@@ -270,7 +270,7 @@ export function registerDocumentTools(server: McpServer): void {
             reminderLeadTime: daysBefore,
             createdAt: new Date(),
             updatedAt: new Date(),
-          } as unknown as Reminder);
+          } as unknown as ReminderEntity);
 
           em.persist(reminder);
           await em.flush();
@@ -323,7 +323,7 @@ export function registerDocumentTools(server: McpServer): void {
       }
 
       const em = await getEM();
-      const document = await em.findOne(Document, { id, user: userId });
+      const document = await em.findOne(DocumentEntity, { id, user: userId });
 
       if (!document) {
         throw new NotFoundError('Document not found');
@@ -378,7 +378,7 @@ export function registerDocumentTools(server: McpServer): void {
       }
 
       const em = await getEM();
-      const document = await em.findOne(Document, { id, user: userId });
+      const document = await em.findOne(DocumentEntity, { id, user: userId });
 
       if (!document) {
         throw new NotFoundError('Document not found');

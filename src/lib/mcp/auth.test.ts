@@ -5,7 +5,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { validateMcpAuth, canWrite, canRead } from '@/lib/mcp/auth';
 import { validateApiKey } from '@/lib/api-key';
-import { ApiKeyPermission } from '@/entities/ApiKey';
+import { ApiKeyPermission } from '@/entities/ApiKey.entity';
 import { NextRequest } from 'next/server';
 
 // Mock the API key validation

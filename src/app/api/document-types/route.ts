@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
-import { DocumentType } from '@/entities/DocumentType';
-import { User } from '@/entities/User';
+import { DocumentTypeEntity } from '@/entities/DocumentType.entity';
+import { UserEntity } from '@/entities/User.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { headers } from 'next/headers';
 import { AuthError, ValidationError } from '@/lib/errors';
@@ -42,7 +42,7 @@ export const GET = apiHandler(async () => {
   const em = await getEM();
 
   const types = await em.find(
-    DocumentType,
+    DocumentTypeEntity,
     {
       $or: [{ user: userId }, { isSystem: true }],
     },
@@ -107,7 +107,7 @@ export const POST = apiHandler(async (req: Request) => {
 
   const em = await getEM();
 
-  const existing = await em.findOne(DocumentType, {
+  const existing = await em.findOne(DocumentTypeEntity, {
     name,
     $or: [{ user: userId }, { isSystem: true }],
   });
@@ -116,9 +116,9 @@ export const POST = apiHandler(async (req: Request) => {
     throw new ValidationError('Document type already exists');
   }
 
-  const docType = em.create(DocumentType, {
+  const docType = em.create(DocumentTypeEntity, {
     name,
-    user: em.getReference(User, userId),
+    user: em.getReference(UserEntity, userId),
     isSystem: false,
     createdAt: new Date(),
     updatedAt: new Date(),

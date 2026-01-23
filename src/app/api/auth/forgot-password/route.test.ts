@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, Mock } from 'vitest';
 import { POST } from './route';
 import { getEM } from '@/lib/db';
-import { User } from '@/entities/User';
+import { UserEntity } from '@/entities/User.entity';
 
 vi.mock('@/lib/db');
 vi.mock('@/lib/token', () => ({
@@ -51,7 +51,7 @@ describe('POST /api/auth/forgot-password', () => {
     expect(response.status).toBe(200);
     expect(data.success).toBe(true);
     expect(data.message).toBe('If the email exists, a reset link has been sent');
-    expect(mockEM.findOne).toHaveBeenCalledWith(User, { email: 'test@example.com' });
+    expect(mockEM.findOne).toHaveBeenCalledWith(UserEntity, { email: 'test@example.com' });
     expect(mockEM.persistAndFlush).toHaveBeenCalled();
   });
 

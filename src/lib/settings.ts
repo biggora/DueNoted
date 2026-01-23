@@ -1,5 +1,5 @@
 import { getEM } from '@/lib/db';
-import { Setting } from '@/entities/Setting';
+import { SettingEntity } from '@/entities/Setting.entity';
 import { EmailConfig } from '@/lib/email';
 
 export interface WebhookConfig {
@@ -29,7 +29,7 @@ export interface ReminderDefaults {
  */
 export async function getSetting(key: string): Promise<string | null> {
   const em = await getEM();
-  const setting = await em.findOne(Setting, { key });
+  const setting = await em.findOne(SettingEntity, { key });
   return setting?.value ?? null;
 }
 
@@ -38,7 +38,7 @@ export async function getSetting(key: string): Promise<string | null> {
  */
 export async function getSettingsByPrefix(prefix: string): Promise<Record<string, string>> {
   const em = await getEM();
-  const settings = await em.find(Setting, {
+  const settings = await em.find(SettingEntity, {
     key: { $like: `${prefix}%` },
   });
 
@@ -56,13 +56,13 @@ export async function getSettingsByPrefix(prefix: string): Promise<Record<string
  */
 export async function setSetting(key: string, value: string): Promise<void> {
   const em = await getEM();
-  let setting = await em.findOne(Setting, { key });
+  let setting = await em.findOne(SettingEntity, { key });
 
   if (setting) {
     setting.value = value;
     setting.updatedAt = new Date();
   } else {
-    setting = em.create(Setting, {
+    setting = em.create(SettingEntity, {
       key,
       value,
       createdAt: new Date(),
@@ -80,13 +80,13 @@ export async function setSettings(settings: Record<string, string>): Promise<voi
   const em = await getEM();
 
   for (const [key, value] of Object.entries(settings)) {
-    let setting = await em.findOne(Setting, { key });
+    let setting = await em.findOne(SettingEntity, { key });
 
     if (setting) {
       setting.value = value;
       setting.updatedAt = new Date();
     } else {
-      setting = em.create(Setting, {
+      setting = em.create(SettingEntity, {
         key,
         value,
         createdAt: new Date(),

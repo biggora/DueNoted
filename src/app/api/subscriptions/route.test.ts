@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, Mock } from 'vitest';
 import { GET, POST } from './route';
 import { getEM } from '@/lib/db';
 import { headers } from 'next/headers';
-import { Subscription } from '@/entities/Subscription';
+import { SubscriptionEntity } from '@/entities/Subscription.entity';
 
 vi.mock('@/lib/db');
 vi.mock('next/headers', () => ({
@@ -42,7 +42,7 @@ describe('/api/subscriptions', () => {
       expect(data.success).toBe(true);
       expect(data.data).toHaveLength(1);
       expect(mockEM.findAndCount).toHaveBeenCalledWith(
-        Subscription,
+        SubscriptionEntity,
         expect.any(Object),
         expect.any(Object)
       );

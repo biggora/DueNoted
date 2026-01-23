@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
-import { User, UserRole } from '@/entities/User';
-import { RefreshToken } from '@/entities/RefreshToken';
+import { UserEntity, UserRole } from '@/entities/User.entity';
+import { RefreshTokenEntity } from '@/entities/RefreshToken.entity';
 import { hashPassword } from '@/lib/password';
 import { signAccessToken, signRefreshToken } from '@/lib/jwt';
 import { validateBody, registerSchema } from '@/lib/validation';
@@ -71,17 +71,17 @@ export const POST = apiHandler(async (request: Request) => {
   const em = await getEM();
 
   // Check if user exists
-  const existingUser = await em.findOne(User, { email });
+  const existingUser = await em.findOne(UserEntity, { email });
   if (existingUser) {
     throw new AppError(409, 'User already exists', 'USER_EXISTS');
   }
 
-  const userCount = await em.count(User, {});
+  const userCount = await em.count(UserEntity, {});
   const role = userCount === 0 ? UserRole.ADMIN : UserRole.USER;
 
   const passwordHash = await hashPassword(password);
 
-  const user = em.create(User, {
+  const user = em.create(UserEntity, {
     email,
     passwordHash,
     name,
@@ -104,7 +104,7 @@ export const POST = apiHandler(async (request: Request) => {
 
   // Store refresh token in DB
   const tokenHash = hashToken(refreshToken);
-  const refreshTokenEntity = em.create(RefreshToken, {
+  const refreshTokenEntity = em.create(RefreshTokenEntity, {
     tokenHash,
     user,
     expiresAt: refreshTokenExpiresAt,

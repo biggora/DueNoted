@@ -1,8 +1,8 @@
 import { randomBytes } from 'crypto';
 import bcrypt from 'bcrypt';
 import { getEM } from './db';
-import { ApiKey, ApiKeyPermission } from '@/entities/ApiKey';
-import { User } from '@/entities/User';
+import { ApiKeyEntity, ApiKeyPermission } from '@/entities/ApiKey.entity';
+import { UserEntity } from '@/entities/User.entity';
 
 export const generateApiKey = async (
   name: string,
@@ -10,7 +10,7 @@ export const generateApiKey = async (
   userId: string
 ) => {
   const em = await getEM();
-  const user = await em.findOne(User, { id: userId });
+  const user = await em.findOne(UserEntity, { id: userId });
   if (!user) throw new Error('User not found');
 
   // Generate a random key (sk_ + 48 hex chars = 51 chars total)
@@ -19,7 +19,7 @@ export const generateApiKey = async (
   // Store the first 7 bits (sk_ + first 4 chars) as prefix for quick lookups
   const prefix = plainKey.substring(0, 7);
 
-  const apiKey = em.create(ApiKey, {
+  const apiKey = em.create(ApiKeyEntity, {
     name,
     prefix,
     keyHash,
@@ -42,7 +42,7 @@ export const validateApiKey = async (
   const em = await getEM();
 
   // Find keys with matching prefix to minimize bcrypt comparisons
-  const apiKeys = await em.find(ApiKey, { prefix }, { populate: ['user'] });
+  const apiKeys = await em.find(ApiKeyEntity, { prefix }, { populate: ['user'] });
 
   for (const apiKey of apiKeys) {
     const isValid = await bcrypt.compare(key, apiKey.keyHash);

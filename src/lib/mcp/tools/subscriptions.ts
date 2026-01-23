@@ -6,9 +6,9 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { getEM } from '@/lib/db';
-import { Subscription } from '@/entities/Subscription';
-import { Category } from '@/entities/Category';
-import { Reminder, ReminderPriority, NotifyVia } from '@/entities/Reminder';
+import { SubscriptionEntity } from '@/entities/Subscription.entity';
+import { CategoryEntity } from '@/entities/Category.entity';
+import { ReminderEntity, ReminderPriority, NotifyVia } from '@/entities/Reminder.entity';
 import { calculateNextBillingDate } from '@/lib/billing';
 import { logger } from '@/lib/logger';
 import { NotFoundError, ValidationError } from '@/lib/errors';
@@ -71,7 +71,7 @@ export function registerSubscriptionTools(server: McpServer): void {
       }
 
       const em = await getEM();
-      const filter: FilterQuery<Subscription> = { user: userId };
+      const filter: FilterQuery<SubscriptionEntity> = { user: userId };
 
       if (search) {
         filter.name = { $like: `%${search}%` };
@@ -85,13 +85,13 @@ export function registerSubscriptionTools(server: McpServer): void {
         filter.isArchived = false;
       }
 
-      const subscriptions = await em.find(Subscription, filter, {
+      const subscriptions = await em.find(SubscriptionEntity, filter, {
         populate: ['category'],
         orderBy: { [sortBy]: sortOrder === 'asc' ? QueryOrder.ASC : QueryOrder.DESC },
         limit,
       });
 
-      const total = await em.count(Subscription, filter);
+      const total = await em.count(SubscriptionEntity, filter);
 
       logger.info({ msg: 'MCP: list_subscriptions', userId, count: subscriptions.length });
 
@@ -129,7 +129,7 @@ export function registerSubscriptionTools(server: McpServer): void {
       }
 
       const em = await getEM();
-      const subscription = await em.findOne(Subscription, { id }, { populate: ['category'] });
+      const subscription = await em.findOne(SubscriptionEntity, { id }, { populate: ['category'] });
 
       if (!subscription || subscription.user.id !== userId) {
         throw new NotFoundError('Subscription not found');
@@ -207,7 +207,7 @@ export function registerSubscriptionTools(server: McpServer): void {
       const startDateObj = new Date(startDate);
       const nextBillingDate = calculateNextBillingDate(startDateObj, billingCycle);
 
-      const subscription = em.create(Subscription, {
+      const subscription = em.create(SubscriptionEntity, {
         user: userId,
         name,
         amount,
@@ -224,7 +224,7 @@ export function registerSubscriptionTools(server: McpServer): void {
         isArchived: false,
         createdAt: new Date(),
         updatedAt: new Date(),
-      } as unknown as Subscription);
+      } as unknown as SubscriptionEntity);
 
       await em.persistAndFlush(subscription);
 
@@ -234,7 +234,7 @@ export function registerSubscriptionTools(server: McpServer): void {
         const dueDate = subDays(nextBillingDate, daysBefore);
 
         if (dueDate > new Date()) {
-          const reminder = em.create(Reminder, {
+          const reminder = em.create(ReminderEntity, {
             user: userId,
             title: `${subscription.name} - billing reminder`,
             dueDate,
@@ -252,7 +252,7 @@ export function registerSubscriptionTools(server: McpServer): void {
             reminderRepeat: reminderRepeat === 'none' ? undefined : reminderRepeat,
             createdAt: new Date(),
             updatedAt: new Date(),
-          } as unknown as Reminder);
+          } as unknown as ReminderEntity);
 
           em.persist(reminder);
           await em.flush();
@@ -309,7 +309,7 @@ export function registerSubscriptionTools(server: McpServer): void {
       }
 
       const em = await getEM();
-      const subscription = await em.findOne(Subscription, { id });
+      const subscription = await em.findOne(SubscriptionEntity, { id });
 
       if (!subscription || subscription.user.id !== userId) {
         throw new NotFoundError('Subscription not found');
@@ -327,7 +327,7 @@ export function registerSubscriptionTools(server: McpServer): void {
         subscription.nextBillingDate = calculateNextBillingDate(newStartDate, newBillingCycle);
       }
       if (isActive !== undefined) subscription.isActive = isActive;
-      if (categoryId !== undefined) subscription.category = categoryId as unknown as Category;
+      if (categoryId !== undefined) subscription.category = categoryId as unknown as CategoryEntity;
       if (description !== undefined) subscription.description = description;
       if (url !== undefined) subscription.url = url;
 
@@ -370,7 +370,7 @@ export function registerSubscriptionTools(server: McpServer): void {
       }
 
       const em = await getEM();
-      const subscription = await em.findOne(Subscription, { id });
+      const subscription = await em.findOne(SubscriptionEntity, { id });
 
       if (!subscription || subscription.user.id !== userId) {
         throw new NotFoundError('Subscription not found');
@@ -418,7 +418,7 @@ export function registerSubscriptionTools(server: McpServer): void {
       }
 
       const em = await getEM();
-      const subscription = await em.findOne(Subscription, { id });
+      const subscription = await em.findOne(SubscriptionEntity, { id });
 
       if (!subscription || subscription.user.id !== userId) {
         throw new NotFoundError('Subscription not found');

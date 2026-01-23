@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
-import { Subscription } from '@/entities/Subscription';
-import { Reminder, ReminderPriority, NotifyVia } from '@/entities/Reminder';
+import { SubscriptionEntity } from '@/entities/Subscription.entity';
+import { ReminderEntity, ReminderPriority, NotifyVia } from '@/entities/Reminder.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { createSubscriptionSchema } from '@/lib/validation';
 import { calculateNextBillingDate } from '@/lib/billing';
@@ -10,7 +10,7 @@ import { subDays } from 'date-fns';
 import { NEXT_BILLING_DATE, ITEMS_PER_PAGE } from '@/lib/constants';
 
 import { getAuthenticatedUser } from '@/lib/auth-helpers';
-import { ApiKeyPermission } from '@/entities/ApiKey';
+import { ApiKeyPermission } from '@/entities/ApiKey.entity';
 import { ForbiddenError } from '@/lib/errors';
 
 /**
@@ -133,7 +133,7 @@ export const GET = apiHandler(async (req: Request) => {
 
   const em = await getEM();
 
-  const filter: FilterQuery<Subscription> = { user: userId as string };
+  const filter: FilterQuery<SubscriptionEntity> = { user: userId as string };
 
   if (search) {
     filter.name = { $like: `%${search}%` };
@@ -157,7 +157,7 @@ export const GET = apiHandler(async (req: Request) => {
   }
   // If archived is 'all', don't filter by isArchived
 
-  const [subscriptions, total] = await em.findAndCount(Subscription, filter, {
+  const [subscriptions, total] = await em.findAndCount(SubscriptionEntity, filter, {
     populate: ['category'],
     limit,
     offset: (page - 1) * limit,
@@ -199,13 +199,13 @@ export const POST = apiHandler(async (req: Request) => {
     validatedData.billingCycle
   );
 
-  const subscription = em.create(Subscription, {
+  const subscription = em.create(SubscriptionEntity, {
     ...validatedData,
     user: userId,
     nextBillingDate,
     createdAt: new Date(),
     updatedAt: new Date(),
-  } as unknown as Subscription);
+  } as unknown as SubscriptionEntity);
 
   await em.persistAndFlush(subscription);
 
@@ -216,7 +216,7 @@ export const POST = apiHandler(async (req: Request) => {
 
     // Only create reminder if due date is in the future
     if (dueDate > new Date()) {
-      const reminder = em.create(Reminder, {
+      const reminder = em.create(ReminderEntity, {
         user: userId,
         title: `${subscription.name} - reminder before billing`,
         dueDate,
@@ -233,7 +233,7 @@ export const POST = apiHandler(async (req: Request) => {
         reminderLeadTime: daysBefore,
         createdAt: new Date(),
         updatedAt: new Date(),
-      } as unknown as Reminder);
+      } as unknown as ReminderEntity);
 
       em.persist(reminder);
       await em.flush();

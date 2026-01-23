@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
-import { User } from '@/entities/User';
-import { PasswordResetToken } from '@/entities/PasswordResetToken';
+import { UserEntity } from '@/entities/User.entity';
+import { PasswordResetTokenEntity } from '@/entities/PasswordResetToken.entity';
 import { hashResetToken } from '@/lib/token';
 import { hashPassword } from '@/lib/password';
 import { validateBody, resetPasswordSchema } from '@/lib/validation';
@@ -52,7 +52,7 @@ export const POST = apiHandler(async (request: Request) => {
 
   // Find valid reset token
   const resetToken = await em.findOne(
-    PasswordResetToken,
+    PasswordResetTokenEntity,
     {
       token: hashedToken,
       used: false,
@@ -66,7 +66,7 @@ export const POST = apiHandler(async (request: Request) => {
   }
 
   // Update user password
-  const user = resetToken.user as User;
+  const user = resetToken.user as UserEntity;
   user.passwordHash = await hashPassword(password);
 
   // Mark token as used

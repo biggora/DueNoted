@@ -1,6 +1,6 @@
 import { EntityManager } from '@mikro-orm/core';
-import { Document } from '@/entities/Document';
-import { Notification, NotificationType } from '@/entities/Notification';
+import { DocumentEntity } from '@/entities/Document.entity';
+import { NotificationEntity, NotificationType } from '@/entities/Notification.entity';
 import { CronStreamStats } from './types';
 import { subDays, isAfter, differenceInDays, format } from 'date-fns';
 import { sendEmail, isEmailConfiguredAsync } from '@/lib/email';
@@ -14,7 +14,7 @@ export async function processDocuments(em: EntityManager): Promise<CronStreamSta
   const stats: CronStreamStats = { checked: 0, sent: 0, errors: 0, details: [] };
 
   try {
-    const documents = await em.find(Document, { isActive: true }, { populate: ['user'] });
+    const documents = await em.find(DocumentEntity, { isActive: true }, { populate: ['user'] });
 
     const now = new Date();
 
@@ -61,7 +61,7 @@ export async function processDocuments(em: EntityManager): Promise<CronStreamSta
 
         const formattedDate = format(targetDate, 'dd.MM.yyyy');
 
-        const notification = em.create(Notification, {
+        const notification = em.create(NotificationEntity, {
           user: doc.user,
           title: t('notifications.cron.documentExpiringTitle', doc.user.locale as 'en' | 'ru', {
             name: doc.name,

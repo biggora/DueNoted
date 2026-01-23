@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
-import { ApiKey, ApiKeyPermission } from '@/entities/ApiKey';
+import { ApiKeyEntity, ApiKeyPermission } from '@/entities/ApiKey.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { getAuthenticatedUser } from '@/lib/auth-helpers';
 import { z } from 'zod';
@@ -31,7 +31,11 @@ export const GET = apiHandler(async () => {
   const user = await getAuthenticatedUser();
   const em = await getEM();
 
-  const apiKeys = await em.find(ApiKey, { user: user.id }, { orderBy: { createdAt: 'DESC' } });
+  const apiKeys = await em.find(
+    ApiKeyEntity,
+    { user: user.id },
+    { orderBy: { createdAt: 'DESC' } }
+  );
 
   return NextResponse.json({
     success: true,

@@ -1,6 +1,6 @@
 import { EntityManager } from '@mikro-orm/core';
-import { Reminder, NotifyVia } from '@/entities/Reminder';
-import { Notification, NotificationType } from '@/entities/Notification';
+import { ReminderEntity, NotifyVia } from '@/entities/Reminder.entity';
+import { NotificationEntity, NotificationType } from '@/entities/Notification.entity';
 import { CronStreamStats } from './types';
 import { differenceInDays, isSameDay, isSameWeek, isSameMonth, getHours, format } from 'date-fns';
 import { sendEmail, isEmailConfiguredAsync } from '@/lib/email';
@@ -13,7 +13,7 @@ import { logger } from '@/lib/logger';
  * Check if a reminder should be sent based on repeat settings
  */
 export function shouldSendReminder(
-  reminder: Reminder,
+  reminder: ReminderEntity,
   targetDate: Date,
   now: Date = new Date()
 ): boolean {
@@ -100,7 +100,7 @@ export async function processReminders(em: EntityManager): Promise<CronStreamSta
 
   try {
     const reminders = await em.find(
-      Reminder,
+      ReminderEntity,
       {
         isActive: true,
         isCompleted: false,
@@ -136,7 +136,7 @@ export async function processReminders(em: EntityManager): Promise<CronStreamSta
         }
         const message = `${reminder.title} is due in ${daysUntil} day(s)`;
 
-        const notification = em.create(Notification, {
+        const notification = em.create(NotificationEntity, {
           user: reminder.user,
           reminder,
           title,

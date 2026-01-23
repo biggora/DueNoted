@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
-import { Subscription } from '@/entities/Subscription';
-import { Document } from '@/entities/Document';
+import { SubscriptionEntity } from '@/entities/Subscription.entity';
+import { DocumentEntity } from '@/entities/Document.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { headers } from 'next/headers';
 import { AuthError, ValidationError } from '@/lib/errors';
@@ -73,7 +73,7 @@ export const GET = apiHandler(async (req: Request) => {
   let filename = '';
 
   if (type === 'subscriptions') {
-    const data = await em.find(Subscription, { user: userId }, { populate: ['category'] });
+    const data = await em.find(SubscriptionEntity, { user: userId }, { populate: ['category'] });
     filename = `subscriptions-${new Date().toISOString().split('T')[0]}.csv`;
 
     csvContent = toCSV(
@@ -103,7 +103,7 @@ export const GET = apiHandler(async (req: Request) => {
       ])
     );
   } else if (type === 'documents') {
-    const data = await em.find(Document, { user: userId });
+    const data = await em.find(DocumentEntity, { user: userId });
     filename = `documents-${new Date().toISOString().split('T')[0]}.csv`;
 
     csvContent = toCSV(

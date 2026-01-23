@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
-import { DocumentType } from '@/entities/DocumentType';
+import { DocumentTypeEntity } from '@/entities/DocumentType.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { headers } from 'next/headers';
 import { AuthError, ValidationError, NotFoundError } from '@/lib/errors';
@@ -51,10 +51,10 @@ export const DELETE = apiHandler(
 
     const em = await getEM();
 
-    const docType = await em.findOne(DocumentType, { id, user: userId });
+    const docType = await em.findOne(DocumentTypeEntity, { id, user: userId });
 
     if (!docType) {
-      const systemType = await em.findOne(DocumentType, { id, isSystem: true });
+      const systemType = await em.findOne(DocumentTypeEntity, { id, isSystem: true });
       if (systemType) {
         throw new ValidationError('Cannot delete system document type');
       }

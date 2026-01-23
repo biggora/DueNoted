@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
-import { Category } from '@/entities/Category';
+import { CategoryEntity } from '@/entities/Category.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { updateCategorySchema } from '@/lib/validation';
 import { headers } from 'next/headers';
@@ -67,7 +67,7 @@ export const PATCH = apiHandler(async (req: Request, { params }) => {
   const validatedData = updateCategorySchema.parse(body);
 
   const em = await getEM();
-  const category = await em.findOne(Category, { id });
+  const category = await em.findOne(CategoryEntity, { id });
 
   if (!category) {
     throw new NotFoundError('Category not found');
@@ -136,7 +136,7 @@ export const DELETE = apiHandler(async (_req: Request, { params }) => {
   }
 
   const em = await getEM();
-  const category = await em.findOne(Category, { id });
+  const category = await em.findOne(CategoryEntity, { id });
 
   if (!category) {
     throw new NotFoundError('Category not found');

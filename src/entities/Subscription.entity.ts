@@ -1,79 +1,87 @@
-import { Entity, Property, ManyToOne } from '@mikro-orm/core';
-import { BaseEntity } from './BaseEntity';
-import type { User } from './User';
-import type { Category } from './Category';
+import { EntitySchema } from '@mikro-orm/core';
+import { BaseEntityEntity, BaseProperties } from './BaseEntity.entity';
+import type { UserEntity } from './User.entity';
+import type { CategoryEntity } from './Category.entity';
 import type { SubscriptionReminderRepeat } from '@/config';
 
 /**
  * Subscription entity for tracking recurring payments
  */
-@Entity()
-export class Subscription extends BaseEntity {
+export class SubscriptionEntity extends BaseEntityEntity {
   /** Whether the subscription is currently active */
-  @Property({ type: 'boolean' })
   isActive: boolean = true;
 
   /** Owner of the subscription */
-  @ManyToOne('User')
-  user!: User;
+  user!: UserEntity;
 
   /** Optional category for organizing subscriptions */
-  @ManyToOne('Category', { nullable: true })
-  category?: Category;
+  category?: CategoryEntity;
 
   /** Name of the subscription service (e.g., 'Netflix', 'Spotify') */
-  @Property({ type: 'string' })
   name!: string;
 
   /** Optional description or notes about the subscription */
-  @Property({ type: 'string', nullable: true })
   description?: string;
 
   /** Billing amount per cycle */
-  @Property({ type: 'decimal', precision: 10, scale: 2 })
   amount!: number;
 
   /** Currency code (e.g., 'USD', 'EUR') */
-  @Property({ type: 'string' })
   currency!: string;
 
   /** How often the subscription renews */
-  @Property({ type: 'string' })
   billingCycle!: 'daily' | 'weekly' | 'monthly' | 'quarterly' | 'yearly';
 
   /** When the subscription first started */
-  @Property({ type: 'datetime' })
   startDate!: Date;
 
   /** When the next billing date is scheduled */
-  @Property({ type: 'datetime' })
   nextBillingDate!: Date;
 
   /** Whether the subscription has been archived */
-  @Property({ type: 'boolean' })
   isArchived: boolean = false;
 
   /** When the subscription was archived (if applicable) */
-  @Property({ type: 'datetime', nullable: true })
   archivedAt?: Date;
 
   /** URL to the subscription management page */
-  @Property({ type: 'string', nullable: true })
   url?: string;
 
   /** Additional notes about the subscription */
-  @Property({ type: 'string', nullable: true })
   notes?: string;
 
   /** Reminder days before billing (1-10) - null means no reminder */
-  @Property({ type: 'number', nullable: true })
   reminderLeadTime?: number;
 
   /** Reminder repeat frequency (none, once_daily, twice_daily) */
-  @Property({ type: 'string', nullable: true })
   reminderRepeat?: SubscriptionReminderRepeat;
 
   /** When the last reminder was successfully sent for the current cycle */
-  @Property({ type: 'datetime', nullable: true })
   lastReminderSentAt?: Date;
 }
+
+export const SubscriptionSchema = new EntitySchema<SubscriptionEntity>({
+  class: SubscriptionEntity,
+  name: 'Subscription',
+  extends: 'BaseEntity',
+  properties: {
+    ...BaseProperties,
+    isActive: { type: 'boolean', default: true },
+    user: { kind: 'm:1', entity: 'User' },
+    category: { kind: 'm:1', entity: 'Category', nullable: true },
+    name: { type: 'string' },
+    description: { type: 'string', nullable: true },
+    amount: { type: 'decimal', precision: 10, scale: 2 },
+    currency: { type: 'string' },
+    billingCycle: { type: 'string' },
+    startDate: { type: 'datetime' },
+    nextBillingDate: { type: 'datetime' },
+    isArchived: { type: 'boolean', default: false },
+    archivedAt: { type: 'datetime', nullable: true },
+    url: { type: 'string', nullable: true },
+    notes: { type: 'string', nullable: true },
+    reminderLeadTime: { type: 'number', nullable: true },
+    reminderRepeat: { type: 'string', nullable: true },
+    lastReminderSentAt: { type: 'datetime', nullable: true },
+  },
+});

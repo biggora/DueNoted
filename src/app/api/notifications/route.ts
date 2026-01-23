@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
-import { Notification, NotificationType } from '@/entities/Notification';
+import { NotificationEntity, NotificationType } from '@/entities/Notification.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { paginationSchema, validateQuery, notificationFilterSchema } from '@/lib/validation';
 import { headers } from 'next/headers';
@@ -80,7 +80,7 @@ export const GET = apiHandler(async (req: Request) => {
 
   const em = await getEM();
 
-  const filter: FilterQuery<Notification> = { user: userId as string };
+  const filter: FilterQuery<NotificationEntity> = { user: userId as string };
 
   if (type) {
     // Map string type to NotificationType enum
@@ -96,7 +96,7 @@ export const GET = apiHandler(async (req: Request) => {
     filter.isRead = isRead;
   }
 
-  const [notifications, total] = await em.findAndCount(Notification, filter, {
+  const [notifications, total] = await em.findAndCount(NotificationEntity, filter, {
     limit,
     offset: (page - 1) * limit,
     orderBy: { createdAt: sortOrder },
@@ -149,7 +149,7 @@ export const POST = apiHandler(async () => {
   const em = await getEM();
 
   await em.nativeUpdate(
-    Notification,
+    NotificationEntity,
     { user: userId as string, isRead: false },
     { isRead: true, updatedAt: new Date() }
   );

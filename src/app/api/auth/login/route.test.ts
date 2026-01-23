@@ -3,7 +3,7 @@ import { POST } from './route';
 import { getEM } from '@/lib/db';
 import { comparePassword } from '@/lib/password';
 import { signAccessToken, signRefreshToken } from '@/lib/jwt';
-import { User } from '@/entities/User';
+import { UserEntity } from '@/entities/User.entity';
 import { hashToken } from '@/lib/token';
 import { cookies } from 'next/headers';
 
@@ -63,7 +63,7 @@ describe('POST /api/auth/login', () => {
     expect(data.success).toBe(true);
     expect(data.data.user.id).toBe('1');
     expect(data.data.accessToken).toBe('access-token');
-    expect(mockEM.findOne).toHaveBeenCalledWith(User, { email: 'test@example.com' });
+    expect(mockEM.findOne).toHaveBeenCalledWith(UserEntity, { email: 'test@example.com' });
   });
 
   it('should return 401 for invalid email', async () => {

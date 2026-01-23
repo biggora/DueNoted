@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
-import { Category } from '@/entities/Category';
+import { CategoryEntity } from '@/entities/Category.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { headers } from 'next/headers';
 import { AuthError } from '@/lib/errors';
@@ -62,7 +62,7 @@ export const POST = apiHandler(async (req: Request) => {
 
   const em = await getEM();
 
-  const category = em.create(Category, {
+  const category = em.create(CategoryEntity, {
     name,
     color,
     icon: icon || null,
@@ -70,7 +70,7 @@ export const POST = apiHandler(async (req: Request) => {
     user: null,
     createdAt: new Date(),
     updatedAt: new Date(),
-  } as unknown as Category);
+  } as unknown as CategoryEntity);
 
   await em.persistAndFlush(category);
 
@@ -98,7 +98,7 @@ export const PATCH = apiHandler(async (req: Request) => {
   const em = await getEM();
 
   for (const { id, sortOrder } of orders) {
-    const category = await em.findOne(Category, { id });
+    const category = await em.findOne(CategoryEntity, { id });
     if (category) {
       category.sortOrder = sortOrder;
       category.updatedAt = new Date();

@@ -1,6 +1,6 @@
 import { EntityManager } from '@mikro-orm/core';
-import { Subscription } from '@/entities/Subscription';
-import { Notification, NotificationType } from '@/entities/Notification';
+import { SubscriptionEntity } from '@/entities/Subscription.entity';
+import { NotificationEntity, NotificationType } from '@/entities/Notification.entity';
 import { CronStreamStats } from './types';
 import { subDays, isAfter, differenceInDays, format } from 'date-fns';
 import { sendEmail, isEmailConfiguredAsync } from '@/lib/email';
@@ -13,7 +13,7 @@ export async function processSubscriptions(em: EntityManager): Promise<CronStrea
 
   try {
     const subscriptions = await em.find(
-      Subscription,
+      SubscriptionEntity,
       {
         isActive: true,
         isArchived: false,
@@ -59,7 +59,7 @@ export async function processSubscriptions(em: EntityManager): Promise<CronStrea
         if (daysUntil <= 3) type = NotificationType.WARNING;
         if (daysUntil <= 1) type = NotificationType.DANGER;
 
-        const notification = em.create(Notification, {
+        const notification = em.create(NotificationEntity, {
           user: sub.user,
           title: `Продление подписки: ${sub.name}`,
           message: `Подписка ${sub.name} будет продлена ${format(targetDate, 'dd.MM.yyyy')} (${daysUntil} дн.)`,

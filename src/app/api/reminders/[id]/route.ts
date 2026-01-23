@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
-import { Reminder } from '@/entities/Reminder';
+import { ReminderEntity } from '@/entities/Reminder.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { updateReminderSchema } from '@/lib/validation';
 import { headers } from 'next/headers';
@@ -49,7 +49,7 @@ export const GET = apiHandler(
 
     const { id } = await context.params;
     const em = await getEM();
-    const reminder = await em.findOne(Reminder, { id, user: userId as string });
+    const reminder = await em.findOne(ReminderEntity, { id, user: userId as string });
 
     if (!reminder) {
       throw new NotFoundError('Reminder not found');
@@ -123,7 +123,7 @@ export const PATCH = apiHandler(
     const validatedData = updateReminderSchema.parse(body);
 
     const em = await getEM();
-    const reminder = await em.findOne(Reminder, { id, user: userId as string });
+    const reminder = await em.findOne(ReminderEntity, { id, user: userId as string });
 
     if (!reminder) {
       throw new NotFoundError('Reminder not found');
@@ -181,7 +181,7 @@ export const DELETE = apiHandler(
 
     const { id } = await context.params;
     const em = await getEM();
-    const reminder = await em.findOne(Reminder, { id, user: userId as string });
+    const reminder = await em.findOne(ReminderEntity, { id, user: userId as string });
 
     if (!reminder) {
       throw new NotFoundError('Reminder not found');

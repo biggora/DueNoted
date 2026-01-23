@@ -1,14 +1,14 @@
 import { NextResponse } from 'next/server';
 import { apiHandler } from '@/lib/api-wrapper';
 import { getEM } from '@/lib/db';
-import { AuthProvider } from '@/entities/AuthProvider';
+import { AuthProviderEntity } from '@/entities/AuthProvider.entity';
 
 export const GET = apiHandler(
   async (_req: Request, context: { params: Promise<{ provider: string }> }) => {
     const { provider: providerSlug } = await context.params;
 
     const em = await getEM();
-    const config = await em.findOne(AuthProvider, { slug: providerSlug, enabled: true });
+    const config = await em.findOne(AuthProviderEntity, { slug: providerSlug, enabled: true });
 
     if (!config) {
       return NextResponse.redirect(

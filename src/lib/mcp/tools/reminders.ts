@@ -6,7 +6,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { getEM } from '@/lib/db';
-import { Reminder, ReminderPriority, NotifyVia } from '@/entities/Reminder';
+import { ReminderEntity, ReminderPriority, NotifyVia } from '@/entities/Reminder.entity';
 import { logger } from '@/lib/logger';
 import { NotFoundError, ValidationError } from '@/lib/errors';
 import { FilterQuery, QueryOrder } from '@mikro-orm/core';
@@ -60,7 +60,7 @@ export function registerReminderTools(server: McpServer): void {
       }
 
       const em = await getEM();
-      const filter: FilterQuery<Reminder> = { user: userId, isActive: true };
+      const filter: FilterQuery<ReminderEntity> = { user: userId, isActive: true };
 
       if (search) {
         filter.title = { $like: `%${search}%` };
@@ -72,12 +72,12 @@ export function registerReminderTools(server: McpServer): void {
         filter.isCompleted = completed;
       }
 
-      const reminders = await em.find(Reminder, filter, {
+      const reminders = await em.find(ReminderEntity, filter, {
         orderBy: { [sortBy]: sortOrder === 'asc' ? QueryOrder.ASC : QueryOrder.DESC },
         limit,
       });
 
-      const total = await em.count(Reminder, filter);
+      const total = await em.count(ReminderEntity, filter);
 
       logger.info({ msg: 'MCP: list_reminders', userId, count: reminders.length });
 
@@ -115,7 +115,7 @@ export function registerReminderTools(server: McpServer): void {
       }
 
       const em = await getEM();
-      const reminder = await em.findOne(Reminder, { id, user: userId });
+      const reminder = await em.findOne(ReminderEntity, { id, user: userId });
 
       if (!reminder) {
         throw new NotFoundError('Reminder not found');
@@ -169,7 +169,7 @@ export function registerReminderTools(server: McpServer): void {
 
       const em = await getEM();
 
-      const reminder = em.create(Reminder, {
+      const reminder = em.create(ReminderEntity, {
         user: userId,
         title,
         description,
@@ -182,7 +182,7 @@ export function registerReminderTools(server: McpServer): void {
         isCompleted: false,
         createdAt: new Date(),
         updatedAt: new Date(),
-      } as unknown as Reminder);
+      } as unknown as ReminderEntity);
 
       await em.persistAndFlush(reminder);
 
@@ -227,7 +227,7 @@ export function registerReminderTools(server: McpServer): void {
       }
 
       const em = await getEM();
-      const reminder = await em.findOne(Reminder, { id, user: userId });
+      const reminder = await em.findOne(ReminderEntity, { id, user: userId });
 
       if (!reminder) {
         throw new NotFoundError('Reminder not found');
@@ -279,7 +279,7 @@ export function registerReminderTools(server: McpServer): void {
       }
 
       const em = await getEM();
-      const reminder = await em.findOne(Reminder, { id, user: userId });
+      const reminder = await em.findOne(ReminderEntity, { id, user: userId });
 
       if (!reminder) {
         throw new NotFoundError('Reminder not found');
@@ -326,7 +326,7 @@ export function registerReminderTools(server: McpServer): void {
       }
 
       const em = await getEM();
-      const reminder = await em.findOne(Reminder, { id, user: userId });
+      const reminder = await em.findOne(ReminderEntity, { id, user: userId });
 
       if (!reminder) {
         throw new NotFoundError('Reminder not found');

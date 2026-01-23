@@ -1,11 +1,16 @@
 import { getEM } from './db';
 import { logger } from './logger';
-import type { User } from '@/entities/User';
-import { AuditLog, AuditActionType, AuditAction, AuditStatus } from '@/entities/AuditLog';
+import type { UserEntity } from '@/entities/User.entity';
+import {
+  AuditLogEntity,
+  AuditActionType,
+  AuditAction,
+  AuditStatus,
+} from '@/entities/AuditLog.entity';
 
 // Re-export types for convenience
-export type { AuditLog } from '@/entities/AuditLog';
-export { AuditActionType, AuditAction, AuditStatus } from '@/entities/AuditLog';
+export type { AuditLogEntity } from '@/entities/AuditLog.entity';
+export { AuditActionType, AuditAction, AuditStatus } from '@/entities/AuditLog.entity';
 
 /**
  * Audit log entry options
@@ -51,12 +56,12 @@ export function extractRequestContext(req: Request): RequestContext {
  * @param options - Audit log options
  */
 export async function createAuditLog(
-  user: User | null | undefined,
+  user: UserEntity | null | undefined,
   options: AuditLogOptions
 ): Promise<void> {
   try {
     const em = await getEM();
-    const auditLog = em.create(AuditLog, {
+    const auditLog = em.create(AuditLogEntity, {
       user: user || undefined,
       userEmail: user?.email,
       userRole: user?.role,
@@ -102,7 +107,7 @@ export async function createAuditLog(
  * @param options - Audit log options (ipAddress, userAgent, sessionId will be extracted from req)
  */
 export async function createAuditLogFromRequest(
-  user: User | null | undefined,
+  user: UserEntity | null | undefined,
   req: Request,
   options: Omit<AuditLogOptions, 'ipAddress' | 'userAgent' | 'sessionId'>
 ): Promise<void> {
@@ -119,7 +124,7 @@ export async function createAuditLogFromRequest(
  * Create an audit log entry for admin actions
  */
 export async function logAdminAction(
-  user: User | null,
+  user: UserEntity | null,
   action: AuditAction,
   description: string,
   req?: Request,
@@ -143,7 +148,7 @@ export async function logAdminAction(
  * Create an audit log entry for auth actions
  */
 export async function logAuthAction(
-  user: User | null,
+  user: UserEntity | null,
   action: AuditAction,
   description: string,
   req?: Request,
@@ -167,7 +172,7 @@ export async function logAuthAction(
  * Create an audit log entry for security actions
  */
 export async function logSecurityEvent(
-  user: User | null,
+  user: UserEntity | null,
   action: AuditAction,
   description: string,
   req?: Request,
@@ -191,7 +196,7 @@ export async function logSecurityEvent(
  * Create an audit log entry for data actions
  */
 export async function logDataAction(
-  user: User | null,
+  user: UserEntity | null,
   action: AuditAction,
   description: string,
   entityType?: string,
@@ -229,7 +234,7 @@ export async function queryAuditLogs(filters: {
   offset?: number;
   startDate?: Date;
   endDate?: Date;
-}): Promise<{ logs: AuditLog[]; total: number }> {
+}): Promise<{ logs: AuditLogEntity[]; total: number }> {
   const em = await getEM();
   const { limit = 50, offset = 0, ...restFilters } = filters;
 
@@ -255,7 +260,7 @@ export async function queryAuditLogs(filters: {
   }
 
   const [logs, total] = await em.findAndCount(
-    AuditLog,
+    AuditLogEntity,
     {
       ...where,
       ...(restFilters.startDate || restFilters.endDate

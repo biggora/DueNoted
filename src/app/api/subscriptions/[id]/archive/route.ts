@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
-import { Subscription } from '@/entities/Subscription';
+import { SubscriptionEntity } from '@/entities/Subscription.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { headers } from 'next/headers';
 import { AuthError, NotFoundError, ForbiddenError } from '@/lib/errors';
@@ -52,7 +52,7 @@ export const POST = apiHandler(
     }
 
     const em = await getEM();
-    const subscription = await em.findOne(Subscription, { id });
+    const subscription = await em.findOne(SubscriptionEntity, { id });
 
     if (!subscription) {
       throw new NotFoundError('Subscription not found');
@@ -124,7 +124,7 @@ export const DELETE = apiHandler(
     }
 
     const em = await getEM();
-    const subscription = await em.findOne(Subscription, { id });
+    const subscription = await em.findOne(SubscriptionEntity, { id });
 
     if (!subscription) {
       throw new NotFoundError('Subscription not found');

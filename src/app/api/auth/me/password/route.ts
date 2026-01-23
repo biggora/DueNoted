@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
-import { User } from '@/entities/User';
+import { UserEntity } from '@/entities/User.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { headers } from 'next/headers';
 import { AuthError, ValidationError } from '@/lib/errors';
@@ -58,7 +58,7 @@ export const PATCH = apiHandler(async (req: Request) => {
   const { currentPassword, newPassword } = validateBody(changePasswordSchema, body);
 
   const em = await getEM();
-  const user = await em.findOne(User, { id: userId as string });
+  const user = await em.findOne(UserEntity, { id: userId as string });
 
   if (!user) {
     throw new AuthError('User not found');

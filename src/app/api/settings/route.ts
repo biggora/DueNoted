@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
-import { Setting } from '@/entities/Setting';
+import { SettingEntity } from '@/entities/Setting.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { headers } from 'next/headers';
 import { AuthError } from '@/lib/errors';
@@ -41,7 +41,7 @@ export const GET = apiHandler(async () => {
   }
 
   const em = await getEM();
-  const settings = await em.find(Setting, {});
+  const settings = await em.find(SettingEntity, {});
 
   return NextResponse.json({
     success: true,

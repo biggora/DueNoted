@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
-import { Subscription } from '@/entities/Subscription';
+import { SubscriptionEntity } from '@/entities/Subscription.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { updateSubscriptionSchema } from '@/lib/validation';
 import { calculateNextBillingDate } from '@/lib/billing';
@@ -52,7 +52,7 @@ export const GET = apiHandler(
     }
 
     const em = await getEM();
-    const subscription = await em.findOne(Subscription, { id }, { populate: ['category'] });
+    const subscription = await em.findOne(SubscriptionEntity, { id }, { populate: ['category'] });
 
     if (!subscription) {
       throw new NotFoundError('Subscription not found');
@@ -140,7 +140,7 @@ export const PATCH = apiHandler(
     const validatedData = updateSubscriptionSchema.parse(body);
 
     const em = await getEM();
-    const subscription = await em.findOne(Subscription, { id });
+    const subscription = await em.findOne(SubscriptionEntity, { id });
 
     if (!subscription) {
       throw new NotFoundError('Subscription not found');
@@ -214,7 +214,7 @@ export const DELETE = apiHandler(
     }
 
     const em = await getEM();
-    const subscription = await em.findOne(Subscription, { id });
+    const subscription = await em.findOne(SubscriptionEntity, { id });
 
     if (!subscription) {
       throw new NotFoundError('Subscription not found');

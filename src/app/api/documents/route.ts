@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
-import { Document } from '@/entities/Document';
-import { Reminder, ReminderPriority, NotifyVia } from '@/entities/Reminder';
+import { DocumentEntity } from '@/entities/Document.entity';
+import { ReminderEntity, ReminderPriority, NotifyVia } from '@/entities/Reminder.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { createDocumentSchema, paginationSchema, validateQuery } from '@/lib/validation';
 import { FilterQuery, QueryOrder } from '@mikro-orm/core';
@@ -9,7 +9,7 @@ import { subDays } from 'date-fns';
 import { getDocumentLeadTimeDays } from '@/config';
 
 import { getAuthenticatedUser } from '@/lib/auth-helpers';
-import { ApiKeyPermission } from '@/entities/ApiKey';
+import { ApiKeyPermission } from '@/entities/ApiKey.entity';
 import { ForbiddenError } from '@/lib/errors';
 
 /**
@@ -116,17 +116,17 @@ export const GET = apiHandler(async (req: Request) => {
 
   const em = await getEM();
 
-  const filter: FilterQuery<Document> = { user: userId as string };
+  const filter: FilterQuery<DocumentEntity> = { user: userId as string };
 
   if (search) {
     filter.name = { $like: `%${search}%` };
   }
 
   if (type) {
-    filter.type = type as Document['type'];
+    filter.type = type as DocumentEntity['type'];
   }
 
-  const [documents, total] = await em.findAndCount(Document, filter, {
+  const [documents, total] = await em.findAndCount(DocumentEntity, filter, {
     limit,
     offset: (page - 1) * limit,
     orderBy: { [sortBy]: sortOrder },
@@ -161,12 +161,12 @@ export const POST = apiHandler(async (req: Request) => {
 
   const em = await getEM();
 
-  const document = em.create(Document, {
+  const document = em.create(DocumentEntity, {
     ...validatedData,
     user: userId,
     createdAt: new Date(),
     updatedAt: new Date(),
-  } as unknown as Document);
+  } as unknown as DocumentEntity);
 
   await em.persistAndFlush(document);
 
@@ -178,7 +178,7 @@ export const POST = apiHandler(async (req: Request) => {
 
     // Only create reminder if due date is in the future
     if (dueDate > new Date()) {
-      const reminder = em.create(Reminder, {
+      const reminder = em.create(ReminderEntity, {
         user: userId,
         title: `${document.name} - reminder before expiry`,
         dueDate,
@@ -195,7 +195,7 @@ export const POST = apiHandler(async (req: Request) => {
         reminderLeadTime: daysBefore,
         createdAt: new Date(),
         updatedAt: new Date(),
-      } as unknown as Reminder);
+      } as unknown as ReminderEntity);
 
       em.persist(reminder);
       await em.flush();

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
-import { Reminder } from '@/entities/Reminder';
+import { ReminderEntity } from '@/entities/Reminder.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { createReminderSchema, paginationSchema, validateQuery } from '@/lib/validation';
 import { headers } from 'next/headers';
@@ -93,14 +93,14 @@ export const GET = apiHandler(async (req: Request) => {
 
   const em = await getEM();
 
-  const filter: FilterQuery<Reminder> = { user: userId as string };
+  const filter: FilterQuery<ReminderEntity> = { user: userId as string };
 
   if (search) {
     filter.title = { $like: `%${search}%` };
   }
 
   if (priority) {
-    filter.priority = priority as Reminder['priority'];
+    filter.priority = priority as ReminderEntity['priority'];
   }
 
   if (completed === 'true') {
@@ -109,7 +109,7 @@ export const GET = apiHandler(async (req: Request) => {
     filter.isCompleted = false;
   }
 
-  const [reminders, total] = await em.findAndCount(Reminder, filter, {
+  const [reminders, total] = await em.findAndCount(ReminderEntity, filter, {
     limit,
     offset: (page - 1) * limit,
     orderBy: { [sortBy]: sortOrder },
@@ -191,12 +191,12 @@ export const POST = apiHandler(async (req: Request) => {
 
   const em = await getEM();
 
-  const reminder = em.create(Reminder, {
+  const reminder = em.create(ReminderEntity, {
     ...validatedData,
     user: userId,
     createdAt: new Date(),
     updatedAt: new Date(),
-  } as unknown as Reminder);
+  } as unknown as ReminderEntity);
 
   await em.persistAndFlush(reminder);
 

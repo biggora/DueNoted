@@ -1,9 +1,9 @@
 import { Seeder } from '@mikro-orm/seeder';
 import { EntityManager } from '@mikro-orm/sqlite';
-import { Document } from '@/entities/Document';
-import { Subscription } from '@/entities/Subscription';
-import { User } from '@/entities/User';
-import { Notification, NotificationType } from '@/entities/Notification';
+import { DocumentEntity } from '@/entities/Document.entity';
+import { SubscriptionEntity } from '@/entities/Subscription.entity';
+import { UserEntity } from '@/entities/User.entity';
+import { NotificationEntity, NotificationType } from '@/entities/Notification.entity';
 import { RequiredEntityData } from '@mikro-orm/core';
 import { DocumentTypes } from '@/config';
 import { logger } from '@/lib/logger';
@@ -11,7 +11,7 @@ import { logger } from '@/lib/logger';
 export class DemoDataSeeder extends Seeder {
   async run(em: EntityManager): Promise<void> {
     // 1. Get the admin user to attach data to
-    const user = await em.findOne(User, { email: 'admin@example.com' });
+    const user = await em.findOne(UserEntity, { email: 'admin@example.com' });
 
     if (!user) {
       logger.warn('Admin user not found. Please run the main DatabaseSeeder first.');
@@ -23,7 +23,7 @@ export class DemoDataSeeder extends Seeder {
       const expiryDate = new Date();
       expiryDate.setFullYear(expiryDate.getFullYear() + i); // Expiring in i years
 
-      em.create(Document, {
+      em.create(DocumentEntity, {
         user,
         name: `Demo Document ${i}`,
         type: DocumentTypes[type as keyof typeof DocumentTypes],
@@ -32,7 +32,7 @@ export class DemoDataSeeder extends Seeder {
         expiryDate,
         issuingAuthority: `Authority ${i}`,
         notes: `This is a demo document #${i}`,
-      } as RequiredEntityData<Document>);
+      } as RequiredEntityData<DocumentEntity>);
     }
 
     // 3. Create 10 Subscriptions
@@ -46,7 +46,7 @@ export class DemoDataSeeder extends Seeder {
       const nextBillingDate = new Date();
       nextBillingDate.setMonth(nextBillingDate.getMonth() + 1);
 
-      em.create(Subscription, {
+      em.create(SubscriptionEntity, {
         user,
         name: `Demo Subscription ${i}`,
         amount: 9.99 * i,
@@ -58,7 +58,7 @@ export class DemoDataSeeder extends Seeder {
         isArchived: false,
         description: `Description for subscription ${i}`,
         url: `https://example.com/subscription-${i}`,
-      } as RequiredEntityData<Subscription>);
+      } as RequiredEntityData<SubscriptionEntity>);
     }
 
     // 4. Create 5 Notifications
@@ -71,13 +71,13 @@ export class DemoDataSeeder extends Seeder {
     for (let i = 1; i <= 5; i++) {
       const type = notificationTypes[(i - 1) % notificationTypes.length];
 
-      em.create(Notification, {
+      em.create(NotificationEntity, {
         user,
         title: `Demo Notification ${i}`,
         message: `This is a demo notification message #${i} with type ${type}.`,
         type,
         isRead: i % 2 === 0, // Alternate read status
-      } as RequiredEntityData<Notification>);
+      } as RequiredEntityData<NotificationEntity>);
     }
   }
 }

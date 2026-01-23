@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
-import { Subscription } from '@/entities/Subscription';
-import { Document } from '@/entities/Document';
-import { Category } from '@/entities/Category';
-import { Reminder } from '@/entities/Reminder';
+import { SubscriptionEntity } from '@/entities/Subscription.entity';
+import { DocumentEntity } from '@/entities/Document.entity';
+import { CategoryEntity } from '@/entities/Category.entity';
+import { ReminderEntity } from '@/entities/Reminder.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { headers } from 'next/headers';
 import { AuthError } from '@/lib/errors';
@@ -38,10 +38,10 @@ export const GET = apiHandler(async () => {
   const em = await getEM();
 
   const [subscriptions, documents, categories, reminders] = await Promise.all([
-    em.find(Subscription, { user: userId }),
-    em.find(Document, { user: userId }),
-    em.find(Category, { user: userId }),
-    em.find(Reminder, { user: userId }),
+    em.find(SubscriptionEntity, { user: userId }),
+    em.find(DocumentEntity, { user: userId }),
+    em.find(CategoryEntity, { user: userId }),
+    em.find(ReminderEntity, { user: userId }),
   ]);
 
   const exportData = {

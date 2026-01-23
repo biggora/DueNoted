@@ -5,7 +5,7 @@
 
 import type { NextRequest } from 'next/server';
 import { validateApiKey } from '@/lib/api-key';
-import { ApiKeyPermission } from '@/entities/ApiKey';
+import { ApiKeyPermission } from '@/entities/ApiKey.entity';
 import { logger } from '@/lib/logger';
 
 /**

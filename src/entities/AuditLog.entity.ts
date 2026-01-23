@@ -1,6 +1,6 @@
-import { Entity, Property, Enum, Index, ManyToOne, OptionalProps } from '@mikro-orm/core';
-import { BaseEntity } from './BaseEntity';
-import { User } from './User';
+import { EntitySchema } from '@mikro-orm/core';
+import { BaseEntityEntity, BaseProperties } from './BaseEntity.entity';
+import { UserEntity } from './User.entity';
 
 /**
  * Audit action types for categorization
@@ -67,66 +67,74 @@ export type AuditStatus = (typeof AuditStatus)[keyof typeof AuditStatus];
 /**
  * Audit log entity for tracking admin and security-sensitive actions
  */
-@Entity()
-@Index({ properties: ['user', 'actionType', 'action'] })
-@Index({ properties: ['actionType', 'action'] })
-@Index({ properties: ['createdAt'] })
-export class AuditLog extends BaseEntity {
-  // Properties with default values in BaseEntity are optional when creating entities
-  [OptionalProps]?: 'id' | 'createdAt' | 'updatedAt';
+export class AuditLogEntity extends BaseEntityEntity {
   /** User who performed the action (null for system actions) */
-  @ManyToOne(() => User, { nullable: true })
-  user?: User;
+  user?: UserEntity;
 
   /** Email of the user at time of action (for historical accuracy) */
-  @Property({ type: 'string', nullable: true })
   userEmail?: string;
 
   /** Role of the user at time of action */
-  @Property({ type: 'string', nullable: true })
   userRole?: string;
 
   /** Type of action (admin, auth, security, data) */
-  @Enum(() => AuditActionType)
   actionType!: AuditActionType;
 
   /** Specific action performed */
-  @Enum(() => AuditAction)
   action!: AuditAction;
 
   /** Status of the action (success, failure, partial) */
-  @Enum(() => AuditStatus)
   status: AuditStatus = AuditStatus.SUCCESS;
 
   /** Type of entity affected (User, Subscription, Document, etc.) */
-  @Property({ type: 'string', nullable: true })
   entityType?: string;
 
   /** ID of the entity affected */
-  @Property({ type: 'string', nullable: true })
   entityId?: string;
 
   /** IP address of the request */
-  @Property({ type: 'string', nullable: true })
   ipAddress?: string;
 
   /** User agent string of the request */
-  @Property({ type: 'string', nullable: true, length: 500 })
   userAgent?: string;
 
   /** Description of the action */
-  @Property({ type: 'string', length: 500 })
   description!: string;
 
   /** Additional metadata (JSON) */
-  @Property({ type: 'json', nullable: true })
   metadata?: Record<string, unknown>;
 
   /** Error message if the action failed */
-  @Property({ type: 'string', nullable: true, length: 1000 })
   errorMessage?: string;
 
   /** Session ID associated with the action */
-  @Property({ type: 'string', nullable: true })
   sessionId?: string;
 }
+
+export const AuditLogSchema = new EntitySchema<AuditLogEntity>({
+  class: AuditLogEntity,
+  name: 'AuditLog',
+  extends: 'BaseEntity',
+  indexes: [
+    { properties: ['user', 'actionType', 'action'] },
+    { properties: ['actionType', 'action'] },
+    { properties: ['createdAt'] },
+  ],
+  properties: {
+    ...BaseProperties,
+    user: { kind: 'm:1', entity: 'User', nullable: true },
+    userEmail: { type: 'string', nullable: true },
+    userRole: { type: 'string', nullable: true },
+    actionType: { enum: true, items: () => AuditActionType },
+    action: { enum: true, items: () => AuditAction },
+    status: { enum: true, items: () => AuditStatus, default: AuditStatus.SUCCESS },
+    entityType: { type: 'string', nullable: true },
+    entityId: { type: 'string', nullable: true },
+    ipAddress: { type: 'string', nullable: true },
+    userAgent: { type: 'string', nullable: true, length: 500 },
+    description: { type: 'string', length: 500 },
+    metadata: { type: 'json', nullable: true },
+    errorMessage: { type: 'string', nullable: true, length: 1000 },
+    sessionId: { type: 'string', nullable: true },
+  },
+});

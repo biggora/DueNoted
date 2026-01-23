@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
-import { User, UserRole } from '@/entities/User';
+import { UserEntity, UserRole } from '@/entities/User.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { headers } from 'next/headers';
 import { AuthError } from '@/lib/errors';
@@ -85,13 +85,13 @@ export const GET = apiHandler(async (req: Request) => {
 
   const em = await getEM();
 
-  const filter: FilterQuery<User> = {};
+  const filter: FilterQuery<UserEntity> = {};
 
   if (search) {
     filter.$or = [{ email: { $like: `%${search}%` } }, { name: { $like: `%${search}%` } }];
   }
 
-  const [users, total] = await em.findAndCount(User, filter, {
+  const [users, total] = await em.findAndCount(UserEntity, filter, {
     limit,
     offset: (page - 1) * limit,
     orderBy: { [sortBy]: sortOrder },
@@ -178,10 +178,10 @@ export const POST = apiHandler(async (req: Request) => {
   );
 
   const em = await getEM();
-  const adminUser = await em.findOne(User, { id: userId });
+  const adminUser = await em.findOne(UserEntity, { id: userId });
 
   // Check if user already exists
-  const existingUser = await em.findOne(User, { email });
+  const existingUser = await em.findOne(UserEntity, { email });
   if (existingUser) {
     return NextResponse.json(
       { success: false, error: 'User with this email already exists' },
@@ -193,7 +193,7 @@ export const POST = apiHandler(async (req: Request) => {
   const { hashPassword } = await import('@/lib/password');
   const passwordHash = await hashPassword(password);
 
-  const user = em.create(User, {
+  const user = em.create(UserEntity, {
     email,
     passwordHash,
     name,
