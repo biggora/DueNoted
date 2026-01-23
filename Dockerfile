@@ -16,10 +16,11 @@ ENV JWT_SECRET=$JWT_SECRET
 COPY . .
 # First, install all dependencies (including dev)
 RUN npm install
+# Generate declaration files for entities
+RUN npx tsc --emitDeclarationOnly
 # Then, run build, which also runs migrate
 # RUN npm run db:migrate
 RUN npm run build
-
 
 # 4. Runner stage
 FROM base AS runner
@@ -38,10 +39,29 @@ COPY --from=builder /app/public ./public
 RUN mkdir .next
 RUN chown nextjs:nodejs .next
 
+# Create data directory for SQLite database
+RUN mkdir -p /app/data
+RUN chown nextjs:nodejs /app/data
+
+# Create temp directory for MikroORM cache with proper permissions
+RUN mkdir -p /app/temp /app/.cache
+RUN chown -R nextjs:nodejs /app/temp /app/.cache
+
 # Automatically leverage output traces to reduce image size
 # https://nextjs.org/docs/advanced-features/output-file-tracing
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+
+# Copy entity TypeScript source files and their compiled declarations
+COPY --from=builder --chown=nextjs:nodejs /app/src/entities ./src/entities
+COPY --from=builder --chown=nextjs:nodejs /app/src/entities/*.d.ts ./src/entities/
+COPY --from=builder --chown=nextjs:nodejs /app/migrations ./migrations
+COPY --from=builder --chown=nextjs:nodejs /app/src/seeders ./src/seeders
+COPY --from=builder --chown=nextjs:nodejs /app/mikro-orm.config.ts ./mikro-orm.config.ts
+COPY --from=builder --chown=nextjs:nodejs /app/tsconfig.json ./tsconfig.json
+
+# Install ts-node and typescript for runtime loading of entities
+RUN npm install --no-save ts-node typescript
 
 USER nextjs
 

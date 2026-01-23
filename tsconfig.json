@@ -6,7 +6,8 @@
     "skipLibCheck": true,
     "strict": true,
     "baseUrl": ".",
-    "noEmit": true,
+    "noEmit": false,
+    "declaration": true,
     "esModuleInterop": true,
     "module": "esnext",
     "moduleResolution": "bundler",
@@ -39,5 +40,5 @@
     "**/*.mts",
     ".next/dev/dev/types/**/*.ts"
   ],
-  "exclude": ["node_modules", "specs"]
+  "exclude": ["node_modules", "specs", "temp"]
 }

@@ -1,5 +1,7 @@
 import { defineConfig } from '@mikro-orm/sqlite';
 import { Migrator } from '@mikro-orm/migrations';
+import { FileCacheAdapter } from '@mikro-orm/core';
+import { TsMorphMetadataProvider } from '@mikro-orm/reflection';
 import { Category } from '@/entities/Category';
 import { Reminder } from '@/entities/Reminder';
 import { Subscription } from '@/entities/Subscription';
@@ -36,6 +38,13 @@ export default defineConfig({
     AuthProvider,
     UserIdentity,
   ],
+  // Use TsMorphMetadataProvider in production (Docker) where SWC strips metadata and we need to read from source files
+  // In development, default reflection works better with Next.js hot reloading
+  metadataProvider: process.env.NODE_ENV === 'production' ? TsMorphMetadataProvider : undefined,
+  entitiesTs:
+    process.env.NODE_ENV === 'production'
+      ? ['./src/entities/*.ts', '!./src/entities/*.d.ts']
+      : undefined,
   extensions: [Migrator],
   migrations: {
     path: 'dist/migrations',
@@ -47,4 +56,13 @@ export default defineConfig({
     pathTs: 'src/seeders',
   },
   debug: process.env.NODE_ENV !== 'production',
+  // Ensure metadata is cached properly in production with writable directory
+  metadataCache: {
+    enabled: true,
+    pretty: process.env.NODE_ENV !== 'production',
+    adapter: FileCacheAdapter,
+    options: {
+      cacheDir: process.env.NODE_ENV === 'production' ? '/app/temp' : './temp',
+    },
+  },
 });
