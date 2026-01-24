@@ -1,8 +1,8 @@
 import { EntitySchema } from '@mikro-orm/core';
-import { BaseEntityEntity, BaseProperties } from './BaseEntity.entity';
+import { BaseEntity, BaseProperties } from './BaseEntity.entity';
 import { UserEntity } from './User.entity';
 
-export class RefreshTokenEntity extends BaseEntityEntity {
+export class RefreshTokenEntity extends BaseEntity {
   tokenHash!: string;
   user!: UserEntity;
   expiresAt!: Date;
@@ -12,12 +12,13 @@ export class RefreshTokenEntity extends BaseEntityEntity {
 
 export const RefreshTokenSchema = new EntitySchema<RefreshTokenEntity>({
   class: RefreshTokenEntity,
-  name: 'RefreshToken',
+  tableName: 'refresh_token',
+  name: 'RefreshTokenEntity',
   extends: 'BaseEntity',
   properties: {
     ...BaseProperties,
     tokenHash: { type: 'string' },
-    user: { kind: 'm:1', entity: 'User' },
+    user: { kind: 'm:1', entity: 'UserEntity' },
     expiresAt: { type: 'datetime' },
     revoked: { type: 'boolean', default: false },
     replacedByTokenHash: { type: 'string', nullable: true },

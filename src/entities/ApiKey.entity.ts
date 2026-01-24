@@ -1,5 +1,5 @@
 import { EntitySchema } from '@mikro-orm/core';
-import { BaseEntityEntity, BaseProperties } from './BaseEntity.entity';
+import { BaseEntity, BaseProperties } from './BaseEntity.entity';
 import { UserEntity } from './User.entity';
 
 export const ApiKeyPermission = {
@@ -10,7 +10,7 @@ export const ApiKeyPermission = {
 
 export type ApiKeyPermission = (typeof ApiKeyPermission)[keyof typeof ApiKeyPermission];
 
-export class ApiKeyEntity extends BaseEntityEntity {
+export class ApiKeyEntity extends BaseEntity {
   name!: string;
 
   /**
@@ -37,7 +37,8 @@ export class ApiKeyEntity extends BaseEntityEntity {
 
 export const ApiKeySchema = new EntitySchema<ApiKeyEntity>({
   class: ApiKeyEntity,
-  name: 'ApiKey',
+  tableName: 'api_keys',
+  name: 'ApiKeyEntity',
   extends: 'BaseEntity',
   properties: {
     ...BaseProperties,
@@ -47,7 +48,7 @@ export const ApiKeySchema = new EntitySchema<ApiKeyEntity>({
     permission: { enum: true, items: () => ApiKeyPermission, default: ApiKeyPermission.READ_ONLY },
     lastUsedAt: { type: 'datetime', nullable: true },
     expiresAt: { type: 'datetime', nullable: true },
-    user: { kind: 'm:1', entity: 'User' },
+    user: { kind: 'm:1', entity: 'UserEntity' },
     plainKey: { type: 'string', persist: false },
   },
 });

@@ -1,5 +1,5 @@
 import { EntitySchema } from '@mikro-orm/core';
-import { BaseEntityEntity, BaseProperties } from './BaseEntity.entity';
+import { BaseEntity, BaseProperties } from './BaseEntity.entity';
 import { UserEntity } from './User.entity';
 
 /**
@@ -67,7 +67,7 @@ export type AuditStatus = (typeof AuditStatus)[keyof typeof AuditStatus];
 /**
  * Audit log entity for tracking admin and security-sensitive actions
  */
-export class AuditLogEntity extends BaseEntityEntity {
+export class AuditLogEntity extends BaseEntity {
   /** User who performed the action (null for system actions) */
   user?: UserEntity;
 
@@ -113,7 +113,8 @@ export class AuditLogEntity extends BaseEntityEntity {
 
 export const AuditLogSchema = new EntitySchema<AuditLogEntity>({
   class: AuditLogEntity,
-  name: 'AuditLog',
+  tableName: 'audit_log',
+  name: 'AuditLogEntity',
   extends: 'BaseEntity',
   indexes: [
     { properties: ['user', 'actionType', 'action'] },
@@ -122,7 +123,7 @@ export const AuditLogSchema = new EntitySchema<AuditLogEntity>({
   ],
   properties: {
     ...BaseProperties,
-    user: { kind: 'm:1', entity: 'User', nullable: true },
+    user: { kind: 'm:1', entity: 'UserEntity', nullable: true },
     userEmail: { type: 'string', nullable: true },
     userRole: { type: 'string', nullable: true },
     actionType: { enum: true, items: () => AuditActionType },

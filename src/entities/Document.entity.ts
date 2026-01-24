@@ -1,5 +1,5 @@
 import { EntitySchema } from '@mikro-orm/core';
-import { BaseEntityEntity, BaseProperties } from './BaseEntity.entity';
+import { BaseEntity, BaseProperties } from './BaseEntity.entity';
 import type { UserEntity } from './User.entity';
 import {
   type DocumentType,
@@ -7,7 +7,7 @@ import {
   type DocumentReminderRepeat,
 } from '@/config';
 
-export class DocumentEntity extends BaseEntityEntity {
+export class DocumentEntity extends BaseEntity {
   /** Whether the document is currently active/valid */
   isActive: boolean = true;
 
@@ -43,12 +43,13 @@ export class DocumentEntity extends BaseEntityEntity {
 
 export const DocumentSchema = new EntitySchema<DocumentEntity>({
   class: DocumentEntity,
-  name: 'Document',
+  tableName: 'document',
+  name: 'DocumentEntity',
   extends: 'BaseEntity',
   properties: {
     ...BaseProperties,
     isActive: { type: 'boolean', default: true },
-    user: { kind: 'm:1', entity: 'User' },
+    user: { kind: 'm:1', entity: 'UserEntity' },
     name: { type: 'string' },
     type: { type: 'string' },
     customType: { type: 'string', nullable: true },

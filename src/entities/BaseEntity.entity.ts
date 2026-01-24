@@ -1,7 +1,7 @@
 import { EntitySchema, OptionalProps } from '@mikro-orm/core';
 import { v4 } from 'uuid';
 
-export abstract class BaseEntityEntity {
+export abstract class BaseEntity {
   [OptionalProps]?: 'id' | 'createdAt' | 'updatedAt';
   id: string = v4();
   createdAt: Date = new Date();
@@ -14,9 +14,9 @@ export const BaseProperties = {
   updatedAt: { type: 'datetime', onUpdate: () => new Date() },
 } as const;
 
-export const BaseEntitySchema = new EntitySchema<BaseEntityEntity>({
+export const BaseEntitySchema = new EntitySchema<BaseEntity>({
   name: 'BaseEntity',
   abstract: true,
-  class: BaseEntityEntity,
+  class: BaseEntity,
   properties: BaseProperties,
 });

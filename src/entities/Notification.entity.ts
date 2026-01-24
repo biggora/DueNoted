@@ -1,5 +1,5 @@
 import { EntitySchema } from '@mikro-orm/core';
-import { BaseEntityEntity, BaseProperties } from './BaseEntity.entity';
+import { BaseEntity, BaseProperties } from './BaseEntity.entity';
 import type { UserEntity } from './User.entity';
 import type { ReminderEntity } from './Reminder.entity';
 
@@ -11,7 +11,7 @@ export const NotificationType = {
 
 export type NotificationType = (typeof NotificationType)[keyof typeof NotificationType];
 
-export class NotificationEntity extends BaseEntityEntity {
+export class NotificationEntity extends BaseEntity {
   user!: UserEntity;
   reminder?: ReminderEntity;
   title!: string;
@@ -22,12 +22,13 @@ export class NotificationEntity extends BaseEntityEntity {
 
 export const NotificationSchema = new EntitySchema<NotificationEntity>({
   class: NotificationEntity,
-  name: 'Notification',
+  tableName: 'notification',
+  name: 'NotificationEntity',
   extends: 'BaseEntity',
   properties: {
     ...BaseProperties,
-    user: { kind: 'm:1', entity: 'User' },
-    reminder: { kind: 'm:1', entity: 'Reminder', nullable: true },
+    user: { kind: 'm:1', entity: 'UserEntity' },
+    reminder: { kind: 'm:1', entity: 'ReminderEntity', nullable: true },
     title: { type: 'string' },
     message: { type: 'string' },
     type: { enum: true, items: () => NotificationType, default: NotificationType.INFO },

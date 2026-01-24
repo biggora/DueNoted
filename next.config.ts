@@ -1,6 +1,7 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
+  output: 'standalone',
   async headers() {
     return [
       {
@@ -33,6 +34,14 @@ const nextConfig: NextConfig = {
         ],
       },
     ];
+  },
+  // Preserve class names for MikroORM entities to prevent duplicate entity name errors
+  serverExternalPackages: ['@mikro-orm/core', '@mikro-orm/sqlite'],
+  experimental: {
+    // Disable server-side minification to prevent entity class name minification
+    serverMinification: false,
+    turbopackMinify: false,
+    serverSourceMaps: true,
   },
 };
 

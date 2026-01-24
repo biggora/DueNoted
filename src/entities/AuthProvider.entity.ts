@@ -1,7 +1,7 @@
 import { EntitySchema } from '@mikro-orm/core';
-import { BaseEntityEntity, BaseProperties } from './BaseEntity.entity';
+import { BaseEntity, BaseProperties } from './BaseEntity.entity';
 
-export class AuthProviderEntity extends BaseEntityEntity {
+export class AuthProviderEntity extends BaseEntity {
   slug!: string; // e.g. 'google', 'custom-oidc'
   name!: string; // e.g. 'Google', 'Corporate SSO'
   enabled: boolean = false;
@@ -19,7 +19,8 @@ export class AuthProviderEntity extends BaseEntityEntity {
 
 export const AuthProviderSchema = new EntitySchema<AuthProviderEntity>({
   class: AuthProviderEntity,
-  name: 'AuthProvider',
+  tableName: 'auth_provider',
+  name: 'AuthProviderEntity',
   extends: 'BaseEntity',
   properties: {
     ...BaseProperties,

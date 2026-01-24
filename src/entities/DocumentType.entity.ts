@@ -1,8 +1,8 @@
 import { EntitySchema } from '@mikro-orm/core';
-import { BaseEntityEntity, BaseProperties } from './BaseEntity.entity';
+import { BaseEntity, BaseProperties } from './BaseEntity.entity';
 import type { UserEntity } from './User.entity';
 
-export class DocumentTypeEntity extends BaseEntityEntity {
+export class DocumentTypeEntity extends BaseEntity {
   name!: string;
   user?: UserEntity;
   isSystem: boolean = false;
@@ -10,12 +10,13 @@ export class DocumentTypeEntity extends BaseEntityEntity {
 
 export const DocumentTypeSchema = new EntitySchema<DocumentTypeEntity>({
   class: DocumentTypeEntity,
-  name: 'DocumentType',
+  tableName: 'document_type',
+  name: 'DocumentTypeEntity',
   extends: 'BaseEntity',
   properties: {
     ...BaseProperties,
     name: { type: 'string' },
-    user: { kind: 'm:1', entity: 'User', nullable: true },
+    user: { kind: 'm:1', entity: 'UserEntity', nullable: true },
     isSystem: { type: 'boolean', default: false },
   },
 });

@@ -1,5 +1,5 @@
 import { EntitySchema, Collection } from '@mikro-orm/core';
-import { BaseEntityEntity, BaseProperties } from './BaseEntity.entity';
+import { BaseEntity, BaseProperties } from './BaseEntity.entity';
 import type { CategoryEntity } from './Category.entity';
 import type { SubscriptionEntity } from './Subscription.entity';
 import type { DocumentEntity } from './Document.entity';
@@ -23,7 +23,7 @@ export type UserRole = (typeof UserRole)[keyof typeof UserRole];
 /**
  * User entity representing application users
  */
-export class UserEntity extends BaseEntityEntity {
+export class UserEntity extends BaseEntity {
   /** Unique email address for authentication */
   email!: string;
 
@@ -100,7 +100,8 @@ export class UserEntity extends BaseEntityEntity {
 
 export const UserSchema = new EntitySchema<UserEntity>({
   class: UserEntity,
-  name: 'User',
+  tableName: 'user',
+  name: 'UserEntity',
   extends: 'BaseEntity',
   properties: {
     ...BaseProperties,
@@ -114,13 +115,13 @@ export const UserSchema = new EntitySchema<UserEntity>({
     defaultReminderDays: { type: 'json', nullable: true },
     defaultSubscriptionReminder: { type: 'json', nullable: true },
     defaultDocumentReminder: { type: 'json', nullable: true },
-    categories: { kind: '1:m', entity: 'Category', mappedBy: 'user' },
-    subscriptions: { kind: '1:m', entity: 'Subscription', mappedBy: 'user' },
-    documents: { kind: '1:m', entity: 'Document', mappedBy: 'user' },
-    reminders: { kind: '1:m', entity: 'Reminder', mappedBy: 'user' },
-    notifications: { kind: '1:m', entity: 'Notification', mappedBy: 'user' },
-    apiKeys: { kind: '1:m', entity: 'ApiKey', mappedBy: 'user' },
-    identities: { kind: '1:m', entity: 'UserIdentity', mappedBy: 'user' },
+    categories: { kind: '1:m', entity: 'CategoryEntity', mappedBy: 'user' },
+    subscriptions: { kind: '1:m', entity: 'SubscriptionEntity', mappedBy: 'user' },
+    documents: { kind: '1:m', entity: 'DocumentEntity', mappedBy: 'user' },
+    reminders: { kind: '1:m', entity: 'ReminderEntity', mappedBy: 'user' },
+    notifications: { kind: '1:m', entity: 'NotificationEntity', mappedBy: 'user' },
+    apiKeys: { kind: '1:m', entity: 'ApiKeyEntity', mappedBy: 'user' },
+    identities: { kind: '1:m', entity: 'UserIdentityEntity', mappedBy: 'user' },
     googleId: { type: 'string', nullable: true, unique: true },
     githubId: { type: 'string', nullable: true, unique: true },
     avatarUrl: { type: 'string', nullable: true },

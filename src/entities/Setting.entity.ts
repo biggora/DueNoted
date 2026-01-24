@@ -1,7 +1,7 @@
 import { EntitySchema } from '@mikro-orm/core';
-import { BaseEntityEntity, BaseProperties } from './BaseEntity.entity';
+import { BaseEntity, BaseProperties } from './BaseEntity.entity';
 
-export class SettingEntity extends BaseEntityEntity {
+export class SettingEntity extends BaseEntity {
   key!: string;
   value!: string;
   description?: string;
@@ -9,7 +9,8 @@ export class SettingEntity extends BaseEntityEntity {
 
 export const SettingSchema = new EntitySchema<SettingEntity>({
   class: SettingEntity,
-  name: 'Setting',
+  tableName: 'setting',
+  name: 'SettingEntity',
   extends: 'BaseEntity',
   properties: {
     ...BaseProperties,
