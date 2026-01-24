@@ -206,7 +206,8 @@ export async function processReminders(em: EntityManager): Promise<CronStreamSta
 
         // Update State
         reminder.lastReminderSentAt = new Date();
-        await em.persistAndFlush([notification, reminder]);
+        em.persist(notification);
+        await em.flush();
         stats.sent++;
       } catch (err) {
         const errorMessage = err instanceof Error ? err.message : String(err);

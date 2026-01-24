@@ -99,7 +99,8 @@ export async function processDocuments(em: EntityManager): Promise<CronStreamSta
         // Update State
         doc.lastReminderSentAt = now;
 
-        await em.persistAndFlush([notification, doc]);
+        em.persist(notification);
+        await em.flush();
         stats.sent++;
       } catch (err) {
         const errorMessage = err instanceof Error ? err.message : String(err);

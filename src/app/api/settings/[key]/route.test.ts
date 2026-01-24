@@ -9,7 +9,8 @@ vi.mock('next/headers');
 describe('PATCH /api/settings/[key]', () => {
   const mockEM = {
     findOne: vi.fn(),
-    persistAndFlush: vi.fn(),
+    persist: vi.fn(),
+    flush: vi.fn(),
   };
 
   const mockHeaders = {
@@ -49,7 +50,8 @@ describe('PATCH /api/settings/[key]', () => {
     expect(response.status).toBe(200);
     expect(data.success).toBe(true);
     expect(mockSetting.value).toBe('new-value');
-    expect(mockEM.persistAndFlush).toHaveBeenCalled();
+    expect(mockEM.persist).toHaveBeenCalled();
+    expect(mockEM.flush).toHaveBeenCalled();
   });
 
   it('should return 401 when not authenticated', async () => {

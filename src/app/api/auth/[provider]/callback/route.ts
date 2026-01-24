@@ -157,7 +157,8 @@ export const GET = apiHandler(
           createdAt: new Date(),
           updatedAt: new Date(),
         });
-        await em.persistAndFlush(newIdentity);
+        em.persist(newIdentity);
+        await em.flush();
       } else {
         // 3. Create New User & Identity
         const randomPassword = randomBytes(16).toString('hex');
@@ -212,7 +213,7 @@ export const GET = apiHandler(
       createdAt: new Date(),
       updatedAt: new Date(),
     });
-    await em.persistAndFlush(refreshTokenEntity);
+    await em.persist(refreshTokenEntity).flush();
 
     const cookieStore = await cookies();
     cookieStore.set('token', sessionAccessToken, {

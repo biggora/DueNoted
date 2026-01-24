@@ -13,8 +13,6 @@ import { CategoryChart } from '@/components/dashboard/category-chart';
 export function DashboardContent() {
   const { t } = useLocale();
 
-
-
   return (
     <div className="space-y-6">
       {/* Header */}

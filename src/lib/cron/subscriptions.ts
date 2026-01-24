@@ -91,7 +91,8 @@ export async function processSubscriptions(em: EntityManager): Promise<CronStrea
         // Update State
         sub.lastReminderSentAt = now;
 
-        await em.persistAndFlush([notification, sub]);
+        em.persist(notification);
+        await em.flush();
         stats.sent++;
       } catch (err) {
         const errorMessage = err instanceof Error ? err.message : String(err);

@@ -65,7 +65,7 @@ export const PATCH = apiHandler(
     notification.isRead = isRead;
     notification.updatedAt = new Date();
 
-    await em.persistAndFlush(notification);
+    await em.persist(notification).flush();
 
     return NextResponse.json({
       success: true,

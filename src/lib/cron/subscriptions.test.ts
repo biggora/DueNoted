@@ -5,14 +5,16 @@ import { UserEntity } from '@/entities/User.entity';
 import { EntityManager } from '@mikro-orm/core';
 
 // Mock DB and Email
-const persistAndFlushMock = vi.fn();
+const persistMock = vi.fn();
+const flushMock = vi.fn();
 const createMock = vi.fn();
 const findMock = vi.fn();
 
 const mockEm = {
   find: findMock,
   create: createMock,
-  persistAndFlush: persistAndFlushMock,
+  persist: persistMock,
+  flush: flushMock,
 } as unknown as EntityManager;
 
 vi.mock('@/lib/email', () => ({
@@ -66,7 +68,8 @@ describe('processSubscriptions', () => {
     // Assert
     expect(stats.sent).toBe(1);
     expect(createMock).toHaveBeenCalledTimes(1);
-    expect(persistAndFlushMock).toHaveBeenCalledTimes(1);
+    expect(persistMock).toHaveBeenCalledTimes(1);
+    expect(flushMock).toHaveBeenCalledTimes(1);
 
     // Check if LastReminderSentAt was updated to "Now"
     expect(mockSub.lastReminderSentAt).toEqual(today);
@@ -106,7 +109,8 @@ describe('processSubscriptions', () => {
 
     // Assert
     expect(stats.sent).toBe(0);
-    expect(persistAndFlushMock).not.toHaveBeenCalled();
+    expect(persistMock).not.toHaveBeenCalled();
+    expect(flushMock).not.toHaveBeenCalled();
   });
 
   it('should NOT send notification if outside window (Too Early)', async () => {

@@ -12,7 +12,8 @@ describe('/api/document-types', () => {
     findOne: vi.fn(),
     create: vi.fn(),
     getReference: vi.fn(),
-    persistAndFlush: vi.fn(),
+    persist: vi.fn(),
+    flush: vi.fn(),
   };
 
   const mockHeaders = {
@@ -74,7 +75,8 @@ describe('/api/document-types', () => {
       expect(response.status).toBe(200);
       expect(data.success).toBe(true);
       expect(data.data.name).toBe('New Type');
-      expect(mockEM.persistAndFlush).toHaveBeenCalled();
+      expect(mockEM.persist).toHaveBeenCalled();
+      expect(mockEM.flush).toHaveBeenCalled();
     });
 
     it('should return 401 when not authenticated', async () => {

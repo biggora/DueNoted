@@ -198,7 +198,7 @@ export const POST = apiHandler(async (req: Request) => {
     updatedAt: new Date(),
   } as unknown as ReminderEntity);
 
-  await em.persistAndFlush(reminder);
+  await em.persist(reminder).flush();
 
   return NextResponse.json({ success: true, data: reminder }, { status: 201 });
 });

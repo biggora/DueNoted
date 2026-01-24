@@ -12,7 +12,8 @@ describe('/api/reminders', () => {
   const mockEM = {
     findAndCount: vi.fn(),
     create: vi.fn(),
-    persistAndFlush: vi.fn(),
+    persist: vi.fn(),
+    flush: vi.fn(),
   };
 
   beforeEach(() => {

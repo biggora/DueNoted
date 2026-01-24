@@ -22,7 +22,6 @@ describe('MCP Reminder Tools', () => {
     findOne: ReturnType<typeof vi.fn>;
     count: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
-    persistAndFlush: ReturnType<typeof vi.fn>;
     persist: ReturnType<typeof vi.fn>;
     flush: ReturnType<typeof vi.fn>;
     removeAndFlush: ReturnType<typeof vi.fn>;
@@ -35,7 +34,6 @@ describe('MCP Reminder Tools', () => {
       findOne: vi.fn(),
       count: vi.fn(),
       create: vi.fn(),
-      persistAndFlush: vi.fn(),
       persist: vi.fn(),
       flush: vi.fn(),
       removeAndFlush: vi.fn(),
@@ -104,7 +102,6 @@ describe('MCP Subscription Tools', () => {
     findOne: ReturnType<typeof vi.fn>;
     count: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
-    persistAndFlush: ReturnType<typeof vi.fn>;
     persist: ReturnType<typeof vi.fn>;
     flush: ReturnType<typeof vi.fn>;
     removeAndFlush: ReturnType<typeof vi.fn>;
@@ -117,7 +114,6 @@ describe('MCP Subscription Tools', () => {
       findOne: vi.fn(),
       count: vi.fn(),
       create: vi.fn(),
-      persistAndFlush: vi.fn(),
       persist: vi.fn(),
       flush: vi.fn(),
       removeAndFlush: vi.fn(),
@@ -157,7 +153,6 @@ describe('MCP Document Tools', () => {
     findOne: ReturnType<typeof vi.fn>;
     count: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
-    persistAndFlush: ReturnType<typeof vi.fn>;
     persist: ReturnType<typeof vi.fn>;
     flush: ReturnType<typeof vi.fn>;
     removeAndFlush: ReturnType<typeof vi.fn>;
@@ -170,7 +165,6 @@ describe('MCP Document Tools', () => {
       findOne: vi.fn(),
       count: vi.fn(),
       create: vi.fn(),
-      persistAndFlush: vi.fn(),
       persist: vi.fn(),
       flush: vi.fn(),
       removeAndFlush: vi.fn(),
@@ -210,7 +204,6 @@ describe('MCP Utility Tools', () => {
     findOne: ReturnType<typeof vi.fn>;
     count: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
-    persistAndFlush: ReturnType<typeof vi.fn>;
     persist: ReturnType<typeof vi.fn>;
     flush: ReturnType<typeof vi.fn>;
     removeAndFlush: ReturnType<typeof vi.fn>;
@@ -223,7 +216,6 @@ describe('MCP Utility Tools', () => {
       findOne: vi.fn(),
       count: vi.fn(),
       create: vi.fn(),
-      persistAndFlush: vi.fn(),
       persist: vi.fn(),
       flush: vi.fn(),
       removeAndFlush: vi.fn(),

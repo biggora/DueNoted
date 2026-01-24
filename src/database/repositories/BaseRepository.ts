@@ -154,6 +154,7 @@ export abstract class BaseRepository<T extends BaseEntity> implements IBaseRepos
   }
 
   async saveMany(entities: T[]): Promise<void> {
-    await this.em.persistAndFlush(entities);
+    this.em.persist(entities);
+    await this.em.flush();
   }
 }

@@ -144,7 +144,7 @@ export const POST = apiHandler(async (req: Request) => {
     updatedAt: new Date(),
   } as unknown as CategoryEntity);
 
-  await em.persistAndFlush(category);
+  await em.persist(category).flush();
 
   return NextResponse.json(
     {

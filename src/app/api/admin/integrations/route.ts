@@ -50,7 +50,7 @@ export const POST = apiHandler(async (request: Request) => {
     updatedAt: new Date(),
   });
 
-  await em.persistAndFlush(provider);
+  await em.persist(provider).flush();
 
   return NextResponse.json({
     success: true,

@@ -75,7 +75,10 @@ export function ReminderItem({ reminder, onToggle, onEdit, onDelete }: ReminderI
               <span>{format(new Date(reminder.dueDate), 'MMM d, yyyy')}</span>
             </div>
 
-            <Badge variant={PRIORITY_BADGE_VARIANTS[reminder.priority]} className="text-xs capitalize">
+            <Badge
+              variant={PRIORITY_BADGE_VARIANTS[reminder.priority]}
+              className="text-xs capitalize"
+            >
               {t(`reminders.priorities.${reminder.priority}`, reminder.priority)}
             </Badge>
 

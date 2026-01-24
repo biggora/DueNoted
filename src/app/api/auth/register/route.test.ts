@@ -13,7 +13,8 @@ describe('POST /api/auth/register', () => {
   const mockEM = {
     findOne: vi.fn(),
     create: vi.fn(),
-    persistAndFlush: vi.fn(),
+    persist: vi.fn(),
+    flush: vi.fn(),
     count: vi.fn(),
   };
 
@@ -55,7 +56,8 @@ describe('POST /api/auth/register', () => {
     expect(data.data.user.email).toBe('admin@example.com');
     expect(data.data.user.role).toBe('admin');
     expect(data.data.accessToken).toBe('access-token');
-    expect(mockEM.persistAndFlush).toHaveBeenCalled();
+    expect(mockEM.persist).toHaveBeenCalled();
+    expect(mockEM.flush).toHaveBeenCalled();
   });
 
   it('should return 201 and tokens on successful registration for a subsequent user', async () => {
@@ -91,7 +93,8 @@ describe('POST /api/auth/register', () => {
     expect(data.data.user.email).toBe('user@example.com');
     expect(data.data.user.role).toBe('user');
     expect(data.data.accessToken).toBe('access-token');
-    expect(mockEM.persistAndFlush).toHaveBeenCalled();
+    expect(mockEM.persist).toHaveBeenCalled();
+    expect(mockEM.flush).toHaveBeenCalled();
   });
 
   it('should return 409 if user already exists', async () => {

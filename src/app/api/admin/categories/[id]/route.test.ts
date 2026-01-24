@@ -9,7 +9,8 @@ vi.mock('next/headers');
 describe('/api/admin/categories/[id]', () => {
   const mockEM = {
     findOne: vi.fn(),
-    persistAndFlush: vi.fn(),
+    persist: vi.fn(),
+    flush: vi.fn(),
     removeAndFlush: vi.fn(),
   };
 
@@ -51,7 +52,8 @@ describe('/api/admin/categories/[id]', () => {
 
       expect(response.status).toBe(200);
       expect(data.success).toBe(true);
-      expect(mockEM.persistAndFlush).toHaveBeenCalled();
+      expect(mockEM.persist).toHaveBeenCalled();
+      expect(mockEM.flush).toHaveBeenCalled();
     });
 
     it('should return 401 when not admin', async () => {

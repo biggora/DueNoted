@@ -226,7 +226,7 @@ export function registerSubscriptionTools(server: McpServer): void {
         updatedAt: new Date(),
       } as unknown as SubscriptionEntity);
 
-      await em.persistAndFlush(subscription);
+      await em.persist(subscription).flush();
 
       // Create reminder if reminderLeadTime is set
       if (reminderLeadTime) {

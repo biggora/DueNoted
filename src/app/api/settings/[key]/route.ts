@@ -75,7 +75,7 @@ export const PATCH = apiHandler(
     if (description !== undefined) setting.description = description;
     setting.updatedAt = new Date();
 
-    await em.persistAndFlush(setting);
+    await em.persist(setting).flush();
 
     return NextResponse.json({
       success: true,

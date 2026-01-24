@@ -121,7 +121,7 @@ export const POST = apiHandler(async (request: Request) => {
     createdAt: new Date(),
     updatedAt: new Date(),
   });
-  await em.persistAndFlush(refreshTokenEntity);
+  await em.persist(refreshTokenEntity).flush();
 
   const cookieStore = await cookies();
   cookieStore.set('token', accessToken, {

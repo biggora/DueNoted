@@ -168,7 +168,7 @@ export const POST = apiHandler(async (req: Request) => {
     updatedAt: new Date(),
   } as unknown as DocumentEntity);
 
-  await em.persistAndFlush(document);
+  await em.persist(document).flush();
 
   // Create reminder if reminderLeadTime is set
   if (validatedData.reminderLeadTime) {

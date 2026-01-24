@@ -9,7 +9,8 @@ vi.mock('next/headers');
 describe('PATCH /api/notifications/[id]/read', () => {
   const mockEM = {
     findOne: vi.fn(),
-    persistAndFlush: vi.fn(),
+    persist: vi.fn(),
+    flush: vi.fn(),
   };
 
   const mockHeaders = {
@@ -44,7 +45,8 @@ describe('PATCH /api/notifications/[id]/read', () => {
     expect(response.status).toBe(200);
     expect(data.success).toBe(true);
     expect(mockNotification.isRead).toBe(true);
-    expect(mockEM.persistAndFlush).toHaveBeenCalledWith(mockNotification);
+    expect(mockEM.persist).toHaveBeenCalledWith(mockNotification);
+    expect(mockEM.flush).toHaveBeenCalled();
   });
 
   it('should return 401 when not authenticated', async () => {

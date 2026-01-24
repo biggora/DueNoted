@@ -47,10 +47,10 @@ export function Header() {
     routeTitle = t(ROUTE_TITLES[pathname]);
     // Fallback if translation key equals result (and it's not a dynamic title that might be missing)
     if (routeTitle === ROUTE_TITLES[pathname]) {
-       // Try to make it readable if it's just the key
-       const parts = routeTitle.split('.');
-       const lastPart = parts[parts.length - 1];
-       routeTitle = lastPart.charAt(0).toUpperCase() + lastPart.slice(1);
+      // Try to make it readable if it's just the key
+      const parts = routeTitle.split('.');
+      const lastPart = parts[parts.length - 1];
+      routeTitle = lastPart.charAt(0).toUpperCase() + lastPart.slice(1);
     }
   } else {
     // 2. Check dynamic patterns
@@ -63,14 +63,18 @@ export function Header() {
       const segment = pathname.split('/').filter(Boolean).pop() || 'dashboard';
       const titleKey = `common.${segment}`;
       const translated = t(titleKey);
-      routeTitle = translated !== titleKey ? translated : segment.charAt(0).toUpperCase() + segment.slice(1);
+      routeTitle =
+        translated !== titleKey ? translated : segment.charAt(0).toUpperCase() + segment.slice(1);
     }
   }
 
   return (
     <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b bg-card px-4 transition-[width,height] ease-linear group-has-[[data-collapsible=icon]]/sidebar-wrapper:h-12">
       <div className="flex items-center gap-2">
-        <SidebarTrigger className="-ml-1" aria-label={t('common.toggleSidebar', 'Toggle Sidebar')} />
+        <SidebarTrigger
+          className="-ml-1"
+          aria-label={t('common.toggleSidebar', 'Toggle Sidebar')}
+        />
         <Separator orientation="vertical" className="mr-2 h-4" />
         <h1 className="text-sm font-semibold capitalize">{routeTitle}</h1>
       </div>

@@ -9,7 +9,8 @@ vi.mock('next/headers');
 describe('POST /api/admin/categories', () => {
   const mockEM = {
     create: vi.fn(),
-    persistAndFlush: vi.fn(),
+    persist: vi.fn(),
+    flush: vi.fn(),
   };
 
   const mockHeaders = {
@@ -53,7 +54,8 @@ describe('POST /api/admin/categories', () => {
     expect(response.status).toBe(201);
     expect(data.success).toBe(true);
     expect(data.data.name).toBe('Entertainment');
-    expect(mockEM.persistAndFlush).toHaveBeenCalled();
+    expect(mockEM.persist).toHaveBeenCalled();
+    expect(mockEM.flush).toHaveBeenCalled();
   });
 
   it('should return 401 when not admin', async () => {

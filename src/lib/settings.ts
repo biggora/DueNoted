@@ -70,7 +70,7 @@ export async function setSetting(key: string, value: string): Promise<void> {
     });
   }
 
-  await em.persistAndFlush(setting);
+  await em.persist(setting).flush();
 }
 
 /**

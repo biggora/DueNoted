@@ -76,7 +76,7 @@ export const POST = apiHandler(async (request: Request) => {
     updatedAt: new Date(),
   } as unknown as PasswordResetTokenEntity);
 
-  await em.persistAndFlush(resetToken);
+  await em.persist(resetToken).flush();
 
   const resetUrl = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/reset-password?token=${token}`;
   const isDev = process.env.NODE_ENV === 'development';

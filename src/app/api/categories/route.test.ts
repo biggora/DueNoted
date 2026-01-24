@@ -12,7 +12,8 @@ describe('/api/categories', () => {
   const mockEM = {
     find: vi.fn(),
     create: vi.fn(),
-    persistAndFlush: vi.fn(),
+    persist: vi.fn(),
+    flush: vi.fn(),
     count: vi.fn().mockResolvedValue(0),
   };
 

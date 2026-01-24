@@ -118,8 +118,8 @@ export function ReminderForm({ initialValues, onSubmit, onCancel, isLoading }: R
                       <Button
                         variant={'outline'}
                         className={cn(
-                        'w-full pl-3 text-left font-normal justify-between h-9 border-input bg-background px-3 py-2 text-sm ring-offset-background hover:bg-background',
-                        !field.value && 'text-muted-foreground'
+                          'w-full pl-3 text-left font-normal justify-between h-9 border-input bg-background px-3 py-2 text-sm ring-offset-background hover:bg-background',
+                          !field.value && 'text-muted-foreground'
                         )}
                       >
                         {field.value ? (

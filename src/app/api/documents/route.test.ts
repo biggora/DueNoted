@@ -13,7 +13,6 @@ describe('/api/documents', () => {
     findAndCount: vi.fn(),
     findOne: vi.fn(),
     create: vi.fn(),
-    persistAndFlush: vi.fn(),
     persist: vi.fn(),
     flush: vi.fn(),
   };
@@ -63,7 +62,8 @@ describe('/api/documents', () => {
       expect(response.status).toBe(201);
       expect(data.success).toBe(true);
       expect(data.data.name).toBe('Passport');
-      expect(mockEM.persistAndFlush).toHaveBeenCalled();
+      expect(mockEM.persist).toHaveBeenCalled();
+      expect(mockEM.flush).toHaveBeenCalled();
     });
   });
 });

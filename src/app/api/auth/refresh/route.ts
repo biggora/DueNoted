@@ -144,7 +144,10 @@ export const POST = apiHandler(async (req: Request) => {
     updatedAt: new Date(),
   });
 
-  await em.persistAndFlush([storedToken, newRefreshTokenEntity]);
+  em.persist(storedToken);
+  await em.flush();
+  em.persist(newRefreshTokenEntity);
+  await em.flush();
 
   // Log token refresh
   await logAuthAction(

@@ -78,7 +78,7 @@ export const PATCH = apiHandler(async (req: Request) => {
   user.passwordHash = await hashPassword(newPassword);
   user.updatedAt = new Date();
 
-  await em.persistAndFlush(user);
+  await em.persist(user).flush();
 
   return NextResponse.json({
     success: true,

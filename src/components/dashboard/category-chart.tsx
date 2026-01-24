@@ -342,7 +342,10 @@ export function CategoryChart() {
           <div className="h-64 flex items-center justify-center">
             <EmptyState
               title={t('dashboard.noCategoryData', 'No spending data')}
-              description={t('dashboard.addSubscriptionDesc', 'Add subscriptions to see spending analysis.')}
+              description={t(
+                'dashboard.addSubscriptionDesc',
+                'Add subscriptions to see spending analysis.'
+              )}
               icon={PieChart}
               compact
               className="border-none shadow-none p-0"

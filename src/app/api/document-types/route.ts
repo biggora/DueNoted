@@ -124,7 +124,7 @@ export const POST = apiHandler(async (req: Request) => {
     updatedAt: new Date(),
   });
 
-  await em.persistAndFlush(docType);
+  await em.persist(docType).flush();
 
   return NextResponse.json({ success: true, data: docType });
 });

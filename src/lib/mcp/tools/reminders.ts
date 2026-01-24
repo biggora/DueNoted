@@ -184,7 +184,7 @@ export function registerReminderTools(server: McpServer): void {
         updatedAt: new Date(),
       } as unknown as ReminderEntity);
 
-      await em.persistAndFlush(reminder);
+      await em.persist(reminder).flush();
 
       logger.info({ msg: 'MCP: create_reminder', userId, reminderId: reminder.id });
 

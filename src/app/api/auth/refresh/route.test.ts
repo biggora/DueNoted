@@ -19,7 +19,7 @@ describe('POST /api/auth/refresh', () => {
   const mockEM = {
     findOne: vi.fn(),
     create: vi.fn(),
-    persistAndFlush: vi.fn(),
+    persist: vi.fn(),
     flush: vi.fn(),
     find: vi.fn(),
   };

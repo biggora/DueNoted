@@ -81,7 +81,7 @@ export const PATCH = apiHandler(
     if (icon !== undefined && icon !== null) category.icon = icon;
     category.updatedAt = new Date();
 
-    await em.persistAndFlush(category);
+    await em.persist(category).flush();
 
     return NextResponse.json({
       success: true,

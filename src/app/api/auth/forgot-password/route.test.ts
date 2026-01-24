@@ -21,7 +21,8 @@ describe('POST /api/auth/forgot-password', () => {
     findOne: vi.fn(),
     nativeUpdate: vi.fn(),
     create: vi.fn(),
-    persistAndFlush: vi.fn(),
+    persist: vi.fn(),
+    flush: vi.fn(),
   };
 
   beforeEach(() => {
@@ -52,7 +53,8 @@ describe('POST /api/auth/forgot-password', () => {
     expect(data.success).toBe(true);
     expect(data.message).toBe('If the email exists, a reset link has been sent');
     expect(mockEM.findOne).toHaveBeenCalledWith(UserEntity, { email: 'test@example.com' });
-    expect(mockEM.persistAndFlush).toHaveBeenCalled();
+    expect(mockEM.persist).toHaveBeenCalled();
+    expect(mockEM.flush).toHaveBeenCalled();
   });
 
   it('should return 200 even for non-existing email (prevent enumeration)', async () => {
@@ -70,7 +72,8 @@ describe('POST /api/auth/forgot-password', () => {
     expect(response.status).toBe(200);
     expect(data.success).toBe(true);
     expect(data.message).toBe('If the email exists, a reset link has been sent');
-    expect(mockEM.persistAndFlush).not.toHaveBeenCalled();
+    expect(mockEM.persist).not.toHaveBeenCalled();
+    expect(mockEM.flush).not.toHaveBeenCalled();
   });
 
   it('should return 400 for invalid email format', async () => {

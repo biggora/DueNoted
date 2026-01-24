@@ -93,7 +93,7 @@ export const POST = apiHandler(async (request: Request) => {
     updatedAt: new Date(),
   });
 
-  await em.persistAndFlush(user);
+  await em.persist(user).flush();
 
   const payload = { userId: user.id, email: user.email, role: user.role };
   const accessToken = await signAccessToken(payload);
@@ -112,7 +112,7 @@ export const POST = apiHandler(async (request: Request) => {
     createdAt: new Date(),
     updatedAt: new Date(),
   });
-  await em.persistAndFlush(refreshTokenEntity);
+  await em.persist(refreshTokenEntity).flush();
 
   // Set cookies
   const cookieStore = await cookies();
