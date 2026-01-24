@@ -15,10 +15,12 @@ const eslintConfig = defineConfig([
     'out/**',
     'build/**',
     'specs/**',
+    'docs/**',
     'temp/**',
     'next-env.d.ts',
     'playwright-report/**',
     'test-results/**',
+    '*/**/*.md',
   ]),
   {
     rules: {

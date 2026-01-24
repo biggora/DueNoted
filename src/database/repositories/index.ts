@@ -1,16 +1,16 @@
 import { EntityManager } from '@mikro-orm/core';
-import { UserRepository } from './UserRepository';
-import { SubscriptionRepository } from './SubscriptionRepository';
-import { DocumentRepository } from './DocumentRepository';
-import { ReminderRepository } from './ReminderRepository';
-import { CategoryRepository } from './CategoryRepository';
-import { NotificationRepository } from './NotificationRepository';
+import { UserRepository } from '@/database/repositories/UserRepository';
+import { SubscriptionRepository } from '@/database/repositories/SubscriptionRepository';
+import { DocumentRepository } from '@/database/repositories/DocumentRepository';
+import { ReminderRepository } from '@/database/repositories/ReminderRepository';
+import { CategoryRepository } from '@/database/repositories/CategoryRepository';
+import { NotificationRepository } from '@/database/repositories/NotificationRepository';
 import {
   BaseRepository,
   IBaseRepository,
   PaginationParams,
   PaginatedResult,
-} from './BaseRepository';
+} from '@/database/repositories/BaseRepository';
 
 /**
  * Repository factory for creating repository instances

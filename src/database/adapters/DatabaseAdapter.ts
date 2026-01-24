@@ -1,4 +1,4 @@
-import { ConnectionConfig } from '../types/ConnectionConfig';
+import { ConnectionConfig } from '@/database/types/ConnectionConfig';
 import { Constructor } from '@mikro-orm/core';
 
 /**

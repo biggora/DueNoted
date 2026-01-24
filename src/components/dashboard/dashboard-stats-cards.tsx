@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { CreditCard, FileText, DollarSign, Calendar } from 'lucide-react';
+import { Calendar, CreditCard, DollarSign, FileText } from 'lucide-react';
 import { useLocale } from '@/providers/locale-provider';
 import { useCurrencyFormat } from '@/hooks/use-currency-format';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -18,9 +18,7 @@ export function DashboardStatsCards() {
     refreshStats();
   }, [refreshStats]);
 
-  const isLoading = isLoadingStats;
-
-  if (isLoading) {
+  if (isLoadingStats) {
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[1, 2, 3, 4].map((i) => (
