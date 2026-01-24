@@ -1,6 +1,6 @@
-import { NotFoundError, ForbiddenError } from '@/lib/errors';
+import { ForbiddenError, NotFoundError } from '@/lib/errors';
 import { SubscriptionEntity } from '@/entities/Subscription.entity';
-import { ReminderEntity, ReminderPriority, NotifyVia } from '@/entities/Reminder.entity';
+import { NotifyVia, ReminderEntity, ReminderPriority } from '@/entities/Reminder.entity';
 import { BaseService } from '@/database/services/BaseService';
 import { PaginationParams } from '@/database';
 import { calculateNextBillingDate } from '@/lib/billing';
@@ -133,11 +133,7 @@ export class SubscriptionService extends BaseService {
       );
     }
 
-    const updated = await repos.subscription.update(
-      subscription,
-      data as Partial<SubscriptionEntity>
-    );
-    return updated;
+    return await repos.subscription.update(subscription, data as Partial<SubscriptionEntity>);
   }
 
   /**
@@ -148,13 +144,11 @@ export class SubscriptionService extends BaseService {
 
     const subscription = await this.getSubscriptionById(id, userId);
 
-    const updated = await repos.subscription.update(subscription, {
+    return await repos.subscription.update(subscription, {
       isArchived: true,
       archivedAt: new Date(),
       isActive: false,
     } as Partial<SubscriptionEntity>);
-
-    return updated;
   }
 
   /**

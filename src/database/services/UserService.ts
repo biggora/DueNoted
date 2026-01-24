@@ -1,8 +1,8 @@
 import { NotFoundError, ValidationError } from '@/lib/errors';
 import { UserEntity, UserRole } from '@/entities/User.entity';
 import { hashPassword } from '@/lib/password';
-import { BaseService } from './BaseService';
-import { PaginationParams } from '../repositories/BaseRepository';
+import { BaseService } from '@/database/services/BaseService';
+import { PaginationParams } from '@/database/repositories/BaseRepository';
 
 /**
  * User business logic

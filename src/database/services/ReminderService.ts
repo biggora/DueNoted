@@ -1,7 +1,7 @@
 import { NotFoundError } from '@/lib/errors';
 import { ReminderEntity } from '@/entities/Reminder.entity';
-import { BaseService } from './BaseService';
-import { PaginationParams } from '../repositories/BaseRepository';
+import { BaseService } from '@/database/services/BaseService';
+import { PaginationParams } from '@/database/repositories/BaseRepository';
 
 /**
  * Reminder business logic

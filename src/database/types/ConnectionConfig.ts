@@ -1,4 +1,4 @@
-import { DatabaseType } from './DatabaseType';
+import { DatabaseType } from '@/database/types/DatabaseType';
 
 // Re-export DatabaseType for convenience
 export { DatabaseType } from './DatabaseType';

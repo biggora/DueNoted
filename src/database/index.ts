@@ -7,10 +7,10 @@
  * - MySQL/MariaDB
  *
  * @example
- * ```typescript
+ * ```TypeScript
  * import { DatabaseContainer } from '@/database';
  *
- * // Initialize database (call during app startup)
+ * // Initialize a database (call during app startup)
  * await DatabaseContainer.initialize();
  *
  * // Get repositories

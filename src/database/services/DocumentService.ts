@@ -1,7 +1,7 @@
 import { NotFoundError } from '@/lib/errors';
 import { DocumentEntity } from '@/entities/Document.entity';
-import { BaseService } from './BaseService';
-import { PaginationParams } from '../repositories/BaseRepository';
+import { BaseService } from '@/database/services/BaseService';
+import { PaginationParams } from '@/database/repositories/BaseRepository';
 
 /**
  * Document business logic

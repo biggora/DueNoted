@@ -36,6 +36,23 @@ export class DatabaseContainer {
 
     const orm = await MikroORM.init(mikroOrmConfig);
 
+    // Run migrations automatically in production
+    if (process.env.NODE_ENV === 'production') {
+      try {
+        const migrator = orm.getMigrator();
+        const pending = await migrator.getPendingMigrations();
+        if (pending.length > 0) {
+          console.log(`Running ${pending.length} pending migrations...`);
+          await migrator.up();
+          console.log('Migrations completed successfully');
+        }
+      } catch (error) {
+        console.error('Migration error:', error);
+        // Don't throw - allow app to start even if migrations fail
+        // Admin can run migrations manually
+      }
+    }
+
     DatabaseContainer.instance = new DatabaseContainer(orm, connectionConfig);
 
     return DatabaseContainer.instance;

@@ -1,5 +1,5 @@
 import { EntityManager, FindOptions, Loaded } from '@mikro-orm/core';
-import { BaseRepository } from './BaseRepository';
+import { BaseRepository } from '@/database/repositories/BaseRepository';
 import { NotificationEntity } from '@/entities/Notification.entity';
 
 /**

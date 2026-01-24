@@ -1,35 +1,67 @@
 version: '3.8'
+
 services:
-  app:
+  # DueNoted Application
+  duenoted:
     build:
       context: .
       dockerfile: Dockerfile
       args:
         - JWT_SECRET=${JWT_SECRET}
     container_name: duenoted
+    restart: unless-stopped
     ports:
-      - '3000:3000'
+      - '${APP_PORT:-3000}:3000'
     volumes:
-      - ./data:/app/data # SQLite database
+      - ./data:/app/data # SQLite database directory
+      - app_logs:/app/logs
     env_file:
       - .env
     environment:
-      - DATABASE_URL=file:/app/data/duenoted.db
+      - JWT_SECRET=${JWT_SECRET}
+      - DB_TYPE=${DB_TYPE:-sqlite}
+      - DATABASE_URL=${DATABASE_URL}
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'node -e "require(''http'').get(''http://localhost:3000/api/health'', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})"',
+        ]
+      interval: 30s
+      timeout: 15s
+      retries: 5
+      start_period: 45s
 
+  # Cron Job Service
   cron:
     image: curlimages/curl
     container_name: duenoted_cron
-    restart: always
+    restart: unless-stopped
     depends_on:
-      - app
+      duenoted:
+        condition: service_healthy
     env_file:
       - .env
     entrypoint: >
       /bin/sh -c "
       echo 'Starting cron job looper...';
+      echo 'Cron schedule: ${CRON_SCHEDULE}';
       while true; do
-        echo 'Triggering cron check...';
-        curl -fsS -X POST http://app:3000/api/cron/check-reminders -H \"x-cron-secret: $$CRON_SECRET\" && echo ' Success' || echo ' Failed';
+        echo '[$(date)] Triggering reminder check...';
+        curl -fsS -X POST http://duenoted:3000/api/cron/check-reminders -H \"x-cron-secret: $$CRON_SECRET\" && echo ' ✓ Success' || echo ' ✗ Failed';
+        echo '[$(date)] Triggering subscription billing check...';
+        curl -fsS -X POST http://duenoted:3000/api/cron/check-subscription-billing -H \"x-cron-secret: $$CRON_SECRET\" && echo ' ✓ Success' || echo ' ✗ Failed';
+        echo '[$(date)] Triggering document expiry check...';
+        curl -fsS -X POST http://duenoted:3000/api/cron/check-document-expiry -H \"x-cron-secret: $$CRON_SECRET\" && echo ' ✓ Success' || echo ' ✗ Failed';
+        echo 'Sleeping for 600 seconds...';
         sleep 600;
       done
       "
+
+volumes:
+  app_logs:
+    driver: local
+
+networks:
+  default:
+    name: duenoted_network

@@ -1,5 +1,9 @@
 import { EntityManager, FilterQuery, FindOptions, Loaded, QueryOrder } from '@mikro-orm/core';
-import { BaseRepository, PaginationParams, PaginatedResult } from './BaseRepository';
+import {
+  BaseRepository,
+  PaginationParams,
+  PaginatedResult,
+} from '@/database/repositories/BaseRepository';
 import { UserEntity, UserRole } from '@/entities/User.entity';
 
 /**

@@ -1,10 +1,10 @@
-import { UserService } from './UserService';
-import { SubscriptionService } from './SubscriptionService';
-import { DocumentService } from './DocumentService';
-import { ReminderService } from './ReminderService';
-import { CategoryService } from './CategoryService';
-import { NotificationService } from './NotificationService';
-import { BaseService } from './BaseService';
+import { UserService } from '@/database/services/UserService';
+import { SubscriptionService } from '@/database/services/SubscriptionService';
+import { DocumentService } from '@/database/services/DocumentService';
+import { ReminderService } from '@/database/services/ReminderService';
+import { CategoryService } from '@/database/services/CategoryService';
+import { NotificationService } from '@/database/services/NotificationService';
+import { BaseService } from '@/database/services/BaseService';
 
 /**
  * Service factory for creating service instances

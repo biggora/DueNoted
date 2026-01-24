@@ -65,6 +65,19 @@ async function getLegacyORM(): Promise<MikroORM> {
   if (!isProd()) {
     if (!globalForOrm.orm) {
       globalForOrm.orm = await MikroORM.init(config);
+
+      // Run migrations in development if pending
+      try {
+        const migrator = globalForOrm.orm.getMigrator();
+        const pending = await migrator.getPendingMigrations();
+        if (pending.length > 0) {
+          console.log(`Running ${pending.length} pending migrations...`);
+          await migrator.up();
+          console.log('Migrations completed successfully');
+        }
+      } catch (error) {
+        console.error('Migration error:', error);
+      }
     }
     return globalForOrm.orm;
   }
@@ -72,6 +85,19 @@ async function getLegacyORM(): Promise<MikroORM> {
   // In production, create a singleton instance
   if (!orm) {
     orm = await MikroORM.init(config);
+
+    // Run migrations in production if pending
+    try {
+      const migrator = orm.getMigrator();
+      const pending = await migrator.getPendingMigrations();
+      if (pending.length > 0) {
+        console.log(`Running ${pending.length} pending migrations...`);
+        await migrator.up();
+        console.log('Migrations completed successfully');
+      }
+    } catch (error) {
+      console.error('Migration error:', error);
+    }
   }
   return orm;
 }

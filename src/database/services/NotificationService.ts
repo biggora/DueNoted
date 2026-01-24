@@ -1,6 +1,6 @@
 import { NotFoundError } from '@/lib/errors';
 import { NotificationEntity } from '@/entities/Notification.entity';
-import { BaseService } from './BaseService';
+import { BaseService } from '@/database/services/BaseService';
 
 /**
  * Notification business logic

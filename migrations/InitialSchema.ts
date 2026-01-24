@@ -1,396 +1,442 @@
 import { Migration } from '@mikro-orm/migrations';
+import { EntityManager } from '@mikro-orm/core';
 
 /**
  * Initial Schema Migration
- *
- * This migration combines all previous incremental migrations into a single
- * initialization file. Since the app is still under development, this approach
- * simplifies database setup by creating the latest schema state directly.
- *
- * Combined from:
- * - Migration20260116185128 (Initial tables)
- * - Migration20260116193755 (Reminder refactoring)
- * - Migration20260116221220 (Reminder webhook URL)
- * - Migration20260117064037 (Document types)
- * - Migration20260118215054 (Document URL)
- * - Migration20260119090000 (Reminder fields on documents/subscriptions)
- * - Migration20260119100000 (Reminder lead_time/repeat)
- * - Migration20260119110000 (Settings seeding)
- * - Migration20260119190409 (User default reminders)
- * - Migration20260119210012 (Column renames)
- * - Migration20260119211053 (Reminder cleanup)
- * - Migration20260120073235 (Document is_active)
- * - Migration20260120074222 (Reminder is_active)
- * - Migration20260120183856 (Last reminder sent fields)
- * - Migration20260121071543 (Category sort_order)
- * - Migration20260121124204 (Refresh tokens)
- * - Migration20260121145637 (Audit logs)
- * - Migration20260122192815 (API keys)
- * - Migration20260122202704 (OAuth fields on user)
- * - Migration20260122204421 (Auth providers and user identities)
- * - PasswordResetToken (Entity exists but was never migrated)
+ * Database-agnostic migration that works with SQLite, PostgreSQL, and MySQL
  */
 export class InitialSchema extends Migration {
   override async up(): Promise<void> {
-    // ============================================================================
-    // TABLE: password_reset_token
-    // ============================================================================
+    // Get the EntityManager from the migrator
+    const em = this.getEntityManager();
     this.addSql(`
-      create table \`password_reset_token\` (
-        \`id\` text not null,
-        \`created_at\` datetime not null,
-        \`updated_at\` datetime not null,
-        \`token\` text not null,
-        \`expires_at\` datetime not null,
-        \`used\` integer not null default false,
-        \`user_id\` text not null,
-        constraint \`password_reset_token_user_id_foreign\` foreign key(\`user_id\`) references \`user\`(\`id\`) on update cascade,
-        primary key (\`id\`)
+      CREATE TABLE password_reset_token (
+        id TEXT NOT NULL,
+        created_at DATETIME NOT NULL,
+        updated_at DATETIME NOT NULL,
+        token TEXT NOT NULL,
+        expires_at DATETIME NOT NULL,
+        used INTEGER NOT NULL DEFAULT 0,
+        user_id TEXT NOT NULL,
+        CONSTRAINT password_reset_token_user_id_foreign FOREIGN KEY(user_id) REFERENCES user(id) ON UPDATE CASCADE,
+        PRIMARY KEY (id)
       )
     `);
     this.addSql(
-      `create index \`password_reset_token_user_id_index\` on \`password_reset_token\` (\`user_id\`);`
+      `CREATE INDEX password_reset_token_user_id_index ON password_reset_token (user_id)`
     );
 
     // ============================================================================
     // TABLE: user
     // ============================================================================
     this.addSql(`
-      create table \`user\` (
-        \`id\` text not null,
-        \`created_at\` datetime not null,
-        \`updated_at\` datetime not null,
-        \`email\` text not null,
-        \`password_hash\` text not null,
-        \`name\` text not null,
-        \`role\` text check (\`role\` in ('user', 'admin')) not null default 'user',
-        \`locale\` text not null default 'en',
-        \`theme\` text not null default 'system',
-        \`currency\` text not null default 'USD',
-        \`default_reminder_days\` json null,
-        \`default_subscription_reminder\` json null,
-        \`default_document_reminder\` json null,
-        \`google_id\` text null,
-        \`github_id\` text null,
-        \`avatar_url\` text null,
-        primary key (\`id\`)
+      CREATE TABLE user (
+        id TEXT NOT NULL,
+        created_at DATETIME NOT NULL,
+        updated_at DATETIME NOT NULL,
+        email TEXT NOT NULL,
+        password_hash TEXT NOT NULL,
+        name TEXT NOT NULL,
+        role TEXT CHECK (role IN ('user', 'admin')) NOT NULL DEFAULT 'user',
+        locale TEXT NOT NULL DEFAULT 'en',
+        theme TEXT NOT NULL DEFAULT 'system',
+        currency TEXT NOT NULL DEFAULT 'USD',
+        default_reminder_days JSON,
+        default_subscription_reminder JSON,
+        default_document_reminder JSON,
+        google_id TEXT,
+        github_id TEXT,
+        avatar_url TEXT,
+        PRIMARY KEY (id)
       )
     `);
-    this.addSql(`create unique index \`user_email_unique\` on \`user\` (\`email\`);`);
-    this.addSql(`create unique index \`user_google_id_unique\` on \`user\` (\`google_id\`);`);
-    this.addSql(`create unique index \`user_github_id_unique\` on \`user\` (\`github_id\`);`);
+    this.addSql(`CREATE UNIQUE INDEX user_email_unique ON user (email)`);
+    this.addSql(`CREATE UNIQUE INDEX user_google_id_unique ON user (google_id)`);
+    this.addSql(`CREATE UNIQUE INDEX user_github_id_unique ON user (github_id)`);
 
     // ============================================================================
     // TABLE: category
     // ============================================================================
     this.addSql(`
-      create table \`category\` (
-        \`id\` text not null,
-        \`created_at\` datetime not null,
-        \`updated_at\` datetime not null,
-        \`name\` text not null,
-        \`color\` text not null,
-        \`icon\` text null,
-        \`is_system\` integer not null,
-        \`sort_order\` integer not null default 0,
-        \`user_id\` text null,
-        constraint \`category_user_id_foreign\` foreign key(\`user_id\`) references \`user\`(\`id\`) on delete set null on update cascade,
-        primary key (\`id\`)
+      CREATE TABLE category (
+        id TEXT NOT NULL,
+        created_at DATETIME NOT NULL,
+        updated_at DATETIME NOT NULL,
+        name TEXT NOT NULL,
+        color TEXT NOT NULL,
+        icon TEXT,
+        is_system INTEGER NOT NULL,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        user_id TEXT,
+        CONSTRAINT category_user_id_foreign FOREIGN KEY(user_id) REFERENCES user(id) ON DELETE SET NULL ON UPDATE CASCADE,
+        PRIMARY KEY (id)
       )
     `);
-    this.addSql(`create index \`category_user_id_index\` on \`category\` (\`user_id\`);`);
+    this.addSql(`CREATE INDEX category_user_id_index ON category (user_id)`);
 
     // ============================================================================
     // TABLE: subscription
     // ============================================================================
     this.addSql(`
-      create table \`subscription\` (
-        \`id\` text not null,
-        \`created_at\` datetime not null,
-        \`updated_at\` datetime not null,
-        \`user_id\` text not null,
-        \`category_id\` text null,
-        \`name\` text not null,
-        \`description\` text null,
-        \`amount\` numeric(10,2) not null,
-        \`currency\` text not null,
-        \`billing_cycle\` text not null,
-        \`start_date\` datetime not null,
-        \`next_billing_date\` datetime not null,
-        \`is_active\` integer not null default true,
-        \`is_archived\` integer not null default false,
-        \`archived_at\` datetime null,
-        \`url\` text null,
-        \`notes\` text null,
-        \`reminder_lead_time\` integer null,
-        \`reminder_repeat\` text null,
-        \`last_reminder_sent_at\` datetime null,
-        constraint \`subscription_user_id_foreign\` foreign key(\`user_id\`) references \`user\`(\`id\`) on update cascade,
-        constraint \`subscription_category_id_foreign\` foreign key(\`category_id\`) references \`category\`(\`id\`) on delete set null on update cascade,
-        primary key (\`id\`)
+      CREATE TABLE subscription (
+        id TEXT NOT NULL,
+        created_at DATETIME NOT NULL,
+        updated_at DATETIME NOT NULL,
+        user_id TEXT NOT NULL,
+        category_id TEXT,
+        name TEXT NOT NULL,
+        description TEXT,
+        amount DECIMAL(10,2) NOT NULL,
+        currency TEXT NOT NULL,
+        billing_cycle TEXT NOT NULL,
+        start_date DATETIME NOT NULL,
+        next_billing_date DATETIME NOT NULL,
+        is_active INTEGER NOT NULL DEFAULT 1,
+        is_archived INTEGER NOT NULL DEFAULT 0,
+        archived_at DATETIME,
+        url TEXT,
+        notes TEXT,
+        reminder_lead_time INTEGER,
+        reminder_repeat TEXT,
+        last_reminder_sent_at DATETIME,
+        CONSTRAINT subscription_user_id_foreign FOREIGN KEY(user_id) REFERENCES user(id) ON UPDATE CASCADE,
+        CONSTRAINT subscription_category_id_foreign FOREIGN KEY(category_id) REFERENCES category(id) ON DELETE SET NULL ON UPDATE CASCADE,
+        PRIMARY KEY (id)
       )
     `);
-    this.addSql(`create index \`subscription_user_id_index\` on \`subscription\` (\`user_id\`);`);
-    this.addSql(
-      `create index \`subscription_category_id_index\` on \`subscription\` (\`category_id\`);`
-    );
+    this.addSql(`CREATE INDEX subscription_user_id_index ON subscription (user_id)`);
+    this.addSql(`CREATE INDEX subscription_category_id_index ON subscription (category_id)`);
 
     // ============================================================================
     // TABLE: document_type
     // ============================================================================
     this.addSql(`
-      create table \`document_type\` (
-        \`id\` text not null,
-        \`created_at\` datetime not null,
-        \`updated_at\` datetime not null,
-        \`name\` text not null,
-        \`user_id\` text null,
-        \`is_system\` integer not null default false,
-        constraint \`document_type_user_id_foreign\` foreign key(\`user_id\`) references \`user\`(\`id\`) on delete set null on update cascade,
-        primary key (\`id\`)
+      CREATE TABLE document_type (
+        id TEXT NOT NULL,
+        created_at DATETIME NOT NULL,
+        updated_at DATETIME NOT NULL,
+        name TEXT NOT NULL,
+        user_id TEXT,
+        is_system INTEGER NOT NULL DEFAULT 0,
+        CONSTRAINT document_type_user_id_foreign FOREIGN KEY(user_id) REFERENCES user(id) ON DELETE SET NULL ON UPDATE CASCADE,
+        PRIMARY KEY (id)
       )
     `);
-    this.addSql(`create index \`document_type_user_id_index\` on \`document_type\` (\`user_id\`);`);
+    this.addSql(`CREATE INDEX document_type_user_id_index ON document_type (user_id)`);
 
     // ============================================================================
     // TABLE: document
     // ============================================================================
     this.addSql(`
-      create table \`document\` (
-        \`id\` text not null,
-        \`created_at\` datetime not null,
-        \`updated_at\` datetime not null,
-        \`user_id\` text not null,
-        \`name\` text not null,
-        \`type\` text not null,
-        \`custom_type\` text null,
-        \`document_number\` text null,
-        \`issue_date\` datetime null,
-        \`expiry_date\` datetime not null,
-        \`issuing_authority\` text null,
-        \`url\` text null,
-        \`notes\` text null,
-        \`reminder_lead_time\` text null,
-        \`reminder_repeat\` text null,
-        \`is_active\` integer not null default true,
-        \`last_reminder_sent_at\` datetime null,
-        constraint \`document_user_id_foreign\` foreign key(\`user_id\`) references \`user\`(\`id\`) on update cascade,
-        primary key (\`id\`)
+      CREATE TABLE document (
+        id TEXT NOT NULL,
+        created_at DATETIME NOT NULL,
+        updated_at DATETIME NOT NULL,
+        user_id TEXT NOT NULL,
+        name TEXT NOT NULL,
+        type TEXT NOT NULL,
+        custom_type TEXT,
+        document_number TEXT,
+        issue_date DATETIME,
+        expiry_date DATETIME,
+        issuing_authority TEXT,
+        url TEXT,
+        notes TEXT,
+        reminder_lead_time INTEGER,
+        reminder_repeat TEXT,
+        is_active INTEGER NOT NULL DEFAULT 1,
+        last_reminder_sent_at DATETIME,
+        CONSTRAINT document_user_id_foreign FOREIGN KEY(user_id) REFERENCES user(id) ON UPDATE CASCADE,
+        PRIMARY KEY (id)
       )
     `);
-    this.addSql(`create index \`document_user_id_index\` on \`document\` (\`user_id\`);`);
+    this.addSql(`CREATE INDEX document_user_id_index ON document (user_id)`);
 
     // ============================================================================
     // TABLE: reminder
     // ============================================================================
     this.addSql(`
-      create table \`reminder\` (
-        \`id\` text not null,
-        \`created_at\` datetime not null,
-        \`updated_at\` datetime not null,
-        \`user_id\` text not null,
-        \`title\` text not null,
-        \`description\` text null,
-        \`due_date\` datetime not null,
-        \`priority\` text check (\`priority\` in ('low', 'medium', 'high')) not null default 'medium',
-        \`is_completed\` integer not null default false,
-        \`entity_type\` text null,
-        \`entity_id\` text null,
-        \`is_active\` integer not null default true,
-        \`notify_via\` text check (\`notify_via\` in ('app', 'email', 'webhook')) not null default 'app',
-        \`webhook_url\` text null,
-        \`reminder_lead_time\` integer null,
-        \`reminder_repeat\` text null,
-        \`last_reminder_sent_at\` datetime null,
-        constraint \`reminder_user_id_foreign\` foreign key(\`user_id\`) references \`user\`(\`id\`) on update cascade,
-        primary key (\`id\`)
+      CREATE TABLE reminder (
+        id TEXT NOT NULL,
+        created_at DATETIME NOT NULL,
+        updated_at DATETIME NOT NULL,
+        user_id TEXT NOT NULL,
+        title TEXT NOT NULL,
+        description TEXT,
+        due_date DATETIME NOT NULL,
+        priority TEXT CHECK (priority IN ('low', 'medium', 'high')) NOT NULL DEFAULT 'medium',
+        is_completed INTEGER NOT NULL DEFAULT 0,
+        entity_type TEXT,
+        entity_id TEXT,
+        is_active INTEGER NOT NULL DEFAULT 1,
+        notify_via TEXT CHECK (notify_via IN ('app', 'email', 'webhook')) NOT NULL DEFAULT 'app',
+        webhook_url TEXT,
+        reminder_lead_time INTEGER,
+        reminder_repeat TEXT,
+        last_reminder_sent_at DATETIME,
+        CONSTRAINT reminder_user_id_foreign FOREIGN KEY(user_id) REFERENCES user(id) ON UPDATE CASCADE,
+        PRIMARY KEY (id)
       )
     `);
-    this.addSql(`create index \`reminder_user_id_index\` on \`reminder\` (\`user_id\`);`);
+    this.addSql(`CREATE INDEX reminder_user_id_index ON reminder (user_id)`);
 
     // ============================================================================
     // TABLE: notification
     // ============================================================================
     this.addSql(`
-      create table \`notification\` (
-        \`id\` text not null,
-        \`created_at\` datetime not null,
-        \`updated_at\` datetime not null,
-        \`user_id\` text not null,
-        \`reminder_id\` text null,
-        \`title\` text not null,
-        \`message\` text not null,
-        \`type\` text check (\`type\` in ('info', 'warning', 'danger')) not null default 'info',
-        \`is_read\` integer not null default false,
-        constraint \`notification_user_id_foreign\` foreign key(\`user_id\`) references \`user\`(\`id\`) on update cascade,
-        constraint \`notification_reminder_id_foreign\` foreign key(\`reminder_id\`) references \`reminder\`(\`id\`) on delete set null on update cascade,
-        primary key (\`id\`)
+      CREATE TABLE notification (
+        id TEXT NOT NULL,
+        created_at DATETIME NOT NULL,
+        updated_at DATETIME NOT NULL,
+        user_id TEXT NOT NULL,
+        reminder_id TEXT,
+        title TEXT NOT NULL,
+        message TEXT NOT NULL,
+        type TEXT CHECK (type IN ('info', 'warning', 'danger')) NOT NULL DEFAULT 'info',
+        is_read INTEGER NOT NULL DEFAULT 0,
+        CONSTRAINT notification_user_id_foreign FOREIGN KEY(user_id) REFERENCES user(id) ON UPDATE CASCADE,
+        CONSTRAINT notification_reminder_id_foreign FOREIGN KEY(reminder_id) REFERENCES reminder(id) ON DELETE SET NULL ON UPDATE CASCADE,
+        PRIMARY KEY (id)
       )
     `);
-    this.addSql(`create index \`notification_user_id_index\` on \`notification\` (\`user_id\`);`);
-    this.addSql(
-      `create index \`notification_reminder_id_index\` on \`notification\` (\`reminder_id\`);`
-    );
+    this.addSql(`CREATE INDEX notification_user_id_index ON notification (user_id)`);
+    this.addSql(`CREATE INDEX notification_reminder_id_index ON notification (reminder_id)`);
 
     // ============================================================================
     // TABLE: setting
     // ============================================================================
     this.addSql(`
-      create table \`setting\` (
-        \`id\` text not null,
-        \`created_at\` datetime not null,
-        \`updated_at\` datetime not null,
-        \`key\` text not null,
-        \`value\` text not null,
-        \`description\` text null,
-        primary key (\`id\`)
+      CREATE TABLE setting (
+        id TEXT NOT NULL,
+        created_at DATETIME NOT NULL,
+        updated_at DATETIME NOT NULL,
+        key TEXT NOT NULL,
+        value TEXT NOT NULL,
+        description TEXT,
+        PRIMARY KEY (id)
       )
     `);
-    this.addSql(`create unique index \`setting_key_unique\` on \`setting\` (\`key\`);`);
+    this.addSql(`CREATE UNIQUE INDEX setting_key_unique ON setting (key)`);
 
-    // Seed default SMTP settings
-    this.addSql(`
-      INSERT OR IGNORE INTO setting (id, key, value, description, created_at, updated_at)
-      VALUES
-        (lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-' || substr('89ab', abs(random()) % 4 + 1, 1) || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), 'smtp_enabled', 'false', 'Enable database SMTP configuration (overrides environment variables)', datetime('now'), datetime('now')),
-        (lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-' || substr('89ab', abs(random()) % 4 + 1, 1) || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), 'smtp_host', '', 'SMTP server hostname', datetime('now'), datetime('now')),
-        (lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-' || substr('89ab', abs(random()) % 4 + 1, 1) || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), 'smtp_port', '587', 'SMTP server port', datetime('now'), datetime('now')),
-        (lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-' || substr('89ab', abs(random()) % 4 + 1, 1) || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), 'smtp_user', '', 'SMTP username', datetime('now'), datetime('now')),
-        (lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-' || substr('89ab', abs(random()) % 4 + 1, 1) || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), 'smtp_pass', '', 'SMTP password (encrypted)', datetime('now'), datetime('now')),
-        (lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-' || substr('89ab', abs(random()) % 4 + 1, 1) || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), 'smtp_from', '', 'SMTP from email address', datetime('now'), datetime('now')),
-        (lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-' || substr('89ab', abs(random()) % 4 + 1, 1) || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), 'smtp_secure', 'false', 'Use TLS/SSL for SMTP connection', datetime('now'), datetime('now'));
-    `);
-
-    // Seed default Webhook settings
-    this.addSql(`
-      INSERT OR IGNORE INTO setting (id, key, value, description, created_at, updated_at)
-      VALUES
-        (lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-' || substr('89ab', abs(random()) % 4 + 1, 1) || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), 'webhook_enabled', 'false', 'Enable global webhook notifications', datetime('now'), datetime('now')),
-        (lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-' || substr('89ab', abs(random()) % 4 + 1, 1) || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), 'webhook_url', '', 'Global webhook URL for notifications', datetime('now'), datetime('now')),
-        (lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-' || substr('89ab', abs(random()) % 4 + 1, 1) || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), 'webhook_secret', '', 'Secret for signing webhook payloads (HMAC-SHA256)', datetime('now'), datetime('now')),
-        (lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-' || substr('89ab', abs(random()) % 4 + 1, 1) || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), 'webhook_events', 'reminder,subscription,document', 'Comma-separated list of event types to send', datetime('now'), datetime('now'));
-    `);
+    // Seed default settings using MikroORM
+    await this.seedSettings(em);
 
     // ============================================================================
     // TABLE: refresh_token
     // ============================================================================
     this.addSql(`
-      create table \`refresh_token\` (
-        \`id\` text not null,
-        \`created_at\` datetime not null,
-        \`updated_at\` datetime not null,
-        \`token_hash\` text not null,
-        \`user_id\` text not null,
-        \`expires_at\` datetime not null,
-        \`revoked\` integer not null default false,
-        \`replaced_by_token_hash\` text null,
-        constraint \`refresh_token_user_id_foreign\` foreign key(\`user_id\`) references \`user\`(\`id\`) on update cascade,
-        primary key (\`id\`)
+      CREATE TABLE refresh_token (
+        id TEXT NOT NULL,
+        created_at DATETIME NOT NULL,
+        updated_at DATETIME NOT NULL,
+        token_hash TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        expires_at DATETIME NOT NULL,
+        revoked INTEGER NOT NULL DEFAULT 0,
+        replaced_by_token_hash TEXT,
+        CONSTRAINT refresh_token_user_id_foreign FOREIGN KEY(user_id) REFERENCES user(id) ON UPDATE CASCADE,
+        PRIMARY KEY (id)
       )
     `);
-    this.addSql(`create index \`refresh_token_user_id_index\` on \`refresh_token\` (\`user_id\`);`);
+    this.addSql(`CREATE INDEX refresh_token_user_id_index ON refresh_token (user_id)`);
 
     // ============================================================================
     // TABLE: audit_log
     // ============================================================================
     this.addSql(`
-      create table \`audit_log\` (
-        \`id\` text not null,
-        \`created_at\` datetime not null,
-        \`updated_at\` datetime not null,
-        \`user_id\` text null,
-        \`user_email\` text null,
-        \`user_role\` text null,
-        \`action_type\` text check (\`action_type\` in ('admin', 'auth', 'security', 'data')) not null,
-        \`action\` text check (\`action\` in ('user_created', 'user_updated', 'user_deleted', 'settings_updated', 'category_created', 'category_updated', 'category_deleted', 'login', 'logout', 'register', 'password_change', 'password_reset_request', 'password_reset_complete', 'login_failed', 'unauthorized_access', 'rate_limit_exceeded', 'token_refreshed', 'token_invalidated', 'subscription_created', 'subscription_updated', 'subscription_deleted', 'document_created', 'document_updated', 'document_deleted')) not null,
-        \`status\` text check (\`status\` in ('success', 'failure', 'partial')) not null default 'success',
-        \`entity_type\` text null,
-        \`entity_id\` text null,
-        \`ip_address\` text null,
-        \`user_agent\` text null,
-        \`description\` text not null,
-        \`metadata\` json null,
-        \`error_message\` text null,
-        \`session_id\` text null,
-        constraint \`audit_log_user_id_foreign\` foreign key(\`user_id\`) references \`user\`(\`id\`) on delete set null on update cascade,
-        primary key (\`id\`)
+      CREATE TABLE audit_log (
+        id TEXT NOT NULL,
+        created_at DATETIME NOT NULL,
+        updated_at DATETIME NOT NULL,
+        user_id TEXT,
+        user_email TEXT,
+        user_role TEXT,
+        action_type TEXT CHECK (action_type IN ('admin', 'auth', 'security', 'data')) NOT NULL,
+        action TEXT CHECK (action IN ('user_created', 'user_updated', 'user_deleted', 'settings_updated', 'category_created', 'category_updated', 'category_deleted', 'login', 'logout', 'register', 'password_change', 'password_reset_request', 'password_reset_complete', 'login_failed', 'unauthorized_access', 'rate_limit_exceeded', 'token_refreshed', 'token_invalidated', 'subscription_created', 'subscription_updated', 'subscription_deleted', 'document_created', 'document_updated', 'document_deleted')) NOT NULL,
+        status TEXT CHECK (status IN ('success', 'failure', 'partial')) NOT NULL DEFAULT 'success',
+        entity_type TEXT,
+        entity_id TEXT,
+        ip_address TEXT,
+        user_agent TEXT,
+        description TEXT NOT NULL,
+        metadata JSON,
+        error_message TEXT,
+        session_id TEXT,
+        CONSTRAINT audit_log_user_id_foreign FOREIGN KEY(user_id) REFERENCES user(id) ON DELETE SET NULL ON UPDATE CASCADE,
+        PRIMARY KEY (id)
       )
     `);
-    this.addSql(`create index \`audit_log_user_id_index\` on \`audit_log\` (\`user_id\`);`);
-    this.addSql(`create index \`audit_log_created_at_index\` on \`audit_log\` (\`created_at\`);`);
+    this.addSql(`CREATE INDEX audit_log_user_id_index ON audit_log (user_id)`);
+    this.addSql(`CREATE INDEX audit_log_created_at_index ON audit_log (created_at)`);
     this.addSql(
-      `create index \`audit_log_action_type_action_index\` on \`audit_log\` (\`action_type\`, \`action\`);`
+      `CREATE INDEX audit_log_action_type_action_index ON audit_log (action_type, action)`
     );
     this.addSql(
-      `create index \`audit_log_user_id_action_type_action_index\` on \`audit_log\` (\`user_id\`, \`action_type\`, \`action\`);`
+      `CREATE INDEX audit_log_user_id_action_type_action_index ON audit_log (user_id, action_type, action)`
     );
 
     // ============================================================================
     // TABLE: api_key
     // ============================================================================
     this.addSql(`
-      create table \`api_key\` (
-        \`id\` text not null,
-        \`created_at\` datetime not null,
-        \`updated_at\` datetime not null,
-        \`name\` text not null,
-        \`prefix\` text not null,
-        \`key_hash\` text not null,
-        \`permission\` text check (\`permission\` in ('read-only', 'sync', 'full-access')) not null default 'read-only',
-        \`last_used_at\` datetime null,
-        \`expires_at\` datetime null,
-        \`user_id\` text not null,
-        constraint \`api_key_user_id_foreign\` foreign key(\`user_id\`) references \`user\`(\`id\`) on update cascade,
-        primary key (\`id\`)
+      CREATE TABLE api_key (
+        id TEXT NOT NULL,
+        created_at DATETIME NOT NULL,
+        updated_at DATETIME NOT NULL,
+        name TEXT NOT NULL,
+        prefix TEXT NOT NULL,
+        key_hash TEXT NOT NULL,
+        permission TEXT CHECK (permission IN ('read-only', 'sync', 'full-access')) NOT NULL DEFAULT 'read-only',
+        last_used_at DATETIME,
+        expires_at DATETIME,
+        user_id TEXT NOT NULL,
+        CONSTRAINT api_key_user_id_foreign FOREIGN KEY(user_id) REFERENCES user(id) ON UPDATE CASCADE,
+        PRIMARY KEY (id)
       )
     `);
-    this.addSql(`create index \`api_key_user_id_index\` on \`api_key\` (\`user_id\`);`);
+    this.addSql(`CREATE INDEX api_key_user_id_index ON api_key (user_id)`);
 
     // ============================================================================
     // TABLE: auth_provider
     // ============================================================================
     this.addSql(`
-      create table \`auth_provider\` (
-        \`id\` text not null,
-        \`created_at\` datetime not null,
-        \`updated_at\` datetime not null,
-        \`slug\` text not null,
-        \`name\` text not null,
-        \`enabled\` integer not null default false,
-        \`icon_url\` text null,
-        \`client_id\` text not null,
-        \`client_secret\` text not null,
-        \`issuer_url\` text null,
-        \`authorization_url\` text null,
-        \`token_url\` text null,
-        \`user_info_url\` text null,
-        \`scopes\` text not null default 'openid profile email',
-        primary key (\`id\`)
+      CREATE TABLE auth_provider (
+        id TEXT NOT NULL,
+        created_at DATETIME NOT NULL,
+        updated_at DATETIME NOT NULL,
+        slug TEXT NOT NULL,
+        name TEXT NOT NULL,
+        enabled INTEGER NOT NULL DEFAULT 0,
+        icon_url TEXT,
+        client_id TEXT NOT NULL,
+        client_secret TEXT NOT NULL,
+        issuer_url TEXT,
+        authorization_url TEXT,
+        token_url TEXT,
+        user_info_url TEXT,
+        scopes TEXT NOT NULL DEFAULT 'openid profile email',
+        PRIMARY KEY (id)
       )
     `);
-    this.addSql(
-      `create unique index \`auth_provider_slug_unique\` on \`auth_provider\` (\`slug\`);`
-    );
+    this.addSql(`CREATE UNIQUE INDEX auth_provider_slug_unique ON auth_provider (slug)`);
 
     // ============================================================================
     // TABLE: user_identity
     // ============================================================================
     this.addSql(`
-      create table \`user_identity\` (
-        \`id\` text not null,
-        \`created_at\` datetime not null,
-        \`updated_at\` datetime not null,
-        \`user_id\` text not null,
-        \`provider\` text not null,
-        \`provider_id\` text not null,
-        \`profile_data\` json null,
-        constraint \`user_identity_user_id_foreign\` foreign key(\`user_id\`) references \`user\`(\`id\`) on update cascade,
-        primary key (\`id\`)
+      CREATE TABLE user_identity (
+        id TEXT NOT NULL,
+        created_at DATETIME NOT NULL,
+        updated_at DATETIME NOT NULL,
+        user_id TEXT NOT NULL,
+        provider TEXT NOT NULL,
+        provider_id TEXT NOT NULL,
+        profile_data JSON,
+        CONSTRAINT user_identity_user_id_foreign FOREIGN KEY(user_id) REFERENCES user(id) ON UPDATE CASCADE,
+        PRIMARY KEY (id)
       )
     `);
-    this.addSql(`create index \`user_identity_user_id_index\` on \`user_identity\` (\`user_id\`);`);
+    this.addSql(`CREATE INDEX user_identity_user_id_index ON user_identity (user_id)`);
     this.addSql(
-      `create unique index \`user_identity_provider_provider_id_unique\` on \`user_identity\` (\`provider\`, \`provider_id\`);`
+      `CREATE UNIQUE INDEX user_identity_provider_provider_id_unique ON user_identity (provider, provider_id)`
     );
+  }
+
+  /**
+   * Seed default settings
+   */
+  private async seedSettings(em: EntityManager): Promise<void> {
+    const { SettingEntity } = await import('@/entities/Setting.entity');
+
+    // Check if settings already exist
+    const existing = await em.findOne(SettingEntity, { key: 'smtp_enabled' });
+    if (existing) {
+      return; // Settings already seeded
+    }
+
+    // Import UUID generator
+    const { v4: uuidv4 } = await import('uuid');
+
+    // Seed SMTP settings
+    const smtpSettings = [
+      {
+        id: uuidv4(),
+        key: 'smtp_enabled',
+        value: 'false',
+        description: 'Enable database SMTP configuration (overrides environment variables)',
+      },
+      {
+        id: uuidv4(),
+        key: 'smtp_host',
+        value: '',
+        description: 'SMTP server hostname',
+      },
+      {
+        id: uuidv4(),
+        key: 'smtp_port',
+        value: '587',
+        description: 'SMTP server port',
+      },
+      {
+        id: uuidv4(),
+        key: 'smtp_user',
+        value: '',
+        description: 'SMTP username',
+      },
+      {
+        id: uuidv4(),
+        key: 'smtp_pass',
+        value: '',
+        description: 'SMTP password (encrypted)',
+      },
+      {
+        id: uuidv4(),
+        key: 'smtp_from',
+        value: '',
+        description: 'SMTP from email address',
+      },
+      {
+        id: uuidv4(),
+        key: 'smtp_secure',
+        value: 'false',
+        description: 'Use TLS/SSL for SMTP connection',
+      },
+    ];
+
+    // Seed webhook settings
+    const webhookSettings = [
+      {
+        id: uuidv4(),
+        key: 'webhook_enabled',
+        value: 'false',
+        description: 'Enable global webhook notifications',
+      },
+      {
+        id: uuidv4(),
+        key: 'webhook_url',
+        value: '',
+        description: 'Global webhook URL for notifications',
+      },
+      {
+        id: uuidv4(),
+        key: 'webhook_secret',
+        value: '',
+        description: 'Secret for signing webhook payloads (HMAC-SHA256)',
+      },
+      {
+        id: uuidv4(),
+        key: 'webhook_events',
+        value: 'reminder,subscription,document',
+        description: 'Comma-separated list of event types to send',
+      },
+    ];
+
+    // Create all settings
+    for (const setting of [...smtpSettings, ...webhookSettings]) {
+      const entity = em.create(SettingEntity, setting as any);
+      em.persist(entity);
+    }
+
+    await em.flush();
   }
 }

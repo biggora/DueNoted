@@ -1,0 +1,77 @@
+# Docker Compose override for MySQL
+# Usage: docker-compose -f docker-compose.mysql.yml up
+
+services:
+  # DueNoted Application
+  duenoted:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        - JWT_SECRET=${JWT_SECRET}
+    container_name: duenoted
+    restart: unless-stopped
+    ports:
+      - '${APP_PORT:-3000}:3000'
+    volumes:
+      - ./data:/app/data # SQLite database directory
+      - app_logs:/app/logs
+    env_file:
+      - .env
+    environment:
+      - JWT_SECRET=${JWT_SECRET}
+      - DATABASE_URL=${DATABASE_URL}
+      - DB_TYPE=${DB_TYPE:-mysql}
+      # MySQL connection (when using mysql/mariadb)
+      - DB_HOST=${DB_HOST:-mysql}
+      - DB_PORT=${DB_PORT:-3306}
+      - DB_NAME=${DB_NAME:-duenoted}
+      - DB_USER=${DB_USER:-duenoted}
+      - DB_PASSWORD=${DB_PASSWORD:-duenoted_secure_password}
+    healthcheck:
+      test:
+        ['CMD', 'wget', '--no-verbose', '--tries=1', '--spider', 'http://localhost:3000/api/health']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    depends_on:
+      mysql:
+        condition: service_healthy
+        required: false
+
+  # Cron Job Service
+  cron:
+    image: curlimages/curl
+    container_name: duenoted_cron
+    restart: unless-stopped
+    depends_on:
+      duenoted:
+        condition: service_healthy
+    env_file:
+      - .env
+    entrypoint: >
+      /bin/sh -c "
+      echo 'Starting cron job looper...';
+      echo 'Cron schedule: ${CRON_SCHEDULE}';
+      while true; do
+        echo '[$(date)] Triggering reminder check...';
+        curl -fsS -X POST http://duenoted:3000/api/cron/check-reminders -H \"x-cron-secret: $$CRON_SECRET\" && echo ' ✓ Success' || echo ' ✗ Failed';
+        echo '[$(date)] Triggering subscription billing check...';
+        curl -fsS -X POST http://duenoted:3000/api/cron/check-subscription-billing -H \"x-cron-secret: $$CRON_SECRET\" && echo ' ✓ Success' || echo ' ✗ Failed';
+        echo '[$(date)] Triggering document expiry check...';
+        curl -fsS -X POST http://duenoted:3000/api/cron/check-document-expiry -H \"x-cron-secret: $$CRON_SECRET\" && echo ' ✓ Success' || echo ' ✗ Failed';
+        echo 'Sleeping for 600 seconds...';
+        sleep 600;
+      done
+      "
+
+volumes:
+  mysql_data:
+    driver: local
+  app_logs:
+    driver: local
+
+networks:
+  default:
+    name: duenoted_network

@@ -1,6 +1,6 @@
 import { NotFoundError } from '@/lib/errors';
 import { CategoryEntity } from '@/entities/Category.entity';
-import { BaseService } from './BaseService';
+import { BaseService } from '@/database/services/BaseService';
 
 /**
  * Category business logic
