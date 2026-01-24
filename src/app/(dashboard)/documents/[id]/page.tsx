@@ -33,6 +33,7 @@ import {
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
 import Link from 'next/link';
+import { clientLogger } from '@/lib/client-logger';
 
 export default function DocumentDetailsPage() {
   const router = useRouter();
@@ -57,7 +58,7 @@ export default function DocumentDetailsPage() {
         router.push('/documents');
       }
     } catch (err) {
-      console.error(err);
+      clientLogger.error('Failed to fetch document', { context: 'DocumentDetailsPage', err });
       router.push('/documents');
     } finally {
       setIsLoading(false);

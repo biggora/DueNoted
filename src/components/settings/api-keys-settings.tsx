@@ -19,6 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { clientLogger } from '@/lib/client-logger';
 import { toast } from 'sonner';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
@@ -57,7 +58,7 @@ export function ApiKeysSettings() {
         setKeys(data.data);
       }
     } catch (error) {
-      console.error('Failed to fetch API keys:', error);
+      clientLogger.error('Failed to fetch API keys', { context: 'ApiKeysSettings', error });
       toast.error('Failed to load API keys');
     } finally {
       setIsLoading(false);
@@ -85,7 +86,7 @@ export function ApiKeysSettings() {
         toast.error(data.message || 'Failed to create API key');
       }
     } catch (error) {
-      console.error('Failed to create API key:', error);
+      clientLogger.error('Failed to create API key', { context: 'ApiKeysSettings', error });
       toast.error('Failed to create API key');
     } finally {
       setIsCreating(false);
@@ -106,7 +107,7 @@ export function ApiKeysSettings() {
         toast.error('Failed to delete API key');
       }
     } catch (error) {
-      console.error('Failed to delete API key:', error);
+      clientLogger.error('Failed to delete API key', { context: 'ApiKeysSettings', error });
       toast.error('Failed to delete API key');
     } finally {
       setKeyToDelete(null);

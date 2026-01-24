@@ -9,6 +9,7 @@ import { ArrowRight, Search } from 'lucide-react';
 import { format } from 'date-fns';
 import { EmptyState } from '@/components/shared/empty-state';
 import { cn } from '@/lib/utils';
+import { clientLogger } from '@/lib/client-logger';
 
 interface Category {
   id: string;
@@ -46,7 +47,12 @@ export function RecentSubscriptions() {
           setSubscriptions(data.data);
         }
       })
-      .catch(console.error)
+      .catch((err) =>
+        clientLogger.error('Failed to fetch recent subscriptions', {
+          context: 'RecentSubscriptions',
+          err,
+        })
+      )
       .finally(() => setIsLoading(false));
   }, []);
 

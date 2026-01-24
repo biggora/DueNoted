@@ -5,6 +5,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { SUPPORTED_LOCALES, DEFAULT_LOCALE } from '@/config';
 import type { LocaleCode } from '@/config';
+import { logger } from '@/lib/logger';
 
 // Translation cache
 const translationsCache: Record<LocaleCode, Record<string, unknown>> = {} as Record<
@@ -38,7 +39,7 @@ function loadTranslations(locale: LocaleCode): Record<string, unknown> {
     translationsCache[locale] = JSON.parse(content);
     return translationsCache[locale];
   } catch (error) {
-    console.error(`Failed to load translations for locale ${locale}:`, error);
+    logger.error({ error, locale }, 'Failed to load translations');
     return {};
   }
 }

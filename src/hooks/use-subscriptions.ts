@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { toast } from 'sonner';
 import { BillingCycle } from '@/config';
 import { NEXT_BILLING_DATE, ITEMS_PER_PAGE } from '@/lib/constants';
+import { clientLogger } from '@/lib/client-logger';
 
 export interface Subscription {
   id: string;
@@ -79,7 +80,7 @@ export function useSubscriptions() {
           setTotalPages(data.pagination.pages);
         }
       } catch (err) {
-        console.error(err);
+        clientLogger.error('Failed to load subscriptions', { context: 'useSubscriptions', err });
         toast.error('Failed to load subscriptions');
       } finally {
         setIsLoading(false);
@@ -96,7 +97,7 @@ export function useSubscriptions() {
         setStats(data.data);
       }
     } catch (err) {
-      console.error(err);
+      clientLogger.error('Failed to fetch stats', { context: 'useSubscriptions', err });
     }
   }, []);
 
@@ -119,7 +120,7 @@ export function useSubscriptions() {
       }
     } catch (err) {
       toast.error('An error occurred');
-      console.error(err);
+      clientLogger.error('Failed to update subscription', { context: 'useSubscriptions', err });
       return null;
     }
   };
@@ -143,7 +144,7 @@ export function useSubscriptions() {
       }
     } catch (err) {
       toast.error('An error occurred');
-      console.error(err);
+      clientLogger.error('Failed to update subscription', { context: 'useSubscriptions', err });
       return null;
     }
   };
@@ -165,7 +166,7 @@ export function useSubscriptions() {
       }
     } catch (err) {
       toast.error('An error occurred');
-      console.error(err);
+      clientLogger.error('Failed to delete subscription', { context: 'useSubscriptions', err });
       return false;
     }
   };

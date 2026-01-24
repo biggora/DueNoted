@@ -25,6 +25,7 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Plus } from 'lucide-react';
+import { clientLogger } from '@/lib/client-logger';
 
 type ChartType = 'pie' | 'bar' | 'area';
 
@@ -68,7 +69,9 @@ export function CategoryChart() {
           setData(response.data.filter((item) => item.monthlyTotal > 0));
         }
       })
-      .catch(console.error)
+      .catch((err) =>
+        clientLogger.error('Failed to fetch category stats', { context: 'CategoryChart', err })
+      )
       .finally(() => {
         setIsLoading(false);
         setHasMounted(true);

@@ -19,6 +19,7 @@ import { useState, useEffect } from 'react';
 import { useLocale } from '@/providers/locale-provider';
 import { Loader2, User, Mail, Lock, Eye, EyeOff } from 'lucide-react';
 import { PasswordStrengthIndicator } from '@/components/shared/password-strength-indicator';
+import { clientLogger } from '@/lib/client-logger';
 
 export function RegisterForm() {
   const { register } = useAuth();
@@ -34,7 +35,9 @@ export function RegisterForm() {
       .then((data) => {
         if (data.success) setProviders(data.data);
       })
-      .catch((err) => console.error(err));
+      .catch((err) =>
+        clientLogger.error('Failed to load auth providers', { context: 'RegisterForm', err })
+      );
   }, []);
 
   const registerSchema = z.object({

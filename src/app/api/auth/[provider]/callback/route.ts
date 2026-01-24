@@ -12,6 +12,7 @@ import { logAuthAction, AuditAction } from '@/lib/audit-logger';
 import { randomBytes } from 'crypto';
 import * as bcrypt from 'bcrypt';
 import { DEFAULT_CURRENCY, DEFAULT_LOCALE, DEFAULT_THEME } from '@/lib/constants';
+import { logger } from '@/lib/logger';
 
 interface UserInfo {
   id: string;
@@ -118,7 +119,7 @@ export const GET = apiHandler(
 
       userInfo = { id, email, name, avatar };
     } catch (err) {
-      console.error('OAuth Error:', err);
+      logger.error({ err }, 'OAuth error');
       return NextResponse.redirect(new URL('/login?error=OAuthExchangeFailed', baseUrl));
     }
 

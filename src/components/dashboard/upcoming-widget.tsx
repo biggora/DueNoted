@@ -6,6 +6,7 @@ import { useLocale } from '@/providers/locale-provider';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/shared/empty-state';
 import { cn } from '@/lib/utils';
+import { clientLogger } from '@/lib/client-logger';
 
 interface UpcomingEvent {
   id: string;
@@ -36,7 +37,9 @@ export function UpcomingWidget() {
           setEvents(data.data);
         }
       })
-      .catch(console.error)
+      .catch((err) =>
+        clientLogger.error('Failed to fetch upcoming events', { context: 'UpcomingWidget', err })
+      )
       .finally(() => setIsLoading(false));
   }, []);
 

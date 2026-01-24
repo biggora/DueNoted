@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { toast } from 'sonner';
+import { clientLogger } from '@/lib/client-logger';
 
 export interface Category {
   id: string;
@@ -30,7 +31,7 @@ export function useCategories() {
       }
     } catch (err) {
       setError('An error occurred while fetching categories');
-      console.error(err);
+      clientLogger.error('Failed to fetch categories', { context: 'useCategories', err });
     } finally {
       setIsLoading(false);
     }
@@ -55,7 +56,7 @@ export function useCategories() {
       }
     } catch (err) {
       toast.error('An error occurred');
-      console.error(err);
+      clientLogger.error('Failed to create category', { context: 'useCategories', err });
       return null;
     }
   };
@@ -82,7 +83,7 @@ export function useCategories() {
       }
     } catch (err) {
       toast.error('An error occurred');
-      console.error(err);
+      clientLogger.error('Failed to update category', { context: 'useCategories', err });
       return null;
     }
   };
@@ -104,7 +105,7 @@ export function useCategories() {
       }
     } catch (err) {
       toast.error('An error occurred');
-      console.error(err);
+      clientLogger.error('Failed to delete category', { context: 'useCategories', err });
       return false;
     }
   };

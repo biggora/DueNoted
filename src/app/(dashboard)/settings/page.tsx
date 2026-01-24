@@ -16,6 +16,7 @@ import { PageHeader } from '@/components/shared/page-header';
 import { DEFAULT_CURRENCY } from '@/lib/constants';
 import { UserThemes, type LocaleCode } from '@/config';
 import { toast } from 'sonner';
+import { clientLogger } from '@/lib/client-logger';
 
 interface SubscriptionReminderDefault {
   leadTime: number;
@@ -80,7 +81,7 @@ export default function SettingsPage() {
         });
       }
     } catch (error) {
-      console.error('Failed to fetch user settings:', error);
+      clientLogger.error('Failed to fetch user settings', { context: 'SettingsPage', error });
     } finally {
       setIsLoading(false);
     }
@@ -102,7 +103,7 @@ export default function SettingsPage() {
         }
       }
     } catch (error) {
-      console.error('Failed to save settings:', error);
+      clientLogger.error('Failed to save settings', { context: 'SettingsPage', error });
       toast.error(t('settings.error', 'Failed to save settings'));
     } finally {
       setIsSaving(false);

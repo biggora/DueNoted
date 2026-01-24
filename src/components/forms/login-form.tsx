@@ -20,6 +20,7 @@ import { toast } from 'sonner';
 import { useState, useEffect } from 'react';
 import { useLocale } from '@/providers/locale-provider';
 import { Loader2, Mail, Lock, Eye, EyeOff } from 'lucide-react';
+import { clientLogger } from '@/lib/client-logger';
 
 export function LoginForm() {
   const { login } = useAuth();
@@ -35,7 +36,9 @@ export function LoginForm() {
       .then((data) => {
         if (data.success) setProviders(data.data);
       })
-      .catch((err) => console.error(err));
+      .catch((err) =>
+        clientLogger.error('Failed to load auth providers', { context: 'LoginForm', err })
+      );
   }, []);
 
   const loginSchema = z.object({

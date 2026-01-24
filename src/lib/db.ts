@@ -3,6 +3,7 @@ import { MikroORM, EntityManager } from '@mikro-orm/core';
 import { DatabaseContainer } from '@/database/DatabaseContainer';
 import config from '../../mikro-orm.config';
 import { isProd } from '@/lib/env';
+import { logger } from '@/lib/logger';
 
 let orm: MikroORM | undefined;
 
@@ -71,12 +72,12 @@ async function getLegacyORM(): Promise<MikroORM> {
         const migrator = globalForOrm.orm.getMigrator();
         const pending = await migrator.getPendingMigrations();
         if (pending.length > 0) {
-          console.log(`Running ${pending.length} pending migrations...`);
+          logger.info(`Running ${pending.length} pending migrations...`);
           await migrator.up();
-          console.log('Migrations completed successfully');
+          logger.info('Migrations completed successfully');
         }
       } catch (error) {
-        console.error('Migration error:', error);
+        logger.error({ error }, 'Migration error');
       }
 
       // Run default seeder after migrations in development
@@ -84,9 +85,9 @@ async function getLegacyORM(): Promise<MikroORM> {
         const { DatabaseSeeder } = await import('@/seeders/DatabaseSeeder');
         const seeder = globalForOrm.orm.getSeeder();
         await seeder.seed(DatabaseSeeder);
-        console.log('Default seeder completed successfully');
+        logger.info('Default seeder completed successfully');
       } catch (error) {
-        console.error('Seeder error:', error);
+        logger.error({ error }, 'Seeder error');
       }
     }
     return globalForOrm.orm;
@@ -101,12 +102,12 @@ async function getLegacyORM(): Promise<MikroORM> {
       const migrator = orm.getMigrator();
       const pending = await migrator.getPendingMigrations();
       if (pending.length > 0) {
-        console.log(`Running ${pending.length} pending migrations...`);
+        logger.info(`Running ${pending.length} pending migrations...`);
         await migrator.up();
-        console.log('Migrations completed successfully');
+        logger.info('Migrations completed successfully');
       }
     } catch (error) {
-      console.error('Migration error:', error);
+      logger.error({ error }, 'Migration error');
     }
 
     // Run default seeder after migrations
@@ -114,9 +115,9 @@ async function getLegacyORM(): Promise<MikroORM> {
       const { DatabaseSeeder } = await import('@/seeders/DatabaseSeeder');
       const seeder = orm.getSeeder();
       await seeder.seed(DatabaseSeeder);
-      console.log('Default seeder completed successfully');
+      logger.info('Default seeder completed successfully');
     } catch (error) {
-      console.error('Seeder error:', error);
+      logger.error({ error }, 'Seeder error');
       // Don't throw - allow app to start even if seeder fails
     }
   }

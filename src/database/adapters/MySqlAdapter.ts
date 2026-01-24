@@ -1,5 +1,5 @@
-import { DatabaseAdapter } from './DatabaseAdapter';
-import { ClientServerConfig } from '../types/ConnectionConfig';
+import { DatabaseAdapter } from '@/database/adapters/DatabaseAdapter';
+import { ClientServerConfig } from '@/database/types/ConnectionConfig';
 import { MySqlDriver } from '@mikro-orm/mysql';
 
 export class MySqlAdapter implements DatabaseAdapter {

@@ -9,7 +9,6 @@ yarn-error.log*
 # Testing
 coverage
 *.test.ts
-*.test.tsx
 *.spec.ts
 *.spec.tsx
 e2e
@@ -18,19 +17,14 @@ test-results/
 
 # Next.js
 .next/
-out/
-standalone
 
 # Build artifacts
 .build/
 .swc/
-**/bin
 **/obj
-**/out
 
 # IDE/Editor files
 .idea/
-.vscode/
 *.code-workspace
 *.suo
 *.user
@@ -43,7 +37,6 @@ standalone
 .dockerignore
 Dockerfile
 docker-compose*.yml
-.dockerignore
 
 # Documentation
 README.md
@@ -52,6 +45,7 @@ CHANGELOG.md
 DOCKER.md
 MIGRATION.md
 CLAUDE.md
+GEMINI.md
 
 # Environment
 .env

@@ -17,6 +17,7 @@ import {
   endOfWeek,
   isToday,
 } from 'date-fns';
+import { clientLogger } from '@/lib/client-logger';
 
 interface UpcomingEvent {
   id: string;
@@ -47,7 +48,12 @@ export function ExpirationCalendar() {
           setEvents(data.data);
         }
       })
-      .catch(console.error)
+      .catch((err) =>
+        clientLogger.error('Failed to fetch upcoming events', {
+          context: 'ExpirationCalendar',
+          err,
+        })
+      )
       .finally(() => setIsLoading(false));
   }, []);
 

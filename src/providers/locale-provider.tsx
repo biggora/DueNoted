@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { DEFAULT_LOCALE, type LocaleCode } from '@/config';
+import { clientLogger } from '@/lib/client-logger';
 
 interface LocaleContextType {
   locale: LocaleCode;
@@ -16,12 +17,20 @@ const loadTranslations = async (locale: LocaleCode) => {
   try {
     const response = await fetch(`/locales/${locale}.json`);
     if (!response.ok) {
-      console.error(`Failed to load translations for ${locale}:Status ${response.status}`);
+      clientLogger.error(`Failed to load translations for ${locale}: Status ${response.status}`, {
+        context: 'LocaleProvider',
+        locale,
+        status: response.status,
+      });
       return {};
     }
     return await response.json();
   } catch (error) {
-    console.error(`Error loading translations for ${locale}:`, error);
+    clientLogger.error(`Error loading translations for ${locale}`, {
+      context: 'LocaleProvider',
+      locale,
+      error,
+    });
     return {};
   }
 };

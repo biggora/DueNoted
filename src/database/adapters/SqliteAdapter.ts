@@ -1,5 +1,5 @@
-import { DatabaseAdapter } from './DatabaseAdapter';
-import { SqliteConfig } from '../types/ConnectionConfig';
+import { DatabaseAdapter } from '@/database/adapters/DatabaseAdapter';
+import { SqliteConfig } from '@/database/types/ConnectionConfig';
 import { SqliteDriver } from '@mikro-orm/sqlite';
 
 export class SqliteAdapter implements DatabaseAdapter {

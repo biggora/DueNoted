@@ -5,6 +5,7 @@ import { useLocale } from '@/providers/locale-provider';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { addDays, isWithinInterval } from 'date-fns';
+import { clientLogger } from '@/lib/client-logger';
 
 interface UpcomingEvent {
   id: string;
@@ -39,7 +40,12 @@ export function ExpirationVolumeChart() {
           setEvents(data.data);
         }
       })
-      .catch(console.error)
+      .catch((err) =>
+        clientLogger.error('Failed to fetch upcoming events', {
+          context: 'ExpirationVolumeChart',
+          err,
+        })
+      )
       .finally(() => setIsLoading(false));
   }, []);
 

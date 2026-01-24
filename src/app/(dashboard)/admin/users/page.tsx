@@ -14,6 +14,7 @@ import { LocaleCode, UserTheme } from '@/config';
 import { DataTable } from '@/components/shared/data-table';
 import { FormModal } from '@/components/shared/form-modal';
 import { ConfirmationDialog } from '@/components/shared/confirmation-dialog';
+import { clientLogger } from '@/lib/client-logger';
 
 interface User {
   id: string;
@@ -54,7 +55,7 @@ export default function AdminUsersPage() {
         setUsers(data.data);
       }
     } catch (error) {
-      console.error('Failed to fetch users:', error);
+      clientLogger.error('Failed to fetch users', { context: 'AdminUsersPage', error });
     } finally {
       setIsLoading(false);
     }
@@ -79,7 +80,7 @@ export default function AdminUsersPage() {
         toast.error(data.message || t('admin.toasts.failedDelete', 'Failed to delete user'));
       }
     } catch (error) {
-      console.error('Failed to delete user:', error);
+      clientLogger.error('Failed to delete user', { context: 'AdminUsersPage', error });
       toast.error(t('admin.toasts.failedDelete', 'Failed to delete user'));
     } finally {
       setDeletingId(null);
@@ -107,7 +108,7 @@ export default function AdminUsersPage() {
         toast.error(data.message || t('admin.toasts.failedCreate', 'Failed to create user'));
       }
     } catch (error) {
-      console.error('Failed to create user:', error);
+      clientLogger.error('Failed to create user', { context: 'AdminUsersPage', error });
       toast.error(t('admin.toasts.failedCreate', 'Failed to create user'));
     } finally {
       setIsSubmitting(false);
@@ -133,7 +134,7 @@ export default function AdminUsersPage() {
         toast.error(data.message || t('admin.toasts.failedUpdate', 'Failed to update user'));
       }
     } catch (error) {
-      console.error('Failed to update user:', error);
+      clientLogger.error('Failed to update user', { context: 'AdminUsersPage', error });
       toast.error(t('admin.toasts.failedUpdate', 'Failed to update user'));
     } finally {
       setIsSubmitting(false);

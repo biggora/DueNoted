@@ -12,6 +12,7 @@ import { FormModal } from '@/components/shared/form-modal';
 import { ConfirmationDialog } from '@/components/shared/confirmation-dialog';
 import { ProviderForm, ProviderFormValues } from '@/components/forms/provider-form';
 import { toast } from 'sonner';
+import { clientLogger } from '@/lib/client-logger';
 
 interface AuthProvider {
   id: string;
@@ -48,7 +49,7 @@ export default function AdminIntegrationsPage() {
       const json = await res.json();
       setProviders(json.data);
     } catch (error) {
-      console.error('Failed to fetch integrations:', error);
+      clientLogger.error('Failed to fetch integrations', { context: 'IntegrationsPage', error });
       toast.error('Failed to load integrations');
     } finally {
       setLoading(false);

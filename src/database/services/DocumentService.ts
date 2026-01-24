@@ -45,11 +45,9 @@ export class DocumentService extends BaseService {
     const repos = await this.getRepositories();
     const filter = { user: userId };
 
-    const result = await repos.document.findAndCount(filter, pagination, {
+    return await repos.document.findAndCount(filter, pagination, {
       orderBy: { expiryDate: 'ASC' },
     });
-
-    return result;
   }
 
   // Additional methods can be added as needed

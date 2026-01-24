@@ -6,6 +6,7 @@ import { processDocuments } from '@/lib/cron/documents';
 import { processReminders } from '@/lib/cron/reminders';
 import { CronResult } from '@/lib/cron/types';
 import { setSetting } from '@/lib/settings';
+import { logger } from '@/lib/logger';
 
 /**
  * @swagger
@@ -88,7 +89,7 @@ export const POST = apiHandler(async (req) => {
   try {
     await setSetting('system_cron_last_run', new Date().toISOString());
   } catch (err) {
-    console.error('Failed to update cron system status', err);
+    logger.error({ err }, 'Failed to update cron system status');
   }
 
   return NextResponse.json({

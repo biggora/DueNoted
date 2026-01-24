@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import { format, isToday, isTomorrow } from 'date-fns';
 import Link from 'next/link';
 import { EmptyState } from '@/components/shared/empty-state';
+import { clientLogger } from '@/lib/client-logger';
 
 interface UpcomingEvent {
   id: string;
@@ -190,7 +191,9 @@ export function NotificationFeed() {
           setEvents(data.data);
         }
       })
-      .catch(console.error)
+      .catch((err) =>
+        clientLogger.error('Failed to fetch upcoming events', { context: 'NotificationFeed', err })
+      )
       .finally(() => setIsLoading(false));
   }, []);
 

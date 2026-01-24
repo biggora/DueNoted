@@ -6,6 +6,7 @@ import { useLocale } from '@/providers/locale-provider';
 import { useCurrencyFormat } from '@/hooks/use-currency-format';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatCard } from '@/components/shared/stat-card';
+import { clientLogger } from '@/lib/client-logger';
 
 interface SummaryStats {
   monthlyTotal: number;
@@ -39,7 +40,9 @@ export function DashboardStatsCards() {
           setStats(data.data);
         }
       })
-      .catch(console.error)
+      .catch((err) =>
+        clientLogger.error('Failed to fetch stats', { context: 'DashboardStatsCards', err })
+      )
       .finally(() => setIsLoading(false));
   }, []);
 

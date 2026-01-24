@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { toast } from 'sonner';
+import { clientLogger } from '@/lib/client-logger';
 
 export type ReminderPriority = 'low' | 'medium' | 'high';
 
@@ -47,7 +48,7 @@ export function useReminders(
         setTotal(data.pagination.total);
       }
     } catch (err) {
-      console.error(err);
+      clientLogger.error('Failed to load reminders', { context: 'useReminders', err });
       toast.error('Failed to load reminders');
     } finally {
       setIsLoading(false);
@@ -73,7 +74,7 @@ export function useReminders(
       }
     } catch (err) {
       toast.error('An error occurred');
-      console.error(err);
+      clientLogger.error('Failed to update reminder', { context: 'useReminders', err });
       return null;
     }
   };
@@ -101,7 +102,7 @@ export function useReminders(
       }
     } catch (err) {
       toast.error('An error occurred');
-      console.error(err);
+      clientLogger.error('Failed to update reminder', { context: 'useReminders', err });
       return null;
     }
   };
@@ -127,7 +128,7 @@ export function useReminders(
       }
     } catch (err) {
       toast.error('An error occurred');
-      console.error(err);
+      clientLogger.error('Failed to delete reminder', { context: 'useReminders', err });
       return false;
     }
   };

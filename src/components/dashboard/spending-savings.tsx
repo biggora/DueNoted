@@ -6,6 +6,7 @@ import { useLocale } from '@/providers/locale-provider';
 import { DEFAULT_CURRENCY } from '@/lib/constants';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
+import { clientLogger } from '@/lib/client-logger';
 
 interface SummaryStats {
   monthlyTotal: number;
@@ -34,7 +35,9 @@ export function SpendingSavings() {
           setStats(data.data);
         }
       })
-      .catch(console.error)
+      .catch((err) =>
+        clientLogger.error('Failed to fetch spending stats', { context: 'SpendingSavings', err })
+      )
       .finally(() => setIsLoading(false));
   }, []);
 

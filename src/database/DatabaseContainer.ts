@@ -7,6 +7,7 @@ import { MySqlAdapter } from './adapters/MySqlAdapter';
 import { DatabaseAdapter } from './adapters/DatabaseAdapter';
 import { DatabaseFactory } from './DatabaseFactory';
 import { DatabaseSeeder } from '@/seeders/DatabaseSeeder';
+import { logger } from '@/lib/logger';
 
 /**
  * Database container manages ORM lifecycle and provides database services
@@ -42,12 +43,12 @@ export class DatabaseContainer {
       const migrator = orm.getMigrator();
       const pending = await migrator.getPendingMigrations();
       if (pending.length > 0) {
-        console.log(`Running ${pending.length} pending migrations...`);
+        logger.info(`Running ${pending.length} pending migrations...`);
         await migrator.up();
-        console.log('Migrations completed successfully');
+        logger.info('Migrations completed successfully');
       }
     } catch (error) {
-      console.error('Migration error:', error);
+      logger.error({ error }, 'Migration error');
       // Don't throw - allow app to start even if migrations fail
       // Admin can run migrations manually
     }
@@ -56,9 +57,9 @@ export class DatabaseContainer {
     try {
       const seeder = orm.getSeeder();
       await seeder.seed(DatabaseSeeder);
-      console.log('Default seeder completed successfully');
+      logger.info('Default seeder completed successfully');
     } catch (error) {
-      console.error('Seeder error:', error);
+      logger.error({ error }, 'Seeder error');
       // Don't throw - allow app to start even if seeder fails
     }
 

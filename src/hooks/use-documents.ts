@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { toast } from 'sonner';
 import { ITEMS_PER_PAGE } from '@/lib/constants';
 import type { DocumentType } from '@/config';
+import { clientLogger } from '@/lib/client-logger';
 
 export interface Document {
   id: string;
@@ -71,7 +72,7 @@ export function useDocuments() {
           setTotalPages(data.pagination.pages);
         }
       } catch (err) {
-        console.error(err);
+        clientLogger.error('Failed to load documents', { context: 'useDocuments', err });
         toast.error('Failed to load documents');
       } finally {
         setIsLoading(false);
@@ -88,7 +89,7 @@ export function useDocuments() {
         setStats(data.data);
       }
     } catch (err) {
-      console.error(err);
+      clientLogger.error('Failed to fetch stats', { context: 'useDocuments', err });
     }
   }, []);
 
@@ -111,7 +112,7 @@ export function useDocuments() {
       }
     } catch (err) {
       toast.error('An error occurred');
-      console.error(err);
+      clientLogger.error('Failed to update document', { context: 'useDocuments', err });
       return null;
     }
   };
@@ -135,7 +136,7 @@ export function useDocuments() {
       }
     } catch (err) {
       toast.error('An error occurred');
-      console.error(err);
+      clientLogger.error('Failed to update document', { context: 'useDocuments', err });
       return null;
     }
   };
@@ -157,7 +158,7 @@ export function useDocuments() {
       }
     } catch (err) {
       toast.error('An error occurred');
-      console.error(err);
+      clientLogger.error('Failed to delete document', { context: 'useDocuments', err });
       return false;
     }
   };

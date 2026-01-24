@@ -14,6 +14,7 @@ import { useLocale } from '@/providers/locale-provider';
 import { useDocumentTitle } from '@/hooks/use-document-title';
 import { PageHeader } from '@/components/shared/page-header';
 import type { ReminderDefaults } from '@/lib/settings';
+import { clientLogger } from '@/lib/client-logger';
 
 interface SmtpConfig {
   enabled: boolean;
@@ -56,7 +57,7 @@ export default function AdminSettingsPage() {
       const data = await res.json();
       setSettings(data.data);
     } catch (error) {
-      console.error('Failed to fetch settings:', error);
+      clientLogger.error('Failed to fetch admin settings', { context: 'AdminSettingsPage', error });
     } finally {
       setLoading(false);
     }

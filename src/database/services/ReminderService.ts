@@ -45,11 +45,9 @@ export class ReminderService extends BaseService {
     const repos = await this.getRepositories();
     const filter = { user: userId };
 
-    const result = await repos.reminder.findAndCount(filter, pagination, {
+    return await repos.reminder.findAndCount(filter, pagination, {
       orderBy: { dueDate: 'ASC' },
     });
-
-    return result;
   }
 
   // Additional methods can be added as needed

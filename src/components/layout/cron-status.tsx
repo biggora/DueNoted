@@ -5,6 +5,7 @@ import { Activity } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { formatDistanceToNow } from 'date-fns';
+import { clientLogger } from '@/lib/client-logger';
 
 export function CronStatus() {
   const [lastRun, setLastRun] = useState<string | null>(null);
@@ -36,7 +37,7 @@ export function CronStatus() {
           }
         }
       } catch (error) {
-        console.error('Failed to check cron status', error);
+        clientLogger.error('Failed to check cron status', { context: 'CronStatus', error });
         setStatus('error');
       } finally {
         setLoading(false);

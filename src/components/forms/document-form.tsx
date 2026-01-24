@@ -38,6 +38,7 @@ import {
 import { useLocale } from '@/providers/locale-provider';
 import type { Document } from '@/hooks/use-documents';
 import type { ReminderDefaults } from '@/lib/settings';
+import { clientLogger } from '@/lib/client-logger';
 
 // Define type based on a static schema for export
 const _staticSchema = z.object({
@@ -185,7 +186,9 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
           setCustomTypes(userTypes);
         }
       })
-      .catch((err: unknown) => console.error('Failed to fetch types', err));
+      .catch((err: unknown) =>
+        clientLogger.error('Failed to fetch document types', { context: 'DocumentForm', err })
+      );
   }, []);
 
   const availableTypes = [...defaultTypes, ...customTypes];

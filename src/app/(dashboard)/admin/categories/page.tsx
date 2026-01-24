@@ -11,6 +11,7 @@ import { useDocumentTitle } from '@/hooks/use-document-title';
 import { FormModal } from '@/components/shared/form-modal';
 import { ConfirmationDialog } from '@/components/shared/confirmation-dialog';
 import { SortableCategoryList } from '@/components/admin/sortable-category-list';
+import { clientLogger } from '@/lib/client-logger';
 
 interface Category {
   id: string;
@@ -44,7 +45,7 @@ export default function AdminCategoriesPage() {
         setCategories(data.data.filter((cat: Category) => cat.isSystem));
       }
     } catch (error) {
-      console.error('Failed to fetch categories:', error);
+      clientLogger.error('Failed to fetch categories', { context: 'AdminCategoriesPage', error });
     } finally {
       setIsLoading(false);
     }
@@ -78,7 +79,7 @@ export default function AdminCategoriesPage() {
         fetchCategories(); // Revert on failure
       }
     } catch (error) {
-      console.error('Failed to reorder categories:', error);
+      clientLogger.error('Failed to reorder categories', { context: 'AdminCategoriesPage', error });
       toast.error(t('admin.toasts.failedReorder', 'Failed to save category order'));
       fetchCategories(); // Revert on failure
     }
@@ -101,7 +102,7 @@ export default function AdminCategoriesPage() {
         );
       }
     } catch (error) {
-      console.error('Failed to delete category:', error);
+      clientLogger.error('Failed to delete category', { context: 'AdminCategoriesPage', error });
       toast.error(t('admin.toasts.failedDeleteCategory', 'Failed to delete category'));
     } finally {
       setDeletingId(null);
@@ -131,7 +132,7 @@ export default function AdminCategoriesPage() {
         );
       }
     } catch (error) {
-      console.error('Failed to create category:', error);
+      clientLogger.error('Failed to create category', { context: 'AdminCategoriesPage', error });
       toast.error(t('admin.toasts.failedCreateCategory', 'Failed to create category'));
     } finally {
       setIsSubmitting(false);
@@ -159,7 +160,7 @@ export default function AdminCategoriesPage() {
         );
       }
     } catch (error) {
-      console.error('Failed to update category:', error);
+      clientLogger.error('Failed to update category', { context: 'AdminCategoriesPage', error });
       toast.error(t('admin.toasts.failedUpdateCategory', 'Failed to update category'));
     } finally {
       setIsSubmitting(false);
