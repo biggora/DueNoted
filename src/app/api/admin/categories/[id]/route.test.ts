@@ -9,7 +9,7 @@ vi.mock('next/headers');
 describe('/api/admin/categories/[id]', () => {
   const mockEM = {
     findOne: vi.fn(),
-    persist: vi.fn(),
+    persist: vi.fn(() => mockEM),
     flush: vi.fn(),
     removeAndFlush: vi.fn(),
   };

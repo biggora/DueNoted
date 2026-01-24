@@ -21,7 +21,7 @@ describe('POST /api/auth/forgot-password', () => {
     findOne: vi.fn(),
     nativeUpdate: vi.fn(),
     create: vi.fn(),
-    persist: vi.fn(),
+    persist: vi.fn(() => mockEM),
     flush: vi.fn(),
   };
 

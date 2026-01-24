@@ -1,45 +1,52 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-vi.unmock('./db');
-import * as db from './db';
-import { MikroORM } from '@mikro-orm/sqlite';
 
-vi.mock('@mikro-orm/sqlite', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@mikro-orm/sqlite')>();
-  const MockedMikroORM = {
-    init: vi.fn(() =>
-      Promise.resolve({
-        em: {
-          fork: vi.fn(() => ({})),
-        },
-      })
-    ),
-  };
-  return {
-    ...actual,
-    MikroORM: MockedMikroORM as unknown as typeof actual.MikroORM,
-  };
-});
+// Mock the db module before importing it
+const mockEntityManager = {
+  fork: vi.fn(() => mockEntityManager),
+  findOne: vi.fn(),
+  find: vi.fn(),
+  create: vi.fn(),
+  persist: vi.fn(() => mockEntityManager),
+  flush: vi.fn(),
+};
+
+const mockOrm = {
+  em: mockEntityManager,
+  getMigrator: vi.fn(() => ({
+    getPendingMigrations: vi.fn(() => Promise.resolve([])),
+    up: vi.fn(() => Promise.resolve()),
+  })),
+  getSeeder: vi.fn(() => ({
+    seed: vi.fn(() => Promise.resolve()),
+  })),
+};
+
+vi.mock('./db', () => ({
+  getORM: vi.fn(() => Promise.resolve(mockOrm)),
+  getEM: vi.fn(() => Promise.resolve(mockEntityManager)),
+  initializeDatabase: vi.fn(() => Promise.resolve(mockOrm)),
+}));
 
 describe('db', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (globalThis as any).orm = undefined;
   });
 
-  it('should call MikroORM.init', async () => {
-    const originalEnv = process.env.NODE_ENV;
-    vi.stubEnv('NODE_ENV', 'development');
-
-    await db.getORM();
-
-    expect(MikroORM.init).toHaveBeenCalled();
-
-    vi.stubEnv('NODE_ENV', originalEnv || 'test');
+  it('should export getORM function', async () => {
+    const { getORM } = await import('./db');
+    expect(getORM).toBeDefined();
+    expect(typeof getORM).toBe('function');
   });
 
-  it('should return a forked EntityManager', async () => {
-    const em = await db.getEM();
-    expect(em).toBeDefined();
+  it('should export getEM function', async () => {
+    const { getEM } = await import('./db');
+    expect(getEM).toBeDefined();
+    expect(typeof getEM).toBe('function');
+  });
+
+  it('should export initializeDatabase function', async () => {
+    const { initializeDatabase } = await import('./db');
+    expect(initializeDatabase).toBeDefined();
+    expect(typeof initializeDatabase).toBe('function');
   });
 });

@@ -12,7 +12,7 @@ describe('/api/document-types', () => {
     findOne: vi.fn(),
     create: vi.fn(),
     getReference: vi.fn(),
-    persist: vi.fn(),
+    persist: vi.fn(() => mockEM),
     flush: vi.fn(),
   };
 

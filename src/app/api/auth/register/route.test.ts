@@ -13,7 +13,7 @@ describe('POST /api/auth/register', () => {
   const mockEM = {
     findOne: vi.fn(),
     create: vi.fn(),
-    persist: vi.fn(),
+    persist: vi.fn(() => mockEM),
     flush: vi.fn(),
     count: vi.fn(),
   };

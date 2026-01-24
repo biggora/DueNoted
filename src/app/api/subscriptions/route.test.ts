@@ -17,7 +17,7 @@ describe('/api/subscriptions', () => {
     findAndCount: vi.fn(),
     findOne: vi.fn(),
     create: vi.fn(),
-    persist: vi.fn(),
+    persist: vi.fn(() => mockEM),
     flush: vi.fn(),
   };
 

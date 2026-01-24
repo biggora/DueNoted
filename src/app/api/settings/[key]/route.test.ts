@@ -9,7 +9,7 @@ vi.mock('next/headers');
 describe('PATCH /api/settings/[key]', () => {
   const mockEM = {
     findOne: vi.fn(),
-    persist: vi.fn(),
+    persist: vi.fn(() => mockEM),
     flush: vi.fn(),
   };
 

@@ -13,7 +13,7 @@ vi.mock('@/lib/password', () => ({
 describe('PATCH /api/auth/me/password', () => {
   const mockEM = {
     findOne: vi.fn(),
-    persist: vi.fn(),
+    persist: vi.fn(() => mockEM),
     flush: vi.fn(),
   };
 
