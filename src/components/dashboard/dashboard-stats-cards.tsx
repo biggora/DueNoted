@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { CreditCard, FileText, DollarSign, Calendar } from 'lucide-react';
 import { useLocale } from '@/providers/locale-provider';
-import { DEFAULT_CURRENCY } from '@/lib/constants';
+import { useCurrencyFormat } from '@/hooks/use-currency-format';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatCard } from '@/components/shared/stat-card';
 
@@ -28,7 +28,8 @@ interface ApiResponse {
 export function DashboardStatsCards() {
   const [stats, setStats] = useState<SummaryStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const { t, locale } = useLocale();
+  const { t } = useLocale();
+  const { formatCurrency } = useCurrencyFormat();
 
   useEffect(() => {
     fetch('/api/stats/summary')
@@ -41,15 +42,6 @@ export function DashboardStatsCards() {
       .catch(console.error)
       .finally(() => setIsLoading(false));
   }, []);
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat(locale === 'ru' ? 'ru-RU' : 'en-US', {
-      style: 'currency',
-      currency: DEFAULT_CURRENCY,
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(amount);
-  };
 
   if (isLoading) {
     return (
@@ -81,32 +73,32 @@ export function DashboardStatsCards() {
       value: stats?.activeCount || 0,
       subtext: t('dashboard.activeSubscriptions', 'active subscriptions'),
       icon: CreditCard,
-      iconBgClass: 'bg-teal-100 dark:bg-teal-900/30',
-      iconColorClass: 'text-teal-600 dark:text-teal-400',
+      iconBgClass: 'bg-chart-1/20',
+      iconColorClass: 'text-teal-700 dark:text-teal-300',
     },
     {
       label: t('common.documents', 'Documents'),
       value: stats?.documentCount || 0,
       subtext: expiredText,
       icon: FileText,
-      iconBgClass: 'bg-orange-100 dark:bg-orange-900/30',
-      iconColorClass: 'text-orange-600 dark:text-orange-400',
+      iconBgClass: 'bg-chart-2/20',
+      iconColorClass: 'text-orange-700 dark:text-orange-300',
     },
     {
       label: t('dashboard.month', 'Month'),
       value: formatCurrency(stats?.monthlyTotal || 0),
       subtext: t('dashboard.monthlySpending', 'Monthly Spending'),
       icon: DollarSign,
-      iconBgClass: 'bg-yellow-100 dark:bg-yellow-900/30',
-      iconColorClass: 'text-yellow-600 dark:text-yellow-400',
+      iconBgClass: 'bg-chart-4/20',
+      iconColorClass: 'text-amber-700 dark:text-amber-300',
     },
     {
       label: t('dashboard.year', 'Year'),
       value: formatCurrency(stats?.yearlyTotal || 0),
       subtext: t('dashboard.yearlySpending', 'Yearly Spending'),
       icon: Calendar,
-      iconBgClass: 'bg-teal-100 dark:bg-teal-900/30',
-      iconColorClass: 'text-teal-600 dark:text-teal-400',
+      iconBgClass: 'bg-chart-3/20',
+      iconColorClass: 'text-sky-700 dark:text-sky-300',
     },
   ];
 

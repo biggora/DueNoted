@@ -6,8 +6,8 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-plus-jakarta-sans);
+  --font-mono: var(--font-plus-jakarta-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -51,26 +51,26 @@
 :root {
   --radius: 0.75rem;
 
-  /* Note Me - Light Theme (Teal & Gray) */
-  --background: hsl(210 20% 98%); /* Gray-50 */
-  --foreground: hsl(221 39% 11%); /* Gray-900 */
+  /* DueNoted - Light Theme (Glassmorphism: Teal) */
+  --background: hsl(168 80% 95%); /* Teal-50 #F0FDFA */
+  --foreground: hsl(173 40% 20%); /* Teal-900 #134E4A */
 
   --card: hsl(0 0% 100%); /* White */
-  --card-foreground: hsl(221 39% 11%); /* Gray-900 */
+  --card-foreground: hsl(173 40% 20%); /* Teal-900 #134E4A */
 
   --popover: hsl(0 0% 100%);
-  --popover-foreground: hsl(221 39% 11%);
+  --popover-foreground: hsl(173 40% 20%);
 
-  --primary: hsl(175 77% 31%); /* Teal-600 */
+  --primary: hsl(175 77% 31%); /* Teal-600 #0D9488 */
   --primary-foreground: hsl(0 0% 100%);
 
-  --secondary: hsl(210 40% 96.1%); /* Gray-100 equivalent for secondary */
-  --secondary-foreground: hsl(221 39% 11%);
+  --secondary: hsl(170 70% 45%); /* Teal-500 #14B8A6 */
+  --secondary-foreground: hsl(0 0% 100%);
 
-  --muted: hsl(220 14% 96%); /* Gray-100 */
-  --muted-foreground: hsl(220 10% 40%); /* Gray-600 equivalent for better contrast */
+  --muted: hsl(170 30% 92%); /* Light teal */
+  --muted-foreground: hsl(173 30% 30%); /* Dark teal for text */
 
-  --accent: hsl(220 14% 96%); /* Gray-100 */
+  --accent: hsl(170 30% 92%); /* Light teal */
   --accent-foreground: hsl(175 77% 31%); /* Teal-600 */
 
   --destructive: hsl(0 84.2% 60.2%);
@@ -79,8 +79,8 @@
   --warning: hsl(38 92% 50%);
   --success: hsl(142.1 76.2% 36.3%);
 
-  --border: hsl(220 13% 91%); /* Gray-200 */
-  --input: hsl(220 13% 91%); /* Gray-200 */
+  --border: hsl(170 20% 88%); /* Subtle teal border */
+  --input: hsl(170 20% 88%);
   --ring: hsl(175 77% 31%); /* Teal-600 */
 
   --chart-1: hsl(173 58% 39%); /* Teal */
@@ -101,7 +101,7 @@
 }
 
 .dark {
-  /* Note Me - Dark Theme */
+  /* DueNoted - Dark Theme */
   --background: hsl(221 39% 11%); /* Gray-900 */
   --foreground: hsl(210 20% 98%); /* Gray-50 */
 
@@ -166,15 +166,57 @@
 }
 
 @layer utilities {
+  /* Glassmorphism card - primary card style */
+  .glass-card {
+    @apply transition-all duration-200 ease-out cursor-pointer;
+    @apply bg-white/80 dark:bg-card/80 backdrop-blur-md;
+    @apply border border-border/50;
+    @apply rounded-2xl shadow-md hover:shadow-lg hover:-translate-y-0.5;
+  }
+
+  /* Premium card - enhanced hover effect for featured content */
   .premium-card {
-    @apply transition-all duration-300 hover:shadow-xl hover:-translate-y-1 border border-border/50 bg-card/80 backdrop-blur-md;
+    @apply transition-all duration-200 ease-out cursor-pointer;
+    @apply bg-gradient-to-br from-white/90 to-white/70 dark:from-card/90 dark:to-card/70;
+    @apply backdrop-blur-lg border border-border/50;
+    @apply rounded-2xl shadow-md hover:shadow-xl hover:-translate-y-1;
   }
 
+  /* Glass effect - for overlays and modals */
   .glass-effect {
-    @apply bg-white/10 dark:bg-black/10 backdrop-blur-lg border border-white/20 dark:border-white/10;
+    @apply bg-white/60 dark:bg-black/40 backdrop-blur-xl;
+    @apply border border-white/20 dark:border-white/10;
   }
 
+  /* Text gradient - for hero text and highlights */
   .text-gradient {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-teal-500 to-cyan-500;
+    @apply bg-clip-text text-transparent;
+    @apply bg-gradient-to-r from-primary via-secondary to-accent;
+  }
+
+  /* Subtle gradient background */
+  .gradient-bg {
+    @apply bg-gradient-to-br from-background via-background to-secondary/10;
+  }
+
+  /* Interactive card hover - for clickable cards */
+  .card-interactive {
+    @apply cursor-pointer transition-all duration-200 ease-out;
+    @apply hover:bg-accent hover:shadow-md active:scale-[0.98];
+  }
+
+  /* Focus visible styles - for accessibility */
+  .focus-ring {
+    @apply outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2;
+  }
+
+  /* Smooth fade in animation */
+  .fade-in {
+    @apply animate-in fade-in duration-300;
+  }
+
+  /* Slide up animation */
+  .slide-up {
+    @apply animate-in slide-in-from-bottom duration-300;
   }
 }

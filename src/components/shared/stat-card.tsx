@@ -58,7 +58,7 @@ export function StatCard({
   return (
     <div
       className={cn(
-        'bg-card rounded-xl border border-border p-5 flex items-start gap-4 hover:shadow-md transition-shadow',
+        'bg-card/80 backdrop-blur-md border border-border/50 rounded-2xl shadow-md p-5 flex items-center gap-4 transition-all duration-200 ease-out',
         borderColorClass,
         className
       )}

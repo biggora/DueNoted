@@ -10,6 +10,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Badge } from '@/components/ui/badge';
 import { format, isPast, isToday } from 'date-fns';
 import { useLocale } from '@/providers/locale-provider';
 
@@ -20,10 +21,10 @@ interface ReminderItemProps {
   onDelete: (id: string) => void;
 }
 
-const PRIORITY_COLORS = {
-  low: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400',
-  medium: 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400',
-  high: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400',
+const PRIORITY_BADGE_VARIANTS = {
+  low: 'secondary' as const,
+  medium: 'outline' as const,
+  high: 'destructive' as const,
 };
 
 export function ReminderItem({ reminder, onToggle, onEdit, onDelete }: ReminderItemProps) {
@@ -37,17 +38,17 @@ export function ReminderItem({ reminder, onToggle, onEdit, onDelete }: ReminderI
   return (
     <div
       className={cn(
-        'group flex items-center justify-between p-4 bg-card border rounded-xl transition-all hover:shadow-sm',
+        'glass-card group flex items-center justify-between p-4',
         reminder.isCompleted && 'opacity-60 grayscale-[0.5]'
       )}
     >
-      <div className="flex items-center gap-4 flex-1">
+      <div className="flex items-center gap-4 flex-1 min-w-0">
         <button
           onClick={() => onToggle(reminder.id, reminder.isCompleted)}
-          className="text-muted-foreground hover:text-primary transition-colors shrink-0"
+          className="text-muted-foreground hover:text-primary transition-colors duration-200 shrink-0"
         >
           {reminder.isCompleted ? (
-            <CheckCircle2 className="text-green-500" size={24} />
+            <CheckCircle2 className="text-success" size={24} />
           ) : (
             <Circle size={24} />
           )}
@@ -62,29 +63,24 @@ export function ReminderItem({ reminder, onToggle, onEdit, onDelete }: ReminderI
           >
             {reminder.title}
           </h4>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-1.5 text-xs text-muted-foreground">
             <div
               className={cn(
-                'flex items-center gap-1',
-                isOverdue && 'text-red-500 font-medium',
-                isDueToday && 'text-orange-500 font-medium'
+                'flex items-center gap-1.5',
+                isOverdue && 'text-destructive font-medium',
+                isDueToday && 'text-warning font-medium'
               )}
             >
               <Calendar size={12} />
               <span>{format(new Date(reminder.dueDate), 'MMM d, yyyy')}</span>
             </div>
 
-            <div
-              className={cn(
-                'px-2 py-0.5 rounded-full capitalize font-medium',
-                PRIORITY_COLORS[reminder.priority]
-              )}
-            >
-              {reminder.priority}
-            </div>
+            <Badge variant={PRIORITY_BADGE_VARIANTS[reminder.priority]} className="text-xs capitalize">
+              {t(`reminders.priorities.${reminder.priority}`, reminder.priority)}
+            </Badge>
 
             {reminder.entityType !== 'manual' && (
-              <div className="flex items-center gap-1 bg-muted px-2 py-0.5 rounded-full capitalize">
+              <div className="flex items-center gap-1 bg-muted/50 px-2 py-0.5 rounded-full capitalize">
                 <Clock size={12} />
                 <span>
                   {t('common.auto')}: {t(`common.${reminder.entityType}`, reminder.entityType)}
@@ -93,14 +89,14 @@ export function ReminderItem({ reminder, onToggle, onEdit, onDelete }: ReminderI
             )}
           </div>
           {reminder.description && (
-            <p className="text-sm text-muted-foreground mt-2 line-clamp-2 italic">
+            <p className="text-sm text-muted-foreground mt-2 line-clamp-2">
               {reminder.description}
             </p>
           )}
         </div>
       </div>
 
-      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity ml-4">
+      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200 ml-4 shrink-0">
         <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onEdit(reminder)}>
           <Pencil size={16} />
         </Button>
@@ -113,7 +109,7 @@ export function ReminderItem({ reminder, onToggle, onEdit, onDelete }: ReminderI
           <DropdownMenuContent align="end">
             <DropdownMenuItem
               onClick={() => onDelete(reminder.id)}
-              className="text-red-600 focus:text-red-600 focus:bg-red-50"
+              className="text-destructive focus:text-destructive"
             >
               <Trash2 size={14} className="mr-2" /> {t('actions.delete')}
             </DropdownMenuItem>

@@ -24,8 +24,8 @@ export function PasswordChange() {
       return;
     }
 
-    if (passwordChange.newPassword.length < 6) {
-      toast.error(t('settings.passwordLength', 'Password must be at least 6 characters'));
+    if (passwordChange.newPassword.length < 8) {
+      toast.error(t('settings.passwordLength', 'Password must be at least 8 characters'));
       return;
     }
 

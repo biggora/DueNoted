@@ -21,6 +21,10 @@ import { useLocale } from '@/providers/locale-provider';
 import { useAuth } from '@/providers/auth-provider';
 import { DEFAULT_CURRENCY } from '@/lib/constants';
 import { cn } from '@/lib/utils';
+import { EmptyState } from '@/components/shared/empty-state';
+import { Button } from '@/components/ui/button';
+import Link from 'next/link';
+import { Plus } from 'lucide-react';
 
 type ChartType = 'pie' | 'bar' | 'area';
 
@@ -335,9 +339,22 @@ export function CategoryChart() {
             </div>
           </div>
         ) : (
-          <div className="flex flex-col items-center justify-center h-64 text-muted-foreground">
-            <PieChart className="h-12 w-12 mb-2 opacity-50" />
-            <p>{t('dashboard.noCategoryData')}</p>
+          <div className="h-64 flex items-center justify-center">
+            <EmptyState
+              title={t('dashboard.noCategoryData', 'No spending data')}
+              description={t('dashboard.addSubscriptionDesc', 'Add subscriptions to see spending analysis.')}
+              icon={PieChart}
+              compact
+              className="border-none shadow-none p-0"
+              action={
+                <Button variant="outline" size="sm" asChild className="mt-2">
+                  <Link href="/subscriptions">
+                    <Plus className="mr-2 h-3 w-3" />
+                    {t('common.addSubscription', 'Add Subscription')}
+                  </Link>
+                </Button>
+              }
+            />
           </div>
         )}
       </CardContent>

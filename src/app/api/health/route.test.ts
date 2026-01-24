@@ -21,14 +21,15 @@ describe('GET /api/health', () => {
     expect(mockExecute).toHaveBeenCalledWith('SELECT 1');
   });
 
-  it('should return unhealthy status when database check fails', async () => {
+  it('should return degraded status when database check fails', async () => {
     (getEM as Mock).mockRejectedValue(new Error('Database connection failed'));
 
     const response = await GET();
     const data = await response.json();
 
-    expect(response.status).toBe(500);
-    expect(data.status).toBe('unhealthy');
+    expect(response.status).toBe(200);
+    expect(data.status).toBe('degraded');
+    expect(data.database).toBe('disconnected');
     expect(data.error).toBe('Database connection failed');
   });
 });

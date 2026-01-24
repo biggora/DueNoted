@@ -26,10 +26,12 @@ import { PaginationControls } from '@/components/shared/pagination-controls';
 import { StatCardsSkeleton } from '@/components/shared/skeletons'; // Added StatCardsSkeleton
 import { cn } from '@/lib/utils';
 import { useLocale } from '@/providers/locale-provider';
-import { DEFAULT_CURRENCY, ITEMS_PER_PAGE } from '@/lib/constants';
+import { ITEMS_PER_PAGE } from '@/lib/constants';
+import { useCurrencyFormat } from '@/hooks/use-currency-format';
 
 export function SubscriptionsContent() {
-  const { t, locale } = useLocale();
+  const { t } = useLocale();
+  const { formatCurrency } = useCurrencyFormat();
   const {
     subscriptions,
     stats,
@@ -55,12 +57,7 @@ export function SubscriptionsContent() {
 
   const debouncedSearch = useDebounce(search, 500);
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat(locale === 'ru' ? 'ru-RU' : 'en-US', {
-      style: 'currency',
-      currency: DEFAULT_CURRENCY,
-    }).format(amount);
-  };
+  // Server-side filtering and pagination
 
   // Server-side filtering and pagination
   useEffect(() => {

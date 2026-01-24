@@ -20,6 +20,7 @@ import { StatCard } from '@/components/shared/stat-card';
 import { FormModal } from '@/components/shared/form-modal';
 import { ConfirmationDialog } from '@/components/shared/confirmation-dialog';
 import { useDocumentTitle } from '@/hooks/use-document-title';
+import { EmptyState } from '@/components/shared/empty-state';
 
 export default function CategoriesPage() {
   const { t } = useLocale();
@@ -195,22 +196,20 @@ export default function CategoriesPage() {
               ))}
             </div>
           ) : (
-            <div className="text-center py-20">
-              <Folder className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
-              <h3 className="text-lg font-semibold text-foreground mb-2">
-                {t('categories.noCategories', 'No categories yet')}
-              </h3>
-              <p className="text-muted-foreground mb-6">
-                {t(
-                  'categories.noCategoriesDesc',
-                  'Create categories to organize your subscriptions.'
-                )}
-              </p>
-              <Button onClick={() => setIsCreateOpen(true)}>
-                <Plus className="w-4 h-4 mr-2" />
-                {t('categories.createFirst', 'Create your first category')}
-              </Button>
-            </div>
+            <EmptyState
+              title={t('categories.noCategories', 'No categories yet')}
+              description={t(
+                'categories.noCategoriesDesc',
+                'Create categories to organize your subscriptions.'
+              )}
+              icon={Folder}
+              action={
+                <Button onClick={() => setIsCreateOpen(true)}>
+                  <Plus className="w-4 h-4 mr-2" />
+                  {t('categories.createFirst', 'Create your first category')}
+                </Button>
+              }
+            />
           )}
         </div>
       </div>

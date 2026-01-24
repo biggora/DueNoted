@@ -308,7 +308,7 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
                       <Button
                         variant={'outline'}
                         className={cn(
-                          'w-full pl-3 text-left font-normal justify-between h-10 border-input bg-background px-3 py-2 text-sm ring-offset-background hover:bg-background',
+                          'w-full pl-3 text-left font-normal justify-between h-9 border-input bg-background px-3 py-2 text-sm ring-offset-background hover:bg-background',
                           !field.value && 'text-muted-foreground'
                         )}
                       >
@@ -348,7 +348,7 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
                       <Button
                         variant={'outline'}
                         className={cn(
-                          'w-full pl-3 text-left font-normal justify-between h-10 border-input bg-background px-3 py-2 text-sm ring-offset-background hover:bg-background',
+                          'w-full pl-3 text-left font-normal justify-between h-9 border-input bg-background px-3 py-2 text-sm ring-offset-background hover:bg-background',
                           !field.value && 'text-muted-foreground'
                         )}
                       >

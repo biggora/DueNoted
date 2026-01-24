@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
-import { CreditCard, FileText, Globe, Shield, type LucideIcon } from 'lucide-react';
+import { CreditCard, FileText, Globe, Shield, Bell, type LucideIcon } from 'lucide-react';
 import { useLocale } from '@/providers/locale-provider';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { format, isToday, isTomorrow } from 'date-fns';
 import Link from 'next/link';
+import { EmptyState } from '@/components/shared/empty-state';
 
 interface UpcomingEvent {
   id: string;
@@ -260,9 +261,16 @@ export function NotificationFeed() {
       </div>
       <div className="px-6 py-2 divide-y divide-border">
         {eventsWithProps.length === 0 ? (
-          <div className="py-12 text-center text-muted-foreground">
-            {t('dashboard.noUpcomingEvents', 'No upcoming events')}
-          </div>
+          <EmptyState
+            title={t('dashboard.noUpcomingEvents', 'No upcoming events')}
+            description={t(
+              'dashboard.noUpcomingEventsDesc',
+              'You have no upcoming payments or expirations in the next 30 days.'
+            )}
+            icon={Bell}
+            compact
+            className="border-none shadow-none"
+          />
         ) : (
           eventsWithProps.map(({ event, Icon, iconColor }) => {
             const dateLabel = getDateLabel(event.targetDate, event.daysUntil);

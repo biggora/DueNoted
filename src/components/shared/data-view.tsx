@@ -123,6 +123,7 @@ export function DataView({
             }
             icon={emptyStateIcon}
             action={emptyStateAction}
+            className="border-none shadow-none"
           />
         ) : (
           <>

@@ -13,6 +13,8 @@ import { CategoryChart } from '@/components/dashboard/category-chart';
 export function DashboardContent() {
   const { t } = useLocale();
 
+
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -30,12 +32,11 @@ export function DashboardContent() {
         <div className="lg:col-span-2 space-y-6">
           <CriticalAlerts />
           <NotificationFeed />
-          {/* Spending Chart (CategoryChart for now) */}
+          {/* Spending Chart */}
           <div className="bg-card rounded-2xl shadow-sm border border-border p-6">
             <h2 className="text-xl font-bold text-foreground mb-6">
               {t('dashboard.spendingTrend', 'Spending Trend')}
             </h2>
-            {/* Use CategoryChart as a placeholder for now or keep it as is */}
             <CategoryChart />
           </div>
         </div>

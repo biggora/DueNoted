@@ -2,7 +2,6 @@
 
 import { useState, useMemo } from 'react';
 import { Calendar } from '@/components/ui/calendar';
-import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -96,7 +95,7 @@ export function ReminderCalendar({ reminders, onToggle, onEdit }: ReminderCalend
 
   return (
     <div className="grid lg:grid-cols-[1fr_350px] gap-6">
-      <Card className="p-4">
+      <div className="glass-card p-5">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-semibold">
             {format(currentMonth, 'MMMM yyyy', {
@@ -158,7 +157,7 @@ export function ReminderCalendar({ reminders, onToggle, onEdit }: ReminderCalend
             head_cell: 'flex-1 text-center text-muted-foreground font-normal text-sm',
             row: 'flex w-full mt-1',
             cell: 'flex-1 aspect-square relative p-0',
-            day: 'h-full w-full p-0 font-normal aria-selected:opacity-100 rounded-md hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground',
+            day: 'h-full w-full p-0 font-normal aria-selected:opacity-100 rounded-md hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground transition-colors duration-200',
           }}
           components={{
             DayButton: ({ day, modifiers: dayModifiers, ...props }) => {
@@ -170,12 +169,12 @@ export function ReminderCalendar({ reminders, onToggle, onEdit }: ReminderCalend
                 <button
                   {...props}
                   className={cn(
-                    'h-full w-full flex flex-col items-center justify-start p-1 rounded-md transition-colors',
+                    'h-full w-full flex flex-col items-center justify-start p-1 rounded-md transition-colors duration-200',
                     'hover:bg-accent hover:text-accent-foreground',
                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                     isSelected &&
                       'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground',
-                    isTodayDate && !isSelected && 'bg-accent text-accent-foreground',
+                    isTodayDate && !isSelected && 'bg-accent/50 text-accent-foreground',
                     dayModifiers.outside && 'text-muted-foreground opacity-50'
                   )}
                 >
@@ -183,13 +182,13 @@ export function ReminderCalendar({ reminders, onToggle, onEdit }: ReminderCalend
                   {status && status.total > 0 && (
                     <div className="flex gap-0.5 mt-1 flex-wrap justify-center">
                       {status.overdue > 0 && (
-                        <div className="w-1.5 h-1.5 rounded-full bg-red-500" />
+                        <div className="w-1.5 h-1.5 rounded-full bg-destructive" />
                       )}
                       {status.pending - status.overdue > 0 && (
-                        <div className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                        <div className="w-1.5 h-1.5 rounded-full bg-warning" />
                       )}
                       {status.completed > 0 && (
-                        <div className="w-1.5 h-1.5 rounded-full bg-green-500" />
+                        <div className="w-1.5 h-1.5 rounded-full bg-success" />
                       )}
                     </div>
                   )}
@@ -199,124 +198,123 @@ export function ReminderCalendar({ reminders, onToggle, onEdit }: ReminderCalend
           }}
         />
 
-        <div className="mt-4 pt-4 border-t flex items-center gap-4 text-xs text-muted-foreground">
+        <div className="mt-4 pt-4 border-t border-border flex items-center gap-4 text-xs text-muted-foreground">
           <div className="flex items-center gap-1.5">
-            <div className="w-2 h-2 rounded-full bg-red-500" />
+            <div className="w-2 h-2 rounded-full bg-destructive" />
             <span>{t('reminders.calendar.overdue', 'Overdue')}</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <div className="w-2 h-2 rounded-full bg-amber-500" />
+            <div className="w-2 h-2 rounded-full bg-warning" />
             <span>{t('reminders.calendar.pending', 'Pending')}</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <div className="w-2 h-2 rounded-full bg-green-500" />
+            <div className="w-2 h-2 rounded-full bg-success" />
             <span>{t('reminders.calendar.completed', 'Completed')}</span>
           </div>
         </div>
-      </Card>
+      </div>
 
-      <Card>
-        <CardContent className="p-4">
-          <div className="mb-4">
-            <h3 className="font-semibold">
-              {selectedDate && isToday(selectedDate)
-                ? t('reminders.calendar.todaysReminders', "Today's Reminders")
-                : selectedDate
-                  ? formatDate(selectedDate)
-                  : t('reminders.calendar.selectDate', 'Select a date')}
-            </h3>
-            {selectedDate && selectedDateReminders.length > 0 && (
-              <p className="text-sm text-muted-foreground">
-                {selectedDateReminders.length}{' '}
-                {selectedDateReminders.length === 1
-                  ? t('reminders.calendar.reminder', 'reminder')
-                  : t('reminders.calendar.reminders', 'reminders')}
-              </p>
-            )}
-          </div>
+      <div className="glass-card p-5">
+        <div className="mb-4">
+          <h3 className="font-semibold">
+            {selectedDate && isToday(selectedDate)
+              ? t('reminders.calendar.todaysReminders', "Today's Reminders")
+              : selectedDate
+                ? formatDate(selectedDate)
+                : t('reminders.calendar.selectDate', 'Select a date')}
+          </h3>
+          {selectedDate && selectedDateReminders.length > 0 && (
+            <p className="text-sm text-muted-foreground">
+              {selectedDateReminders.length}{' '}
+              {selectedDateReminders.length === 1
+                ? t('reminders.calendar.reminder', 'reminder')
+                : t('reminders.calendar.reminders', 'reminders')}
+            </p>
+          )}
+        </div>
 
-          <ScrollArea className="h-[400px] pr-4">
-            {selectedDateReminders.length > 0 ? (
-              <div className="space-y-3">
-                {selectedDateReminders.map((reminder) => {
-                  const isOverdue =
-                    !reminder.isCompleted &&
-                    isBefore(new Date(reminder.dueDate), startOfDay(new Date()));
+        <ScrollArea className="h-[400px] pr-4">
+          {selectedDateReminders.length > 0 ? (
+            <div className="space-y-3">
+              {selectedDateReminders.map((reminder) => {
+                const isOverdue =
+                  !reminder.isCompleted &&
+                  isBefore(new Date(reminder.dueDate), startOfDay(new Date()));
 
-                  return (
-                    <div
-                      key={reminder.id}
-                      className={cn(
-                        'p-3 rounded-lg border cursor-pointer transition-colors hover:bg-accent/50',
-                        reminder.isCompleted && 'opacity-60'
-                      )}
-                      onClick={() => onEdit(reminder)}
-                    >
-                      <div className="flex items-start gap-2">
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onToggle(reminder.id, reminder.isCompleted);
-                          }}
-                          className="mt-0.5 flex-shrink-0"
-                        >
-                          {reminder.isCompleted ? (
-                            <CheckCircle2 className="h-5 w-5 text-green-500" />
-                          ) : isOverdue ? (
-                            <AlertCircle className="h-5 w-5 text-red-500" />
-                          ) : (
-                            <Clock className="h-5 w-5 text-muted-foreground" />
-                          )}
-                        </button>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span
-                              className={cn(
-                                'font-medium text-sm truncate',
-                                reminder.isCompleted && 'line-through'
-                              )}
-                            >
-                              {reminder.title}
-                            </span>
-                            <Badge
-                              variant={PRIORITY_BADGE_VARIANTS[reminder.priority]}
-                              className="text-xs"
-                            >
-                              {t(`reminders.priorities.${reminder.priority}`, reminder.priority)}
-                            </Badge>
-                          </div>
-                          {reminder.description && (
-                            <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
-                              {reminder.description}
-                            </p>
-                          )}
-                          <div className="flex items-center gap-2 mt-2">
-                            <span className="text-xs text-muted-foreground">
-                              {format(new Date(reminder.dueDate), 'h:mm a')}
-                            </span>
-                            {isOverdue && (
-                              <Badge variant="destructive" className="text-xs">
-                                {t('urgency.expired', 'Overdue')}
-                              </Badge>
+                return (
+                  <div
+                    key={reminder.id}
+                    className={cn(
+                      'glass-card p-3 cursor-pointer transition-colors duration-200',
+                      'hover:bg-accent/50 active:scale-[0.98]',
+                      reminder.isCompleted && 'opacity-60'
+                    )}
+                    onClick={() => onEdit(reminder)}
+                  >
+                    <div className="flex items-start gap-3">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onToggle(reminder.id, reminder.isCompleted);
+                        }}
+                        className="mt-0.5 flex-shrink-0"
+                      >
+                        {reminder.isCompleted ? (
+                          <CheckCircle2 className="h-5 w-5 text-success" />
+                        ) : isOverdue ? (
+                          <AlertCircle className="h-5 w-5 text-destructive" />
+                        ) : (
+                          <Clock className="h-5 w-5 text-muted-foreground" />
+                        )}
+                      </button>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={cn(
+                              'font-medium text-sm truncate',
+                              reminder.isCompleted && 'line-through'
                             )}
-                          </div>
+                          >
+                            {reminder.title}
+                          </span>
+                          <Badge
+                            variant={PRIORITY_BADGE_VARIANTS[reminder.priority]}
+                            className="text-xs"
+                          >
+                            {t(`reminders.priorities.${reminder.priority}`, reminder.priority)}
+                          </Badge>
+                        </div>
+                        {reminder.description && (
+                          <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
+                            {reminder.description}
+                          </p>
+                        )}
+                        <div className="flex items-center gap-2 mt-2">
+                          <span className="text-xs text-muted-foreground">
+                            {format(new Date(reminder.dueDate), 'h:mm a')}
+                          </span>
+                          {isOverdue && (
+                            <Badge variant="destructive" className="text-xs">
+                              {t('urgency.expired', 'Overdue')}
+                            </Badge>
+                          )}
                         </div>
                       </div>
                     </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="flex flex-col items-center justify-center h-full text-muted-foreground py-12">
-                <Clock className="h-12 w-12 mb-3 opacity-40" />
-                <p className="text-sm text-center">
-                  {t('reminders.calendar.noReminders', 'No reminders for this date')}
-                </p>
-              </div>
-            )}
-          </ScrollArea>
-        </CardContent>
-      </Card>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center h-full text-muted-foreground py-12">
+              <Clock className="h-12 w-12 mb-3 opacity-40" />
+              <p className="text-sm text-center">
+                {t('reminders.calendar.noReminders', 'No reminders for this date')}
+              </p>
+            </div>
+          )}
+        </ScrollArea>
+      </div>
     </div>
   );
 }

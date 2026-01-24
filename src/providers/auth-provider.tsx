@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 
 import { z } from 'zod';
 import { loginSchema, registerSchema } from '@/lib/validation';
+import { logger } from '@/lib/logger';
+import { toast } from 'sonner';
 
 interface AuthContextType {
   user: User | null;
@@ -22,6 +24,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
 
+  const handleSessionExpired = (message: string) => {
+    setUser(null);
+    toast.error(message);
+    router.push('/login');
+    router.refresh();
+  };
+
   useEffect(() => {
     async function checkAuth() {
       try {
@@ -33,7 +42,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setUser(null);
         }
       } catch (error) {
-        console.error('Failed to check auth', error);
+        logger.error({ msg: 'Failed to check auth', error });
         setUser(null);
       } finally {
         setIsLoading(false);
@@ -51,12 +60,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           try {
             const res = await fetch('/api/auth/refresh', { method: 'POST' });
             if (!res.ok) {
-              // If refresh fails, do nothing or logout?
-              // If refresh fails (e.g. refresh token expired), subsequent requests will fail and middleware will redirect.
-              // We can optionally logout here.
+              logger.warn({ msg: 'Silent refresh failed', status: res.status });
+              handleSessionExpired('Session expired. Please log in again.');
             }
           } catch (error) {
-            console.error('Silent refresh failed', error);
+            logger.error({ msg: 'Silent refresh failed', error });
+            handleSessionExpired('Session expired. Please log in again.');
           }
         }
       },
@@ -64,7 +73,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     );
 
     return () => clearInterval(interval);
-  }, [user]);
+  }, [handleSessionExpired, user]);
 
   const login = async (data: z.infer<typeof loginSchema>) => {
     const res = await fetch('/api/auth/login', {
@@ -109,7 +118,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       router.push('/login');
       router.refresh();
     } catch (error) {
-      console.error('Logout failed', error);
+      logger.error({ msg: 'Logout failed', error });
     }
   };
 
