@@ -1,0 +1,158 @@
+import { MikroORM, EntityManager } from '@mikro-orm/core';
+import { DatabaseType, ConnectionConfig, parseConnectionConfig } from './types/ConnectionConfig';
+import { TransactionContext } from './types/TransactionContext';
+import { SqliteAdapter } from './adapters/SqliteAdapter';
+import { PostgresAdapter } from './adapters/PostgresAdapter';
+import { MySqlAdapter } from './adapters/MySqlAdapter';
+import { DatabaseAdapter } from './adapters/DatabaseAdapter';
+import { DatabaseFactory } from './DatabaseFactory';
+
+/**
+ * Database container manages ORM lifecycle and provides database services
+ */
+export class DatabaseContainer {
+  private static instance: DatabaseContainer | null = null;
+
+  private orm: MikroORM;
+  private config: ConnectionConfig;
+  private adapter: DatabaseAdapter;
+
+  private constructor(orm: MikroORM, config: ConnectionConfig) {
+    this.orm = orm;
+    this.config = config;
+    this.adapter = this.createAdapter(config.type);
+  }
+
+  /**
+   * Initialize database container
+   */
+  static async initialize(config?: ConnectionConfig): Promise<DatabaseContainer> {
+    if (DatabaseContainer.instance) {
+      return DatabaseContainer.instance;
+    }
+
+    const connectionConfig = config || parseConnectionConfig();
+    const mikroOrmConfig = await DatabaseFactory.createConfig(connectionConfig);
+
+    const orm = await MikroORM.init(mikroOrmConfig);
+
+    DatabaseContainer.instance = new DatabaseContainer(orm, connectionConfig);
+
+    return DatabaseContainer.instance;
+  }
+
+  /**
+   * Get singleton instance
+   */
+  static getInstance(): DatabaseContainer {
+    if (!DatabaseContainer.instance) {
+      throw new Error('DatabaseContainer not initialized. Call initialize() first.');
+    }
+    return DatabaseContainer.instance;
+  }
+
+  /**
+   * Get EntityManager (forked for request isolation)
+   */
+  async getEntityManager(): Promise<EntityManager> {
+    return this.orm.em.fork();
+  }
+
+  /**
+   * Get ORM instance (use sparingly)
+   */
+  getORM(): MikroORM {
+    return this.orm;
+  }
+
+  /**
+   * Get database type
+   */
+  getDatabaseType(): DatabaseType {
+    return this.config.type;
+  }
+
+  /**
+   * Get database adapter
+   */
+  getAdapter(): DatabaseAdapter {
+    return this.adapter;
+  }
+
+  /**
+   * Get repositories for current request
+   */
+  async getRepositories() {
+    const { RepositoryFactory } = await import('./repositories');
+    const em = await this.getEntityManager();
+    return new RepositoryFactory(em);
+  }
+
+  /**
+   * Begin a new transaction
+   */
+  async beginTransaction(): Promise<TransactionContext> {
+    const em = await this.getEntityManager();
+    await em.begin();
+
+    return {
+      getEntityManager: () => em,
+      isInTransaction: () => em.isInTransaction(),
+      commit: async () => {
+        await em.commit();
+        await em.flush();
+      },
+      rollback: async () => {
+        await em.rollback();
+      },
+      runInTransaction: async <T>(callback: (em: EntityManager) => Promise<T>) => {
+        try {
+          const result = await callback(em);
+          await em.commit();
+          await em.flush();
+          return result;
+        } catch (error) {
+          await em.rollback();
+          throw error;
+        }
+      },
+    };
+  }
+
+  /**
+   * Execute callback within transaction
+   */
+  async transaction<T>(callback: (em: EntityManager) => Promise<T>): Promise<T> {
+    const em = await this.getEntityManager();
+    return em.transactional(callback);
+  }
+
+  /**
+   * Close database connection
+   */
+  async close(): Promise<void> {
+    await this.orm.close();
+    DatabaseContainer.instance = null;
+  }
+
+  /**
+   * Create database adapter
+   */
+  private createAdapter(type: DatabaseType): DatabaseAdapter {
+    switch (type) {
+      case DatabaseType.SQLITE:
+        return new SqliteAdapter();
+      case DatabaseType.POSTGRESQL:
+        return new PostgresAdapter();
+      case DatabaseType.MYSQL:
+        return new MySqlAdapter();
+      default:
+        throw new Error(`Unsupported database type: ${type}`);
+    }
+  }
+}
+
+// Re-export types for convenience
+export * from './types/ConnectionConfig';
+export * from './types/DatabaseType';
+export * from './types/TransactionContext';
