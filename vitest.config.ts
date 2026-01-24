@@ -5,7 +5,7 @@ import tsconfigPaths from 'vite-tsconfig-paths';
 export default defineConfig({
   plugins: [react(), tsconfigPaths()],
   test: {
-    environment: 'node',
+    environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/tests/setup.ts'],
     exclude: ['**/node_modules/**', '**/dist/**', '**/e2e/**', '**/e2e-results/**'],
@@ -14,6 +14,10 @@ export default defineConfig({
       JWT_ISSUER: 'test-issuer',
       JWT_AUDIENCE: 'test-audience',
       CRON_SECRET: 'test-cron-secret',
+    },
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'json', 'html'],
     },
   },
 });

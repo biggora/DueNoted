@@ -43,3 +43,24 @@ vi.mock('@/lib/jwt', async () => {
 vi.mock('@/lib/billing', () => ({
   calculateNextBillingDate: vi.fn(() => new Date('2026-02-17T00:00:00Z')),
 }));
+
+// Mock localStorage
+const localStorageMock = (() => {
+  let store: Record<string, string> = {};
+  return {
+    getItem: vi.fn((key: string) => store[key] || null),
+    setItem: vi.fn((key: string, value: string) => {
+      store[key] = value.toString();
+    }),
+    clear: vi.fn(() => {
+      store = {};
+    }),
+    removeItem: vi.fn((key: string) => {
+      delete store[key];
+    }),
+  };
+})();
+
+Object.defineProperty(global, 'localStorage', {
+  value: localStorageMock,
+});

@@ -25,14 +25,42 @@ describe('POST /api/import', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     (getEM as Mock).mockResolvedValue(mockEM);
-    (headers as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(mockHeaders);
+    (headers as unknown as Mock).mockResolvedValue(mockHeaders);
     mockEM.getReference.mockReturnValue({ id: 'user-1' });
     mockEM.create.mockImplementation((_, data) => data);
+    mockEM.begin.mockResolvedValue(undefined);
+    mockEM.commit.mockResolvedValue(undefined);
+    mockEM.rollback.mockResolvedValue(undefined);
+    mockEM.flush.mockResolvedValue(undefined);
   });
 
-  it('should return 200 on successful JSON import', async () => {
-    mockHeaders.get.mockReturnValue('user-1');
+  const createMockRequest = (
+    fileContent: string | null,
+    type: string | null,
+    userId: string | null = 'user-1'
+  ) => {
+    mockHeaders.get.mockReturnValue(userId);
+    return {
+      headers: new Headers(userId ? { 'x-user-id': userId } : {}),
+      formData: async () => ({
+        get: (key: string) => {
+          if (key === 'file') {
+            if (fileContent === null) return null;
+            const blob = new Blob([fileContent], { type: 'application/json' });
+            Object.defineProperty(blob, 'text', {
+              value: async () => fileContent,
+              writable: true,
+            });
+            return blob as unknown as File;
+          }
+          if (key === 'type') return type;
+          return null;
+        },
+      }),
+    } as unknown as Request;
+  };
 
+  it('should return 200 on successful JSON import', async () => {
     const jsonData = JSON.stringify({
       version: '1.0',
       subscriptions: [
@@ -45,15 +73,7 @@ describe('POST /api/import', () => {
       ],
     });
 
-    const formData = new FormData();
-    formData.append('file', new Blob([jsonData], { type: 'application/json' }), 'data.json');
-    formData.append('type', 'json');
-
-    const request = new Request('http://localhost/api/import', {
-      method: 'POST',
-      body: formData,
-    });
-
+    const request = createMockRequest(jsonData, 'json');
     const response = await POST(request, { params: Promise.resolve({}) });
     const data = await response.json();
 
@@ -64,89 +84,32 @@ describe('POST /api/import', () => {
   });
 
   it('should return 401 when not authenticated', async () => {
-    mockHeaders.get.mockReturnValue(null);
-
-    const formData = new FormData();
-    formData.append('file', new Blob(['test'], { type: 'text/csv' }), 'data.csv');
-    formData.append('type', 'csv-subscriptions');
-
-    const request = new Request('http://localhost/api/import', {
-      method: 'POST',
-      body: formData,
-    });
-
+    const request = createMockRequest('test', 'csv-subscriptions', null);
     const response = await POST(request, { params: Promise.resolve({}) });
-
     expect(response.status).toBe(401);
   });
 
   it('should return 400 when no file is uploaded', async () => {
-    mockHeaders.get.mockReturnValue('user-1');
-
-    const formData = new FormData();
-    formData.append('type', 'json');
-
-    const request = new Request('http://localhost/api/import', {
-      method: 'POST',
-      body: formData,
-    });
-
+    const request = createMockRequest(null, 'json');
     const response = await POST(request, { params: Promise.resolve({}) });
-
     expect(response.status).toBe(400);
   });
 
   it('should return 400 when no type is specified', async () => {
-    mockHeaders.get.mockReturnValue('user-1');
-
-    const formData = new FormData();
-    formData.append('file', new Blob(['test'], { type: 'application/json' }), 'data.json');
-
-    const request = new Request('http://localhost/api/import', {
-      method: 'POST',
-      body: formData,
-    });
-
+    const request = createMockRequest('test', null);
     const response = await POST(request, { params: Promise.resolve({}) });
-
     expect(response.status).toBe(400);
   });
 
   it('should return 400 for invalid JSON format', async () => {
-    mockHeaders.get.mockReturnValue('user-1');
-
-    const formData = new FormData();
-    formData.append(
-      'file',
-      new Blob(['{ invalid json }'], { type: 'application/json' }),
-      'data.json'
-    );
-    formData.append('type', 'json');
-
-    const request = new Request('http://localhost/api/import', {
-      method: 'POST',
-      body: formData,
-    });
-
+    const request = createMockRequest('{ invalid json }', 'json');
     const response = await POST(request, { params: Promise.resolve({}) });
-
     expect(response.status).toBe(400);
   });
 
   it('should return 400 for unsupported import type', async () => {
-    mockHeaders.get.mockReturnValue('user-1');
-
-    const formData = new FormData();
-    formData.append('file', new Blob(['test'], { type: 'text/plain' }), 'data.txt');
-    formData.append('type', 'unsupported');
-
-    const request = new Request('http://localhost/api/import', {
-      method: 'POST',
-      body: formData,
-    });
-
+    const request = createMockRequest('test', 'unsupported');
     const response = await POST(request, { params: Promise.resolve({}) });
-
     expect(response.status).toBe(400);
   });
 });

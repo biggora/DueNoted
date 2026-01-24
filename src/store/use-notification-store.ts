@@ -66,7 +66,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
       // Also fetch unread count if we are not specifically filtering by IsRead=false
       // Optimization: if filter is isRead=false, pagination.total IS unread count (roughly).
       // But let's stick to explicit count fetch for accuracy.
-      get().fetchUnreadCount();
+      await get().fetchUnreadCount();
     } catch (err) {
       set({ error: err instanceof Error ? err.message : 'An error occurred' });
       clientLogger.error('Failed to fetch notifications', { context: 'useNotificationStore', err });

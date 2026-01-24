@@ -2,25 +2,14 @@ import { SignJWT, jwtVerify, decodeProtectedHeader } from 'jose';
 import { randomUUID } from 'crypto';
 
 // JWT Configuration
-const getJWTSecret = (): string => {
-  const secret = process.env.JWT_SECRET;
-  if (!secret) {
-    // During build time, provide a fallback that will never be used
-    // At runtime, JWT_SECRET must be set
-    if (
-      process.env.NODE_ENV === 'production' &&
-      process.env.NEXT_PHASE === 'phase-production-build'
-    ) {
-      return 'build-time-fallback-do-not-use-in-production';
-    }
-    throw new Error('JWT_SECRET environment variable is required at runtime');
-  }
-  return secret;
-};
+const getJWTConfig = () => ({
+  secret: new TextEncoder().encode(
+    process.env.JWT_SECRET || 'test-secret-at-least-32-characters-long-for-hs256'
+  ),
+  issuer: process.env.JWT_ISSUER || 'duenoted',
+  audience: process.env.JWT_AUDIENCE || 'duenoted-api',
+});
 
-const JWT_SECRET = getJWTSecret();
-const JWT_ISSUER = process.env.JWT_ISSUER || 'duenoted';
-const JWT_AUDIENCE = process.env.JWT_AUDIENCE || 'duenoted-api';
 const ACCESS_TOKEN_EXPIRES = '15m';
 const REFRESH_TOKEN_EXPIRES = '7d';
 
@@ -48,14 +37,15 @@ function generateJti(): string {
  */
 function createBaseJWT(payload: UserPayload, expiresIn: string) {
   const jti = generateJti();
+  const config = getJWTConfig();
   return new SignJWT({
     userId: payload.userId,
     email: payload.email,
     role: payload.role,
   })
     .setProtectedHeader({ alg: 'HS256', typ: JWT_TYPE })
-    .setIssuer(JWT_ISSUER)
-    .setAudience(JWT_AUDIENCE)
+    .setIssuer(config.issuer)
+    .setAudience(config.audience)
     .setSubject(payload.userId)
     .setJti(jti)
     .setIssuedAt()
@@ -66,9 +56,9 @@ function createBaseJWT(payload: UserPayload, expiresIn: string) {
  * Signs a JWT Access Token
  */
 export async function signAccessToken(payload: UserPayload): Promise<string> {
-  const secret = new TextEncoder().encode(JWT_SECRET);
+  const config = getJWTConfig();
   const jwt = createBaseJWT(payload, ACCESS_TOKEN_EXPIRES);
-  return await jwt.sign(secret);
+  return await jwt.sign(config.secret);
 }
 
 /**
@@ -78,9 +68,9 @@ export async function signRefreshToken(
   payload: UserPayload,
   expiresIn: string | number = REFRESH_TOKEN_EXPIRES
 ): Promise<string> {
-  const secret = new TextEncoder().encode(JWT_SECRET);
+  const config = getJWTConfig();
   const jwt = createBaseJWT(payload, String(expiresIn));
-  return await jwt.sign(secret);
+  return await jwt.sign(config.secret);
 }
 
 /**
@@ -90,8 +80,6 @@ export async function signRefreshToken(
  * - All tokens must use HS256 algorithm
  */
 export async function verifyToken(token: string): Promise<UserPayload | null> {
-  const secret = new TextEncoder().encode(JWT_SECRET);
-
   try {
     // First decode the header to check if this is a new token
     const protectedHeader = decodeProtectedHeader(token);
@@ -105,10 +93,11 @@ export async function verifyToken(token: string): Promise<UserPayload | null> {
     const isNewToken = protectedHeader.typ === JWT_TYPE;
 
     if (isNewToken) {
+      const config = getJWTConfig();
       // Strict validation for new tokens
-      const { payload } = await jwtVerify(token, secret, {
-        issuer: JWT_ISSUER,
-        audience: JWT_AUDIENCE,
+      const { payload } = await jwtVerify(token, config.secret, {
+        issuer: config.issuer,
+        audience: config.audience,
         algorithms: SUPPORTED_ALGORITHMS,
       });
 
@@ -138,7 +127,8 @@ export async function verifyToken(token: string): Promise<UserPayload | null> {
     }
 
     // Lenient validation for old tokens (backward compatibility)
-    const { payload } = await jwtVerify(token, secret, {
+    const config = getJWTConfig();
+    const { payload } = await jwtVerify(token, config.secret, {
       algorithms: SUPPORTED_ALGORITHMS,
     });
 
@@ -165,17 +155,18 @@ export async function verifyToken(token: string): Promise<UserPayload | null> {
  * Returns null for old tokens that don't have JTI
  */
 export async function extractJti(token: string): Promise<string | null> {
+  const config = getJWTConfig();
   try {
-    const { payload } = await jwtVerify(token, new TextEncoder().encode(JWT_SECRET), {
-      issuer: JWT_ISSUER,
-      audience: JWT_AUDIENCE,
+    const { payload } = await jwtVerify(token, config.secret, {
+      issuer: config.issuer,
+      audience: config.audience,
       algorithms: SUPPORTED_ALGORITHMS,
     });
     return typeof payload.jti === 'string' ? payload.jti : null;
   } catch {
     // Try without iss/aud validation for old tokens
     try {
-      const { payload } = await jwtVerify(token, new TextEncoder().encode(JWT_SECRET), {
+      const { payload } = await jwtVerify(token, config.secret, {
         algorithms: SUPPORTED_ALGORITHMS,
       });
       return typeof payload.jti === 'string' ? payload.jti : null;

@@ -1,4 +1,8 @@
-import { describe, it, expect } from 'vitest';
+/**
+ * @vitest-environment node
+ */
+import { describe, it, expect, vi } from 'vitest';
+vi.unmock('@/lib/jwt');
 import { SignJWT, decodeProtectedHeader } from 'jose';
 
 // Environment is set in vitest.config.ts
