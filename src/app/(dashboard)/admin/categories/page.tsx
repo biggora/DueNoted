@@ -1,112 +1,63 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
 import { CategoryForm, CategoryFormValues } from '@/components/forms/category-form';
 import { toast } from 'sonner';
+import { useCategories, Category } from '@/hooks/use-categories';
 import { useLocale } from '@/providers/locale-provider';
 import { useDocumentTitle } from '@/hooks/use-document-title';
 import { FormModal } from '@/components/shared/form-modal';
 import { ConfirmationDialog } from '@/components/shared/confirmation-dialog';
 import { SortableCategoryList } from '@/components/admin/sortable-category-list';
-import { clientLogger } from '@/lib/client-logger';
-
-interface Category {
-  id: string;
-  name: string;
-  color: string;
-  icon: string | undefined;
-  isSystem: boolean;
-  sortOrder: number;
-  createdAt: string;
-  updatedAt: string;
-  [key: string]: string | boolean | number | undefined;
-}
 
 export default function AdminCategoriesPage() {
   const { t } = useLocale();
   useDocumentTitle(t('admin.categories', 'System Categories'));
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const {
+    categories,
+    isLoading,
+    refreshCategories,
+    createSystemCategory,
+    updateSystemCategory,
+    reorderSystemCategories,
+    deleteCategory,
+  } = useCategories();
+
   const [search, setSearch] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  const fetchCategories = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const response = await fetch('/api/categories');
-      const data = await response.json();
-      if (data.success) {
-        setCategories(data.data.filter((cat: Category) => cat.isSystem));
-      }
-    } catch (error) {
-      clientLogger.error('Failed to fetch categories', { context: 'AdminCategoriesPage', error });
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  const systemCategories = categories.filter((c) => c.isSystem);
 
   useEffect(() => {
-    fetchCategories();
-  }, [fetchCategories]);
+    refreshCategories();
+  }, [refreshCategories]);
 
   const handleReorder = async (newCategories: Category[]) => {
-    // Optimistic update
-    setCategories(newCategories);
+    const orders = newCategories.map((cat, index) => ({
+      id: cat.id,
+      sortOrder: index,
+    }));
 
-    try {
-      const orders = newCategories.map((cat, index) => ({
-        id: cat.id,
-        sortOrder: index,
-      }));
-
-      const response = await fetch('/api/admin/categories', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ orders }),
-      });
-
-      const data = await response.json();
-      if (!data.success) {
-        toast.error(
-          data.message || t('admin.toasts.failedReorder', 'Failed to save category order')
-        );
-        fetchCategories(); // Revert on failure
-      }
-    } catch (error) {
-      clientLogger.error('Failed to reorder categories', { context: 'AdminCategoriesPage', error });
-      toast.error(t('admin.toasts.failedReorder', 'Failed to save category order'));
-      fetchCategories(); // Revert on failure
+    const success = await reorderSystemCategories(orders);
+    if (!success) {
+      refreshCategories(); // Revert on failure
     }
   };
 
   const handleDelete = async () => {
     if (!deletingId) return;
 
-    try {
-      const response = await fetch(`/api/categories/${deletingId}`, {
-        method: 'DELETE',
-      });
-      const data = await response.json();
-      if (data.success) {
-        toast.success(t('admin.toasts.categoryDeleted', 'Category deleted successfully'));
-        fetchCategories();
-      } else {
-        toast.error(
-          data.message || t('admin.toasts.failedDeleteCategory', 'Failed to delete category')
-        );
-      }
-    } catch (error) {
-      clientLogger.error('Failed to delete category', { context: 'AdminCategoriesPage', error });
-      toast.error(t('admin.toasts.failedDeleteCategory', 'Failed to delete category'));
-    } finally {
-      setDeletingId(null);
+    const success = await deleteCategory(deletingId);
+    if (success) {
+      toast.success(t('admin.toasts.categoryDeleted', 'Category deleted successfully'));
     }
+    setDeletingId(null);
   };
 
   const confirmDelete = (categoryId: string) => {
@@ -115,56 +66,24 @@ export default function AdminCategoriesPage() {
 
   const handleCreateCategory = async (values: CategoryFormValues) => {
     setIsSubmitting(true);
-    try {
-      const response = await fetch('/api/admin/categories', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...values, isSystem: true }),
-      });
-      const data = await response.json();
-      if (data.success) {
-        toast.success(t('admin.toasts.categoryCreated', 'System category created successfully'));
-        setIsDialogOpen(false);
-        fetchCategories();
-      } else {
-        toast.error(
-          data.message || t('admin.toasts.failedCreateCategory', 'Failed to create category')
-        );
-      }
-    } catch (error) {
-      clientLogger.error('Failed to create category', { context: 'AdminCategoriesPage', error });
-      toast.error(t('admin.toasts.failedCreateCategory', 'Failed to create category'));
-    } finally {
-      setIsSubmitting(false);
+    const result = await createSystemCategory(values);
+    if (result) {
+      toast.success(t('admin.toasts.categoryCreated', 'System category created successfully'));
+      setIsDialogOpen(false);
     }
+    setIsSubmitting(false);
   };
 
   const handleUpdateCategory = async (values: CategoryFormValues) => {
     if (!selectedCategory) return;
     setIsSubmitting(true);
-    try {
-      const response = await fetch(`/api/admin/categories/${selectedCategory.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(values),
-      });
-      const data = await response.json();
-      if (data.success) {
-        toast.success(t('admin.toasts.categoryUpdated', 'Category updated successfully'));
-        setIsDialogOpen(false);
-        setSelectedCategory(null);
-        fetchCategories();
-      } else {
-        toast.error(
-          data.message || t('admin.toasts.failedUpdateCategory', 'Failed to update category')
-        );
-      }
-    } catch (error) {
-      clientLogger.error('Failed to update category', { context: 'AdminCategoriesPage', error });
-      toast.error(t('admin.toasts.failedUpdateCategory', 'Failed to update category'));
-    } finally {
-      setIsSubmitting(false);
+    const result = await updateSystemCategory(selectedCategory.id, values);
+    if (result) {
+      toast.success(t('admin.toasts.categoryUpdated', 'Category updated successfully'));
+      setIsDialogOpen(false);
+      setSelectedCategory(null);
     }
+    setIsSubmitting(false);
   };
 
   const handleEditClick = (category: Category) => {
@@ -182,7 +101,7 @@ export default function AdminCategoriesPage() {
     setSelectedCategory(null);
   };
 
-  const filteredCategories = categories.filter((cat) =>
+  const filteredCategories = systemCategories.filter((cat) =>
     cat.name.toLowerCase().includes(search.toLowerCase())
   );
 

@@ -19,6 +19,7 @@ import { useRouter } from 'next/navigation';
 import { Eye, EyeOff } from 'lucide-react';
 import { useLocale } from '@/providers/locale-provider';
 import { PasswordStrengthIndicator } from '@/components/shared/password-strength-indicator';
+import { useAuth } from '@/hooks/use-auth';
 
 const resetPasswordFormSchema = z
   .object({
@@ -39,6 +40,7 @@ interface ResetPasswordFormProps {
 export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
   const router = useRouter();
   const { t } = useLocale();
+  const { resetPassword } = useAuth();
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
@@ -53,19 +55,13 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
   async function onSubmit(data: ResetPasswordFormValues) {
     setLoading(true);
     try {
-      const res = await fetch('/api/auth/reset-password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          token,
-          password: data.password,
-        }),
+      const result = await resetPassword({
+        token,
+        password: data.password,
       });
 
-      const result = await res.json();
-
-      if (!res.ok) {
-        throw new Error(result.error || 'Failed to reset password');
+      if (!result.success) {
+        throw new Error(result.message || 'Failed to reset password');
       }
 
       toast.success('Password reset successfully');

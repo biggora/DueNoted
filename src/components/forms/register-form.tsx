@@ -19,26 +19,17 @@ import { useState, useEffect } from 'react';
 import { useLocale } from '@/providers/locale-provider';
 import { Loader2, User, Mail, Lock, Eye, EyeOff } from 'lucide-react';
 import { PasswordStrengthIndicator } from '@/components/shared/password-strength-indicator';
-import { clientLogger } from '@/lib/client-logger';
 
 export function RegisterForm() {
-  const { register } = useAuth();
+  const { register, providers, fetchAuthProviders } = useAuth();
   const { t } = useLocale();
 
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [providers, setProviders] = useState<Array<{ slug: string; name: string }>>([]);
 
   useEffect(() => {
-    fetch('/api/auth/providers')
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success) setProviders(data.data);
-      })
-      .catch((err) =>
-        clientLogger.error('Failed to load auth providers', { context: 'RegisterForm', err })
-      );
-  }, []);
+    fetchAuthProviders();
+  }, [fetchAuthProviders]);
 
   const registerSchema = z.object({
     name: z.string().min(2, t('validation.nameMin', 'Name must be at least 2 characters')),

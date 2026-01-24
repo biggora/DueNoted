@@ -60,7 +60,7 @@ export function SubscriptionCard({ subscription, onEdit, onDelete }: Subscriptio
               <span>
                 {subscription.category
                   ? subscription.category.isSystem
-                    ? t(`categories.names.${subscription.category.name.toLowerCase()}`)
+                    ? t(`categories.names.${(subscription.category.name ?? '').toLowerCase()}`)
                     : subscription.category.name
                   : t('subscriptions.uncategorized')}
               </span>

@@ -29,7 +29,7 @@ import {
   DOCUMENT_REMINDER_LEAD_TIME_OPTIONS,
   DOCUMENT_REMINDER_REPEAT_OPTIONS,
 } from '@/config';
-import type { ReminderDefaults } from '@/lib/settings';
+import { useSettings, ReminderDefaults } from '@/hooks/use-settings';
 
 const formSchema = z.object({
   subscription: z.object({
@@ -51,6 +51,7 @@ interface ReminderDefaultsFormProps {
 
 export function ReminderDefaultsForm({ initialData, onSave }: ReminderDefaultsFormProps) {
   const { t } = useLocale();
+  const { updateReminderDefaults } = useSettings();
   const [saving, setSaving] = useState(false);
 
   const form = useForm<ReminderDefaultsFormValues>({
@@ -69,35 +70,14 @@ export function ReminderDefaultsForm({ initialData, onSave }: ReminderDefaultsFo
 
   async function onSubmit(data: ReminderDefaultsFormValues) {
     setSaving(true);
-    try {
-      const res = await fetch('/api/admin/settings', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reminderDefaults: data }),
-      });
-
-      const result = await res.json();
-
-      if (!res.ok) {
-        throw new Error(
-          result.message ||
-            t('admin.reminderDefaults.saveFailed', 'Failed to save reminder defaults')
-        );
-      }
-
+    const success = await updateReminderDefaults(data);
+    if (success) {
       toast.success(
         t('admin.reminderDefaults.saveSuccess', 'Default reminder settings saved successfully')
       );
       onSave();
-    } catch (error) {
-      if (error instanceof Error) {
-        toast.error(error.message);
-      } else {
-        toast.error(t('admin.reminderDefaults.saveFailed', 'Failed to save reminder defaults'));
-      }
-    } finally {
-      setSaving(false);
     }
+    setSaving(false);
   }
 
   return (

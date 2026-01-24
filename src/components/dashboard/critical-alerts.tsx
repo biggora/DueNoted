@@ -1,28 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { AlertTriangle, FileText, CreditCard } from 'lucide-react';
 import { useLocale } from '@/providers/locale-provider';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
-import { clientLogger } from '@/lib/client-logger';
-
-interface UpcomingEvent {
-  id: string;
-  type: 'subscription' | 'document';
-  name: string;
-  targetDate: string;
-  daysUntil: number;
-  urgency: 'danger' | 'warning' | 'success';
-  amount?: number;
-  currency?: string;
-}
-
-interface ApiResponse {
-  success: boolean;
-  data: UpcomingEvent[];
-}
+import { useDashboard } from '@/hooks/use-dashboard';
 
 type AlertType = 'urgent' | 'warning' | 'overdue';
 
@@ -99,23 +83,12 @@ function AlertCard({ type, title, description, badge, icon: Icon, href }: AlertC
 }
 
 export function CriticalAlerts() {
-  const [events, setEvents] = useState<UpcomingEvent[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { upcomingEvents: events, isLoadingUpcoming: isLoading, refreshUpcoming } = useDashboard();
   const { t } = useLocale();
 
   useEffect(() => {
-    fetch('/api/stats/upcoming')
-      .then((res) => res.json())
-      .then((data: ApiResponse) => {
-        if (data.success) {
-          setEvents(data.data);
-        }
-      })
-      .catch((err) =>
-        clientLogger.error('Failed to fetch upcoming events', { context: 'CriticalAlerts', err })
-      )
-      .finally(() => setIsLoading(false));
-  }, []);
+    refreshUpcoming();
+  }, [refreshUpcoming]);
 
   if (isLoading) {
     return (

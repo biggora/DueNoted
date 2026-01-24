@@ -19,26 +19,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { clientLogger } from '@/lib/client-logger';
+
 import { toast } from 'sonner';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 import { ConfirmationDialog } from '@/components/shared/confirmation-dialog';
 import { SettingsSection } from './settings-section';
-
-interface ApiKey {
-  id: string;
-  name: string;
-  prefix: string;
-  permission: 'read-only' | 'sync' | 'full-access';
-  lastUsedAt?: string;
-  createdAt: string;
-}
+import { useApiKeys } from '@/hooks/use-api-keys';
 
 export function ApiKeysSettings() {
-  const [keys, setKeys] = useState<ApiKey[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { keys, isLoading, fetchKeys, createKey, deleteKey } = useApiKeys();
   const [isCreating, setIsCreating] = useState(false);
   const [newKey, setNewKey] = useState<string | null>(null);
   const [name, setName] = useState('');
@@ -48,70 +39,33 @@ export function ApiKeysSettings() {
 
   useEffect(() => {
     fetchKeys();
-  }, []);
-
-  const fetchKeys = async () => {
-    try {
-      const response = await fetch('/api/settings/api-keys');
-      const data = await response.json();
-      if (data.success) {
-        setKeys(data.data);
-      }
-    } catch (error) {
-      clientLogger.error('Failed to fetch API keys', { context: 'ApiKeysSettings', error });
-      toast.error('Failed to load API keys');
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  }, [fetchKeys]);
 
   const handleCreate = async () => {
     if (!name) return;
     setIsCreating(true);
-    try {
-      const response = await fetch('/api/settings/api-keys', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, permission }),
-      });
-      const data = await response.json();
-      if (data.success) {
-        setKeys([data.data, ...keys]);
-        setNewKey(data.key);
-        setName('');
-        setPermission('read-only');
-        setIsDialogOpen(false); // Close create dialog
-        toast.success('API Key created successfully');
-      } else {
-        toast.error(data.message || 'Failed to create API key');
-      }
-    } catch (error) {
-      clientLogger.error('Failed to create API key', { context: 'ApiKeysSettings', error });
-      toast.error('Failed to create API key');
-    } finally {
-      setIsCreating(false);
+    const result = await createKey(name, permission);
+    if (result.success) {
+      setNewKey(result.key || null);
+      setName('');
+      setPermission('read-only');
+      setIsDialogOpen(false); // Close create dialog
+      toast.success('API Key created successfully');
+    } else {
+      toast.error(result.message || 'Failed to create API key');
     }
+    setIsCreating(false);
   };
 
   const handleDelete = async () => {
     if (!keyToDelete) return;
-    try {
-      const response = await fetch(`/api/settings/api-keys/${keyToDelete}`, {
-        method: 'DELETE',
-      });
-      const data = await response.json();
-      if (data.success) {
-        setKeys(keys.filter((k) => k.id !== keyToDelete));
-        toast.success('API Key deleted');
-      } else {
-        toast.error('Failed to delete API key');
-      }
-    } catch (error) {
-      clientLogger.error('Failed to delete API key', { context: 'ApiKeysSettings', error });
+    const success = await deleteKey(keyToDelete);
+    if (success) {
+      toast.success('API Key deleted');
+    } else {
       toast.error('Failed to delete API key');
-    } finally {
-      setKeyToDelete(null);
     }
+    setKeyToDelete(null);
   };
 
   const copyToClipboard = (text: string) => {

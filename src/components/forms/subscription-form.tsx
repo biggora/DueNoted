@@ -39,8 +39,9 @@ import {
 } from '@/config';
 import { DEFAULT_CURRENCY } from '@/lib/constants';
 import type { Subscription } from '@/hooks/use-subscriptions';
-import type { ReminderDefaults } from '@/lib/settings';
+
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { useSettings } from '@/hooks/use-settings';
 
 const formSchema = z.object({
   name: z.string().min(1, 'Name is required'),
@@ -80,35 +81,15 @@ export function SubscriptionForm({
 }: SubscriptionFormProps) {
   const { categories } = useCategories();
   const { t } = useLocale();
-  const [reminderDefaults, setReminderDefaults] = useState<ReminderDefaults['subscription'] | null>(
-    null
-  );
+  const { reminderDefaults, fetchReminderDefaults } = useSettings();
   const [isReminderOpen, setIsReminderOpen] = useState(false);
 
   // Fetch reminder defaults for new subscriptions
-  // User settings take priority over admin defaults
   useEffect(() => {
-    if (!initialValues?.id) {
-      Promise.all([
-        fetch('/api/auth/me').then((res) => res.json()),
-        fetch('/api/admin/settings').then((res) => res.json()),
-      ])
-        .then(([userData, adminData]) => {
-          // Prioritize user settings over admin defaults
-          const userDefaults = userData.success ? userData.data?.defaultSubscriptionReminder : null;
-          const adminDefaults = adminData.success
-            ? adminData.data?.reminderDefaults?.subscription
-            : null;
-          setReminderDefaults(
-            userDefaults || adminDefaults || { leadTime: 3, repeat: 'once_daily' }
-          );
-        })
-        .catch(() => {
-          // Use hardcoded defaults if API fails
-          setReminderDefaults({ leadTime: 3, repeat: 'once_daily' });
-        });
+    if (!initialValues?.id && !reminderDefaults) {
+      fetchReminderDefaults();
     }
-  }, [initialValues?.id]);
+  }, [initialValues?.id, reminderDefaults, fetchReminderDefaults]);
 
   const form = useForm<SubscriptionFormValues>({
     resolver: zodResolver(formSchema) as never,
@@ -128,10 +109,11 @@ export function SubscriptionForm({
       url: initialValues?.url || '',
       notes: initialValues?.notes || '',
       // Use reminder defaults for new subscriptions, otherwise use existing values
-      reminderLeadTime: initialValues?.reminderLeadTime ?? reminderDefaults?.leadTime ?? null,
+      reminderLeadTime:
+        initialValues?.reminderLeadTime ?? reminderDefaults?.subscription?.leadTime ?? null,
       reminderRepeat:
         initialValues?.reminderRepeat ??
-        reminderDefaults?.repeat ??
+        reminderDefaults?.subscription?.repeat ??
         SubscriptionReminderRepeats.NONE,
     },
   });
@@ -150,8 +132,8 @@ export function SubscriptionForm({
         isActive: true,
         url: '',
         notes: '',
-        reminderLeadTime: reminderDefaults.leadTime,
-        reminderRepeat: reminderDefaults.repeat,
+        reminderLeadTime: reminderDefaults.subscription.leadTime,
+        reminderRepeat: reminderDefaults.subscription.repeat,
       });
     }
   }, [reminderDefaults, initialValues?.id, form]);

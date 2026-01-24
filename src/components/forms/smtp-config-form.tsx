@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,8 +12,9 @@ import { Loader2, Send, CheckCircle2, XCircle, Database, Server } from 'lucide-r
 import { smtpConfigSchema, type SmtpConfigInput } from '@/lib/validation';
 import { useLocale } from '@/providers/locale-provider';
 import { Badge } from '@/components/ui/badge';
+import { useSettings } from '@/hooks/use-settings';
 
-interface SmtpConfigFormProps {
+export interface SmtpConfigFormProps {
   initialData: {
     enabled: boolean;
     host: string;
@@ -29,6 +30,7 @@ interface SmtpConfigFormProps {
 
 export function SmtpConfigForm({ initialData, onSave }: SmtpConfigFormProps) {
   const { t } = useLocale();
+  const { updateSmtpConfig, testSmtpConfig } = useSettings();
   const [saving, setSaving] = useState(false);
   const [testEmail, setTestEmail] = useState('');
   const [sending, setSending] = useState(false);
@@ -36,8 +38,8 @@ export function SmtpConfigForm({ initialData, onSave }: SmtpConfigFormProps) {
   const {
     register,
     handleSubmit,
-    watch,
     setValue,
+    control,
     formState: { errors },
   } = useForm<SmtpConfigInput>({
     resolver: zodResolver(smtpConfigSchema),
@@ -52,37 +54,19 @@ export function SmtpConfigForm({ initialData, onSave }: SmtpConfigFormProps) {
     },
   });
 
-  const enabled = watch('enabled');
-  const secure = watch('secure');
+  const enabled = useWatch({ control, name: 'enabled' }) ?? false;
+  const secure = useWatch({ control, name: 'secure' }) ?? false;
 
   async function onSubmit(data: SmtpConfigInput) {
     setSaving(true);
-    try {
-      const res = await fetch('/api/admin/settings', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ smtp: data }),
-      });
-
-      const result = await res.json();
-
-      if (!res.ok) {
-        throw new Error(
-          result.message || t('admin.smtp.saveFailed', 'Failed to save SMTP settings')
-        );
-      }
-
+    const success = await updateSmtpConfig(data as unknown as Record<string, unknown>);
+    if (success) {
       toast.success(t('admin.smtp.saveSuccess', 'SMTP settings saved successfully'));
       onSave();
-    } catch (error) {
-      if (error instanceof Error) {
-        toast.error(error.message);
-      } else {
-        toast.error(t('admin.smtp.saveFailed', 'Failed to save SMTP settings'));
-      }
-    } finally {
-      setSaving(false);
+    } else {
+      toast.error(t('admin.smtp.saveFailed', 'Failed to save SMTP settings'));
     }
+    setSaving(false);
   }
 
   async function sendTestEmail() {
@@ -92,31 +76,13 @@ export function SmtpConfigForm({ initialData, onSave }: SmtpConfigFormProps) {
     }
 
     setSending(true);
-    try {
-      const res = await fetch('/api/admin/smtp/test', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: testEmail }),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(
-          data.message || t('settings.toasts.failedSendEmail', 'Failed to send test email')
-        );
-      }
-
+    const success = await testSmtpConfig(testEmail);
+    if (success) {
       toast.success(t('settings.toasts.emailSent', 'Test email sent successfully'));
-    } catch (error) {
-      if (error instanceof Error) {
-        toast.error(error.message);
-      } else {
-        toast.error(t('settings.toasts.failedSendEmail', 'Failed to send test email'));
-      }
-    } finally {
-      setSending(false);
+    } else {
+      toast.error(t('settings.toasts.failedSendEmail', 'Failed to send test email'));
     }
+    setSending(false);
   }
 
   const sourceLabel =

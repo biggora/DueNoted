@@ -1,25 +1,11 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useLocale } from '@/providers/locale-provider';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { addDays, isWithinInterval } from 'date-fns';
-import { clientLogger } from '@/lib/client-logger';
-
-interface UpcomingEvent {
-  id: string;
-  type: 'subscription' | 'document';
-  name: string;
-  targetDate: string;
-  daysUntil: number;
-  urgency: 'danger' | 'warning' | 'success';
-}
-
-interface ApiResponse {
-  success: boolean;
-  data: UpcomingEvent[];
-}
+import { useDashboard } from '@/hooks/use-dashboard';
 
 interface WeekData {
   label: string;
@@ -28,26 +14,12 @@ interface WeekData {
 }
 
 export function ExpirationVolumeChart() {
-  const [events, setEvents] = useState<UpcomingEvent[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { upcomingEvents: events, isLoadingUpcoming: isLoading, refreshUpcoming } = useDashboard();
   const { t } = useLocale();
 
   useEffect(() => {
-    fetch('/api/stats/upcoming?limit=50')
-      .then((res) => res.json())
-      .then((data: ApiResponse) => {
-        if (data.success) {
-          setEvents(data.data);
-        }
-      })
-      .catch((err) =>
-        clientLogger.error('Failed to fetch upcoming events', {
-          context: 'ExpirationVolumeChart',
-          err,
-        })
-      )
-      .finally(() => setIsLoading(false));
-  }, []);
+    refreshUpcoming(50);
+  }, [refreshUpcoming]);
 
   // Calculate weekly volumes
   const weeklyData = useMemo(() => {

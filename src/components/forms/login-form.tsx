@@ -20,26 +20,17 @@ import { toast } from 'sonner';
 import { useState, useEffect } from 'react';
 import { useLocale } from '@/providers/locale-provider';
 import { Loader2, Mail, Lock, Eye, EyeOff } from 'lucide-react';
-import { clientLogger } from '@/lib/client-logger';
 
 export function LoginForm() {
-  const { login } = useAuth();
+  const { login, providers, fetchAuthProviders } = useAuth();
   const { t } = useLocale();
 
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [providers, setProviders] = useState<Array<{ slug: string; name: string }>>([]);
 
   useEffect(() => {
-    fetch('/api/auth/providers')
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success) setProviders(data.data);
-      })
-      .catch((err) =>
-        clientLogger.error('Failed to load auth providers', { context: 'LoginForm', err })
-      );
-  }, []);
+    fetchAuthProviders();
+  }, [fetchAuthProviders]);
 
   const loginSchema = z.object({
     email: z.string().email(t('validation.emailInvalid', 'Invalid email')),

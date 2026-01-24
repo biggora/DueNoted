@@ -16,10 +16,12 @@ import {
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { useState } from 'react';
+import { useAuth } from '@/hooks/use-auth';
 
 type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>;
 
 export function ForgotPasswordForm() {
+  const { forgotPassword } = useAuth();
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
@@ -33,16 +35,10 @@ export function ForgotPasswordForm() {
   async function onSubmit(data: ForgotPasswordFormValues) {
     setLoading(true);
     try {
-      const res = await fetch('/api/auth/forgot-password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
-      });
+      const result = await forgotPassword(data.email);
 
-      const result = await res.json();
-
-      if (!res.ok) {
-        throw new Error(result.error || 'Failed to send reset link');
+      if (!result.success) {
+        throw new Error(result.message || 'Failed to send reset link');
       }
 
       setSubmitted(true);

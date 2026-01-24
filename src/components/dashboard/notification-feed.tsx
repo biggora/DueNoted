@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { CreditCard, FileText, Globe, Shield, Bell, type LucideIcon } from 'lucide-react';
 import { useLocale } from '@/providers/locale-provider';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -8,28 +8,8 @@ import { cn } from '@/lib/utils';
 import { format, isToday, isTomorrow } from 'date-fns';
 import Link from 'next/link';
 import { EmptyState } from '@/components/shared/empty-state';
-import { clientLogger } from '@/lib/client-logger';
 
-interface UpcomingEvent {
-  id: string;
-  type: 'subscription' | 'document';
-  name: string;
-  targetDate: string;
-  daysUntil: number;
-  urgency: 'danger' | 'warning' | 'success';
-  amount?: number;
-  currency?: string;
-  category?: {
-    id: string;
-    name: string;
-    color: string;
-  };
-}
-
-interface ApiResponse {
-  success: boolean;
-  data: UpcomingEvent[];
-}
+import { useDashboard, UpcomingEvent } from '@/hooks/use-dashboard';
 
 type BadgeType = 'info' | 'warning' | 'urgent';
 
@@ -179,23 +159,12 @@ function FeedItem({ event, showDate, dateLabel, dateSubLabel, Icon, iconColor }:
 }
 
 export function NotificationFeed() {
-  const [events, setEvents] = useState<UpcomingEvent[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { upcomingEvents: events, isLoadingUpcoming: isLoading, refreshUpcoming } = useDashboard();
   const { t } = useLocale();
 
   useEffect(() => {
-    fetch('/api/stats/upcoming?limit=10')
-      .then((res) => res.json())
-      .then((data: ApiResponse) => {
-        if (data.success) {
-          setEvents(data.data);
-        }
-      })
-      .catch((err) =>
-        clientLogger.error('Failed to fetch upcoming events', { context: 'NotificationFeed', err })
-      )
-      .finally(() => setIsLoading(false));
-  }, []);
+    refreshUpcoming(10);
+  }, [refreshUpcoming]);
 
   // Memoize event data with computed properties
   const eventsWithProps = useMemo(() => {

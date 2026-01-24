@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -14,26 +14,12 @@ import { LocaleCode, UserTheme } from '@/config';
 import { DataTable } from '@/components/shared/data-table';
 import { FormModal } from '@/components/shared/form-modal';
 import { ConfirmationDialog } from '@/components/shared/confirmation-dialog';
-import { clientLogger } from '@/lib/client-logger';
-
-interface User {
-  id: string;
-  email: string;
-  name: string;
-  role: 'user' | 'admin';
-  locale: string;
-  theme: string;
-  currency: string;
-  createdAt: string;
-  updatedAt: string;
-  [key: string]: string | 'user' | 'admin' | undefined;
-}
+import { useUsers, User } from '@/hooks/use-users';
 
 export default function AdminUsersPage() {
   const { t } = useLocale();
   useDocumentTitle(t('admin.users', 'Users'));
-  const [users, setUsers] = useState<User[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { users, isLoading, fetchUsers, createUser, updateUser, deleteUser } = useUsers();
   const [search, setSearch] = useState('');
   const [page] = useState(1);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -41,50 +27,24 @@ export default function AdminUsersPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  const fetchUsers = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const params = new URLSearchParams({
-        page: page.toString(),
-        limit: '20',
-        ...(search && { search }),
-      });
-      const response = await fetch(`/api/users?${params}`);
-      const data = await response.json();
-      if (data.success) {
-        setUsers(data.data);
-      }
-    } catch (error) {
-      clientLogger.error('Failed to fetch users', { context: 'AdminUsersPage', error });
-    } finally {
-      setIsLoading(false);
-    }
-  }, [page, search]);
-
   useEffect(() => {
-    fetchUsers();
-  }, [fetchUsers]);
+    fetchUsers({
+      page: page.toString(),
+      limit: '20',
+      ...(search && { search }),
+    });
+  }, [fetchUsers, page, search]);
 
   const handleDelete = async () => {
     if (!deletingId) return;
 
-    try {
-      const response = await fetch(`/api/users/${deletingId}`, {
-        method: 'DELETE',
-      });
-      const data = await response.json();
-      if (data.success) {
-        toast.success(t('admin.toasts.userDeleted', 'User deleted successfully'));
-        fetchUsers();
-      } else {
-        toast.error(data.message || t('admin.toasts.failedDelete', 'Failed to delete user'));
-      }
-    } catch (error) {
-      clientLogger.error('Failed to delete user', { context: 'AdminUsersPage', error });
-      toast.error(t('admin.toasts.failedDelete', 'Failed to delete user'));
-    } finally {
-      setDeletingId(null);
+    const result = await deleteUser(deletingId);
+    if (result.success) {
+      toast.success(t('admin.toasts.userDeleted', 'User deleted successfully'));
+    } else {
+      toast.error(result.message || t('admin.toasts.failedDelete', 'Failed to delete user'));
     }
+    setDeletingId(null);
   };
 
   const confirmDelete = (userId: string) => {
@@ -93,52 +53,28 @@ export default function AdminUsersPage() {
 
   const handleCreateUser = async (values: UserFormValues) => {
     setIsSubmitting(true);
-    try {
-      const response = await fetch('/api/users', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(values),
-      });
-      const data = await response.json();
-      if (data.success) {
-        toast.success(t('admin.toasts.userCreated', 'User created successfully'));
-        setIsDialogOpen(false);
-        fetchUsers();
-      } else {
-        toast.error(data.message || t('admin.toasts.failedCreate', 'Failed to create user'));
-      }
-    } catch (error) {
-      clientLogger.error('Failed to create user', { context: 'AdminUsersPage', error });
-      toast.error(t('admin.toasts.failedCreate', 'Failed to create user'));
-    } finally {
-      setIsSubmitting(false);
+    const result = await createUser(values as unknown as Record<string, unknown>);
+    if (result.success) {
+      toast.success(t('admin.toasts.userCreated', 'User created successfully'));
+      setIsDialogOpen(false);
+    } else {
+      toast.error(result.message || t('admin.toasts.failedCreate', 'Failed to create user'));
     }
+    setIsSubmitting(false);
   };
 
   const handleUpdateUser = async (values: UserFormValues) => {
     if (!selectedUser) return;
     setIsSubmitting(true);
-    try {
-      const response = await fetch(`/api/users/${selectedUser.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(values),
-      });
-      const data = await response.json();
-      if (data.success) {
-        toast.success(t('admin.toasts.userUpdated', 'User updated successfully'));
-        setIsDialogOpen(false);
-        setSelectedUser(null);
-        fetchUsers();
-      } else {
-        toast.error(data.message || t('admin.toasts.failedUpdate', 'Failed to update user'));
-      }
-    } catch (error) {
-      clientLogger.error('Failed to update user', { context: 'AdminUsersPage', error });
-      toast.error(t('admin.toasts.failedUpdate', 'Failed to update user'));
-    } finally {
-      setIsSubmitting(false);
+    const result = await updateUser(selectedUser.id, values as unknown as Record<string, unknown>);
+    if (result.success) {
+      toast.success(t('admin.toasts.userUpdated', 'User updated successfully'));
+      setIsDialogOpen(false);
+      setSelectedUser(null);
+    } else {
+      toast.error(result.message || t('admin.toasts.failedUpdate', 'Failed to update user'));
     }
+    setIsSubmitting(false);
   };
 
   const handleEditClick = (user: User) => {

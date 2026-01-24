@@ -17,45 +17,16 @@ import {
   endOfWeek,
   isToday,
 } from 'date-fns';
-import { clientLogger } from '@/lib/client-logger';
-
-interface UpcomingEvent {
-  id: string;
-  type: 'subscription' | 'document';
-  name: string;
-  targetDate: string;
-  daysUntil: number;
-  urgency: 'danger' | 'warning' | 'success';
-}
-
-interface ApiResponse {
-  success: boolean;
-  data: UpcomingEvent[];
-}
+import { useDashboard } from '@/hooks/use-dashboard';
 
 export function ExpirationCalendar() {
-  const [events, setEvents] = useState<UpcomingEvent[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { upcomingEvents: events, isLoadingUpcoming: isLoading, refreshUpcoming } = useDashboard();
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const { t } = useLocale();
 
   useEffect(() => {
-    // Fetch upcoming events
-    fetch('/api/stats/upcoming?limit=20')
-      .then((res) => res.json())
-      .then((data: ApiResponse) => {
-        if (data.success) {
-          setEvents(data.data);
-        }
-      })
-      .catch((err) =>
-        clientLogger.error('Failed to fetch upcoming events', {
-          context: 'ExpirationCalendar',
-          err,
-        })
-      )
-      .finally(() => setIsLoading(false));
-  }, []);
+    refreshUpcoming(20);
+  }, [refreshUpcoming]);
 
   // Create a map of dates with events
   const eventDates = useMemo(() => {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Download, Loader2, Mail, Webhook, Bell, RotateCw } from 'lucide-react';
@@ -13,55 +13,20 @@ import { SettingsSection } from '@/components/settings/settings-section';
 import { useLocale } from '@/providers/locale-provider';
 import { useDocumentTitle } from '@/hooks/use-document-title';
 import { PageHeader } from '@/components/shared/page-header';
-import type { ReminderDefaults } from '@/lib/settings';
-import { clientLogger } from '@/lib/client-logger';
 
-interface SmtpConfig {
-  enabled: boolean;
-  host: string;
-  port: number;
-  user: string;
-  from: string;
-  secure: boolean;
-  source: 'database' | 'environment' | 'none';
-  hasPassword: boolean;
-}
-
-interface WebhookConfig {
-  enabled: boolean;
-  url: string;
-  hasSecret: boolean;
-  events: string[];
-}
-
-interface SettingsData {
-  smtp: SmtpConfig;
-  webhook: WebhookConfig;
-  reminderDefaults: ReminderDefaults;
-}
+import { useSettings } from '@/hooks/use-settings';
+import { SmtpConfigFormProps } from '@/components/forms/smtp-config-form';
+import { WebhookConfigFormProps } from '@/components/forms/webhook-config-form';
 
 export default function AdminSettingsPage() {
   const { t } = useLocale();
   useDocumentTitle(t('admin.systemSettings', 'System Settings'));
 
-  const [settings, setSettings] = useState<SettingsData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { adminSettings, isLoadingAdminSettings, fetchAdminSettings } = useSettings();
 
   useEffect(() => {
-    fetchSettings();
-  }, []);
-
-  async function fetchSettings() {
-    try {
-      const res = await fetch('/api/admin/settings');
-      const data = await res.json();
-      setSettings(data.data);
-    } catch (error) {
-      clientLogger.error('Failed to fetch admin settings', { context: 'AdminSettingsPage', error });
-    } finally {
-      setLoading(false);
-    }
-  }
+    fetchAdminSettings();
+  }, [fetchAdminSettings]);
 
   return (
     <div className="space-y-8">
@@ -69,17 +34,22 @@ export default function AdminSettingsPage() {
         title={t('admin.systemSettings', 'System Settings')}
         description={t('admin.manageSettings', 'Manage system configuration')}
       >
-        <Button variant="outline" size="sm" onClick={fetchSettings} disabled={loading}>
-          <RotateCw className={cn('h-4 w-4 mr-2', loading && 'animate-spin')} />
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={fetchAdminSettings}
+          disabled={isLoadingAdminSettings}
+        >
+          <RotateCw className={cn('h-4 w-4 mr-2', isLoadingAdminSettings && 'animate-spin')} />
           {t('actions.refresh', 'Refresh')}
         </Button>
       </PageHeader>
 
-      {loading ? (
+      {isLoadingAdminSettings ? (
         <div className="flex justify-center p-12">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         </div>
-      ) : settings ? (
+      ) : adminSettings ? (
         <Tabs defaultValue="smtp" className="space-y-4">
           <TabsList>
             <TabsTrigger value="smtp">
@@ -106,7 +76,10 @@ export default function AdminSettingsPage() {
               title={t('admin.smtpTitle', 'Email Configuration (SMTP)')}
               description={t('admin.smtpDesc', 'SMTP settings for sending email notifications')}
             >
-              <SmtpConfigForm initialData={settings.smtp} onSave={fetchSettings} />
+              <SmtpConfigForm
+                initialData={adminSettings.smtp as unknown as SmtpConfigFormProps['initialData']}
+                onSave={fetchAdminSettings}
+              />
             </SettingsSection>
           </TabsContent>
 
@@ -119,7 +92,12 @@ export default function AdminSettingsPage() {
                 'Global webhook URL for sending notifications. Used when reminders do not have a custom webhook URL.'
               )}
             >
-              <WebhookConfigForm initialData={settings.webhook} onSave={fetchSettings} />
+              <WebhookConfigForm
+                initialData={
+                  adminSettings.webhook as unknown as WebhookConfigFormProps['initialData']
+                }
+                onSave={fetchAdminSettings}
+              />
             </SettingsSection>
           </TabsContent>
 
@@ -133,8 +111,8 @@ export default function AdminSettingsPage() {
               )}
             >
               <ReminderDefaultsForm
-                initialData={settings.reminderDefaults}
-                onSave={fetchSettings}
+                initialData={adminSettings.reminderDefaults}
+                onSave={fetchAdminSettings}
               />
             </SettingsSection>
           </TabsContent>

@@ -16,7 +16,7 @@ import { PageHeader } from '@/components/shared/page-header';
 import { DEFAULT_CURRENCY } from '@/lib/constants';
 import { UserThemes, type LocaleCode } from '@/config';
 import { toast } from 'sonner';
-import { clientLogger } from '@/lib/client-logger';
+import { useAuth } from '@/hooks/use-auth';
 
 interface SubscriptionReminderDefault {
   leadTime: number;
@@ -41,73 +41,57 @@ interface UserSettings {
 export default function SettingsPage() {
   const { t, setLocale, locale: currentLocale } = useLocale();
   useDocumentTitle(t('settings.title', 'Settings'));
+  const { user, isLoading, updateProfile } = useAuth();
 
-  const [settings, setSettings] = useState<UserSettings>({
-    name: '',
-    locale: 'ru',
-    theme: UserThemes.SYSTEM,
-    currency: DEFAULT_CURRENCY,
-    defaultReminderDays: [30, 7, 1],
-    defaultSubscriptionReminder: { leadTime: 3, repeat: 'once_daily' },
-    defaultDocumentReminder: { leadTime: '3m', repeat: 'weekly' },
+  // Derive initial settings from user data
+  const getInitialSettings = (): UserSettings => ({
+    name: user?.name || '',
+    locale: user?.locale || 'ru',
+    theme: user?.theme || UserThemes.SYSTEM,
+    currency: user?.currency || DEFAULT_CURRENCY,
+    defaultReminderDays: user?.defaultReminderDays || [30, 7, 1],
+    defaultSubscriptionReminder: user?.defaultSubscriptionReminder || {
+      leadTime: 3,
+      repeat: 'once_daily',
+    },
+    defaultDocumentReminder: user?.defaultDocumentReminder || {
+      leadTime: '3m',
+      repeat: 'weekly',
+    },
   });
 
-  const [isLoading, setIsLoading] = useState(true);
+  const [settings, setSettings] = useState<UserSettings>(getInitialSettings);
+
   const [isSaving, setIsSaving] = useState(false);
 
+  // Update settings when user data changes
   useEffect(() => {
-    fetchUserSettings();
-  }, []);
-
-  const fetchUserSettings = async () => {
-    try {
-      const response = await fetch('/api/auth/me');
-      const data = await response.json();
-      if (data.success) {
-        setSettings({
-          name: data.data.name,
-          locale: data.data.locale,
-          theme: data.data.theme,
-          currency: data.data.currency,
-          defaultReminderDays: data.data.defaultReminderDays || [30, 7, 1],
-          defaultSubscriptionReminder: data.data.defaultSubscriptionReminder || {
-            leadTime: 3,
-            repeat: 'once_daily',
-          },
-          defaultDocumentReminder: data.data.defaultDocumentReminder || {
-            leadTime: '3m',
-            repeat: 'weekly',
-          },
-        });
-      }
-    } catch (error) {
-      clientLogger.error('Failed to fetch user settings', { context: 'SettingsPage', error });
-    } finally {
-      setIsLoading(false);
+    if (user) {
+      setSettings(getInitialSettings());
     }
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    user?.name,
+    user?.locale,
+    user?.theme,
+    user?.currency,
+    user?.defaultReminderDays,
+    user?.defaultSubscriptionReminder,
+    user?.defaultDocumentReminder,
+  ]);
 
   const handleSave = async () => {
     setIsSaving(true);
-    try {
-      const response = await fetch('/api/auth/me', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(settings),
-      });
-      const data = await response.json();
-      if (data.success) {
-        toast.success(t('settings.success', 'Settings saved successfully'));
-        if (settings.locale !== currentLocale) {
-          setLocale(settings.locale as LocaleCode);
-        }
+    const result = await updateProfile(settings as unknown as Record<string, unknown>);
+    if (result.success) {
+      toast.success(t('settings.success', 'Settings saved successfully'));
+      if (settings.locale !== currentLocale) {
+        setLocale(settings.locale as LocaleCode);
       }
-    } catch (error) {
-      clientLogger.error('Failed to save settings', { context: 'SettingsPage', error });
-      toast.error(t('settings.error', 'Failed to save settings'));
-    } finally {
-      setIsSaving(false);
+    } else {
+      toast.error(result.message || t('settings.error', 'Failed to save settings'));
     }
+    setIsSaving(false);
   };
 
   const updateSettings = (updates: Partial<UserSettings>) => {

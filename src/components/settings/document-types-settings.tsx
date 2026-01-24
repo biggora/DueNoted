@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
@@ -10,63 +10,35 @@ import { toast } from 'sonner';
 import { PageHeader } from '@/components/shared/page-header';
 import { useLocale } from '@/providers/locale-provider';
 import { ConfirmationDialog } from '@/components/shared/confirmation-dialog';
-
-interface DocumentType {
-  id: string;
-  name: string;
-  isSystem: boolean;
-}
+import { useSettings } from '@/hooks/use-settings';
 
 export function DocumentTypesSettings() {
   const { t } = useLocale();
-  const [types, setTypes] = useState<DocumentType[]>([]);
+  const {
+    documentTypes: types,
+    isLoadingDocumentTypes: loading,
+    fetchDocumentTypes,
+    addDocumentType,
+    deleteDocumentType,
+  } = useSettings();
   const [newType, setNewType] = useState('');
-  const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  const fetchTypes = useCallback(async () => {
-    try {
-      const res = await fetch('/api/document-types');
-      const data = await res.json();
-      if (data.success) {
-        setTypes(data.data);
-      }
-    } catch {
-      toast.error(t('documents.toasts.failedFetchTypes'));
-    } finally {
-      setLoading(false);
-    }
-  }, [t]);
-
   useEffect(() => {
-    fetchTypes();
-  }, [fetchTypes]);
+    fetchDocumentTypes();
+  }, [fetchDocumentTypes]);
 
   const handleAdd = async () => {
     if (!newType.trim()) return;
 
     setAdding(true);
-    try {
-      const res = await fetch('/api/document-types', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: newType }),
-      });
-      const data = await res.json();
-
-      if (data.success) {
-        toast.success(t('documents.toasts.typeAdded'));
-        setNewType('');
-        fetchTypes();
-      } else {
-        toast.error(data.message || t('documents.toasts.failedAddType'));
-      }
-    } catch {
-      toast.error(t('documents.toasts.failedAddType'));
-    } finally {
-      setAdding(false);
+    const success = await addDocumentType(newType);
+    if (success) {
+      toast.success(t('documents.toasts.typeAdded'));
+      setNewType('');
     }
+    setAdding(false);
   };
 
   const handleDelete = async (id: string) => {
@@ -76,23 +48,11 @@ export function DocumentTypesSettings() {
   const confirmDelete = async () => {
     if (!deletingId) return;
 
-    try {
-      const res = await fetch(`/api/document-types/${deletingId}`, {
-        method: 'DELETE',
-      });
-      const data = await res.json();
-
-      if (data.success) {
-        toast.success(t('documents.toasts.typeDeleted'));
-        fetchTypes();
-      } else {
-        toast.error(data.message || t('documents.toasts.failedDeleteType'));
-      }
-    } catch {
-      toast.error(t('documents.toasts.failedDeleteType'));
-    } finally {
-      setDeletingId(null);
+    const success = await deleteDocumentType(deletingId);
+    if (success) {
+      toast.success(t('documents.toasts.typeDeleted'));
     }
+    setDeletingId(null);
   };
 
   return (

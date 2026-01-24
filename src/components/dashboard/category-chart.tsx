@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PieChart, BarChart3, AreaChart } from 'lucide-react';
 import {
@@ -18,33 +18,16 @@ import {
   Area,
 } from 'recharts';
 import { useLocale } from '@/providers/locale-provider';
-import { useAuth } from '@/providers/auth-provider';
+import { useAuth } from '@/hooks/use-auth';
 import { DEFAULT_CURRENCY } from '@/lib/constants';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Plus } from 'lucide-react';
-import { clientLogger } from '@/lib/client-logger';
+import { useDashboard, CategoryStats } from '@/hooks/use-dashboard';
 
 type ChartType = 'pie' | 'bar' | 'area';
-
-interface CategoryStats {
-  categoryId: string;
-  categoryName: string;
-  categoryColor: string;
-  categoryIcon: string | null;
-  isSystem: boolean;
-  monthlyTotal: number;
-  yearlyTotal: number;
-  count: number;
-  [key: string]: string | number | boolean | null;
-}
-
-interface ApiResponse {
-  success: boolean;
-  data: CategoryStats[];
-}
 
 const CHART_TYPES: { type: ChartType; icon: typeof PieChart; label: string }[] = [
   { type: 'pie', icon: PieChart, label: 'chartTypes.pie' },
@@ -54,29 +37,20 @@ const CHART_TYPES: { type: ChartType; icon: typeof PieChart; label: string }[] =
 
 export function CategoryChart() {
   const [hasMounted, setHasMounted] = useState(false);
-  const [data, setData] = useState<CategoryStats[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { categoryStats, isLoadingCategoryStats: isLoading, refreshCategoryStats } = useDashboard();
   const [chartType, setChartType] = useState<ChartType>('bar');
   const { t, locale } = useLocale();
   const { user } = useAuth();
 
+  const data = useMemo(() => {
+    return categoryStats.filter((item) => item.monthlyTotal > 0);
+  }, [categoryStats]);
+
   useEffect(() => {
-    fetch('/api/stats/by-category')
-      .then((res) => res.json())
-      .then((response: ApiResponse) => {
-        if (response.success) {
-          // Filter out categories with 0 spending
-          setData(response.data.filter((item) => item.monthlyTotal > 0));
-        }
-      })
-      .catch((err) =>
-        clientLogger.error('Failed to fetch category stats', { context: 'CategoryChart', err })
-      )
-      .finally(() => {
-        setIsLoading(false);
-        setHasMounted(true);
-      });
-  }, []);
+    refreshCategoryStats().finally(() => {
+      setHasMounted(true);
+    });
+  }, [refreshCategoryStats]);
 
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat(locale === 'ru' ? 'ru-RU' : 'en-US', {

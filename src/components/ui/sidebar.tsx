@@ -20,8 +20,9 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
-const SIDEBAR_COOKIE_NAME = 'sidebar_state';
-const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
+// const SIDEBAR_COOKIE_NAME = 'sidebar_state';
+// const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
+import { useUiStore } from '@/store/use-ui-store';
 const SIDEBAR_WIDTH = '16rem';
 const SIDEBAR_WIDTH_MOBILE = '18rem';
 const SIDEBAR_WIDTH_ICON = '3rem';
@@ -49,7 +50,7 @@ function useSidebar() {
 }
 
 function SidebarProvider({
-  defaultOpen = true,
+  defaultOpen: _defaultOpen = true,
   open: openProp,
   onOpenChange: setOpenProp,
   className,
@@ -64,39 +65,21 @@ function SidebarProvider({
   const isMobile = useIsMobile();
   const [openMobile, setOpenMobile] = React.useState(false);
 
-  // This is the internal state of the sidebar.
-  // We use openProp and setOpenProp for control from outside the component.
-  const [_open, _setOpen] = React.useState(defaultOpen);
+  const sidebarOpen = useUiStore((state) => state.sidebarOpen);
+  const setSidebarOpen = useUiStore((state) => state.setSidebarOpen);
 
-  // Read the sidebar state from cookie on mount (for desktop)
-  React.useEffect(() => {
-    if (typeof window !== 'undefined' && !openProp) {
-      const cookies = document.cookie.split('; ').reduce<Record<string, string>>((acc, cookie) => {
-        const [name, value] = cookie.split('=');
-        acc[name] = value;
-        return acc;
-      }, {});
-      const savedState = cookies[SIDEBAR_COOKIE_NAME];
-      if (savedState !== undefined) {
-        _setOpen(savedState === 'true');
-      }
-    }
-  }, [openProp, _setOpen]);
+  const open = openProp ?? sidebarOpen;
 
-  const open = openProp ?? _open;
   const setOpen = React.useCallback(
     (value: boolean | ((value: boolean) => boolean)) => {
       const openState = typeof value === 'function' ? value(open) : value;
       if (setOpenProp) {
         setOpenProp(openState);
       } else {
-        _setOpen(openState);
+        setSidebarOpen(openState);
       }
-
-      // This sets the cookie to keep the sidebar state.
-      document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`;
     },
-    [setOpenProp, open]
+    [setOpenProp, open, setSidebarOpen]
   );
 
   // Helper to toggle the sidebar.

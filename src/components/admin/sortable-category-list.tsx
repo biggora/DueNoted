@@ -22,18 +22,7 @@ import { GripVertical, Edit, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useLocale } from '@/providers/locale-provider';
-
-export interface Category {
-  id: string;
-  name: string;
-  color: string;
-  icon: string | undefined;
-  isSystem: boolean;
-  sortOrder: number;
-  createdAt: string;
-  updatedAt: string;
-  [key: string]: string | boolean | number | undefined;
-}
+import { Category } from '@/types';
 
 interface SortableCategoryItemProps {
   category: Category;

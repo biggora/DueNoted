@@ -14,9 +14,11 @@ import {
 import { Download, Loader2 } from 'lucide-react';
 import { useLocale } from '@/providers/locale-provider';
 import { toast } from 'sonner';
+import { useSettings } from '@/hooks/use-settings';
 
 export function ImportDataForm() {
   const { t } = useLocale();
+  const { importData } = useSettings();
   const [file, setFile] = useState<File | null>(null);
   const [importType, setImportType] = useState('json');
   const [loading, setLoading] = useState(false);
@@ -34,18 +36,14 @@ export function ImportDataForm() {
     formData.append('type', importType);
 
     try {
-      const res = await fetch('/api/import', {
-        method: 'POST',
-        body: formData,
-      });
-      const data = await res.json();
+      const result = await importData(formData);
 
-      if (data.success) {
+      if (result.success) {
         toast.success(t('settings.toasts.dataImported', 'Data imported successfully'));
         setFile(null);
         if (fileInputRef.current) fileInputRef.current.value = '';
       } else {
-        toast.error(data.message || t('settings.toasts.dataImportFailed', 'Import failed'));
+        toast.error(result.message || t('settings.toasts.dataImportFailed', 'Import failed'));
       }
     } catch {
       toast.error(t('settings.toasts.dataImportFailed', 'Failed to import data'));

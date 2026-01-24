@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/form';
 import { toast } from 'sonner';
 import { useLocale } from '@/providers/locale-provider';
+import { useSettings } from '@/hooks/use-settings';
 
 const integrationSchema = z.object({
   enabled: z.boolean(),
@@ -40,6 +41,7 @@ interface IntegrationFormProps {
 
 export function IntegrationForm({ provider, initialData, onSave }: IntegrationFormProps) {
   const { t } = useLocale();
+  const { updateIntegration } = useSettings();
   const [saving, setSaving] = useState(false);
 
   const form = useForm<IntegrationFormValues>({
@@ -58,25 +60,14 @@ export function IntegrationForm({ provider, initialData, onSave }: IntegrationFo
     }
 
     setSaving(true);
-    try {
-      const res = await fetch('/api/admin/integrations', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          provider,
-          config: data,
-        }),
-      });
-
-      if (!res.ok) throw new Error('Failed to update settings');
-
+    const success = await updateIntegration(provider, data as Record<string, unknown>);
+    if (success) {
       toast.success(t('settings.saved', 'Settings saved successfully'));
       onSave?.();
-    } catch {
+    } else {
       toast.error(t('errors.saveFailed', 'Failed to save settings'));
-    } finally {
-      setSaving(false);
     }
+    setSaving(false);
   }
 
   const providerName = provider === 'google' ? 'Google' : 'GitHub';

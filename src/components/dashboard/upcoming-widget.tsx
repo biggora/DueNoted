@@ -1,47 +1,21 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Repeat, FileText, AlertCircle, AlertTriangle } from 'lucide-react';
 import { useLocale } from '@/providers/locale-provider';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/shared/empty-state';
 import { cn } from '@/lib/utils';
-import { clientLogger } from '@/lib/client-logger';
 
-interface UpcomingEvent {
-  id: string;
-  type: 'subscription' | 'document';
-  name: string;
-  targetDate: string;
-  daysUntil: number;
-  urgency: 'danger' | 'warning' | 'success';
-  amount?: number;
-  currency?: string;
-}
-
-interface ApiResponse {
-  success: boolean;
-  data: UpcomingEvent[];
-}
+import { useDashboard } from '@/hooks/use-dashboard';
 
 export function UpcomingWidget() {
-  const [events, setEvents] = useState<UpcomingEvent[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { upcomingEvents: events, isLoadingUpcoming: isLoading, refreshUpcoming } = useDashboard();
   const { t } = useLocale();
 
   useEffect(() => {
-    fetch('/api/stats/upcoming')
-      .then((res) => res.json())
-      .then((data: ApiResponse) => {
-        if (data.success) {
-          setEvents(data.data);
-        }
-      })
-      .catch((err) =>
-        clientLogger.error('Failed to fetch upcoming events', { context: 'UpcomingWidget', err })
-      )
-      .finally(() => setIsLoading(false));
-  }, []);
+    refreshUpcoming();
+  }, [refreshUpcoming]);
 
   const getUrgencyColor = (urgency: string) => {
     switch (urgency) {

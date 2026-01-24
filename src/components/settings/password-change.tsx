@@ -8,9 +8,11 @@ import { Loader2, Lock } from 'lucide-react';
 import { PasswordStrengthIndicator } from '@/components/shared/password-strength-indicator';
 import { useLocale } from '@/providers/locale-provider';
 import { toast } from 'sonner';
+import { useAuth } from '@/hooks/use-auth';
 
 export function PasswordChange() {
   const { t } = useLocale();
+  const { changePassword } = useAuth();
   const [passwordChange, setPasswordChange] = useState({
     currentPassword: '',
     newPassword: '',
@@ -30,27 +32,17 @@ export function PasswordChange() {
     }
 
     setIsChangingPassword(true);
-    try {
-      const response = await fetch('/api/auth/me/password', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          currentPassword: passwordChange.currentPassword,
-          newPassword: passwordChange.newPassword,
-        }),
-      });
-      const data = await response.json();
-      if (data.success) {
-        toast.success(t('settings.passwordSuccess', 'Password changed successfully'));
-        setPasswordChange({ currentPassword: '', newPassword: '', confirmPassword: '' });
-      } else {
-        toast.error(data.message || t('settings.passwordError', 'Failed to change password'));
-      }
-    } catch {
-      toast.error(t('settings.passwordError', 'Failed to change password'));
-    } finally {
-      setIsChangingPassword(false);
+    const result = await changePassword({
+      currentPassword: passwordChange.currentPassword,
+      newPassword: passwordChange.newPassword,
+    });
+    if (result.success) {
+      toast.success(t('settings.passwordSuccess', 'Password changed successfully'));
+      setPasswordChange({ currentPassword: '', newPassword: '', confirmPassword: '' });
+    } else {
+      toast.error(result.message || t('settings.passwordError', 'Failed to change password'));
     }
+    setIsChangingPassword(false);
   };
 
   return (

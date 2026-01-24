@@ -1,56 +1,25 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Activity } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { formatDistanceToNow } from 'date-fns';
-import { clientLogger } from '@/lib/client-logger';
+import { useSettings } from '@/hooks/use-settings';
 
 export function CronStatus() {
-  const [lastRun, setLastRun] = useState<string | null>(null);
-  const [status, setStatus] = useState<'active' | 'warning' | 'error'>('error');
-  const [loading, setLoading] = useState(true);
+  const { cronStatus, checkCronStatus } = useSettings();
 
   useEffect(() => {
-    const checkStatus = async () => {
-      try {
-        const res = await fetch('/api/cron/status');
-        const data = await res.json();
-        const timestamp = data.data?.lastRun;
-
-        setLastRun(timestamp);
-
-        if (!timestamp) {
-          setStatus('error');
-        } else {
-          const diff = Date.now() - new Date(timestamp).getTime();
-          // 20 minutes
-          if (diff < 20 * 60 * 1000) {
-            setStatus('active');
-          }
-          // 1 hour
-          else if (diff < 60 * 60 * 1000) {
-            setStatus('warning');
-          } else {
-            setStatus('error');
-          }
-        }
-      } catch (error) {
-        clientLogger.error('Failed to check cron status', { context: 'CronStatus', error });
-        setStatus('error');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    checkStatus();
+    checkCronStatus();
     // Check every minute
-    const interval = setInterval(checkStatus, 60000);
+    const interval = setInterval(checkCronStatus, 60000);
     return () => clearInterval(interval);
-  }, []);
+  }, [checkCronStatus]);
 
-  if (loading) return null;
+  if (!cronStatus) return null;
+
+  const { lastRun, status } = cronStatus;
 
   return (
     <TooltipProvider>

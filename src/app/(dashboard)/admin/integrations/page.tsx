@@ -12,27 +12,20 @@ import { FormModal } from '@/components/shared/form-modal';
 import { ConfirmationDialog } from '@/components/shared/confirmation-dialog';
 import { ProviderForm, ProviderFormValues } from '@/components/forms/provider-form';
 import { toast } from 'sonner';
-import { clientLogger } from '@/lib/client-logger';
-
-interface AuthProvider {
-  id: string;
-  name: string;
-  slug: string;
-  enabled: boolean;
-  clientId: string;
-  clientSecret: string;
-  authorizationUrl?: string;
-  tokenUrl?: string;
-  userInfoUrl?: string;
-  scopes: string;
-}
+import { useIntegrations, AuthProvider } from '@/hooks/use-integrations';
 
 export default function AdminIntegrationsPage() {
   const { t } = useLocale();
   useDocumentTitle(t('admin.integrations.title', 'Integrations'));
 
-  const [providers, setProviders] = useState<AuthProvider[]>([]);
-  const [loading, setLoading] = useState(true);
+  const {
+    providers,
+    isLoading: loading,
+    fetchProviders,
+    createProvider,
+    updateProvider,
+    deleteProvider,
+  } = useIntegrations();
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingProvider, setEditingProvider] = useState<AuthProvider | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -41,66 +34,33 @@ export default function AdminIntegrationsPage() {
 
   useEffect(() => {
     fetchProviders();
-  }, []);
-
-  async function fetchProviders() {
-    try {
-      const res = await fetch('/api/admin/integrations');
-      const json = await res.json();
-      setProviders(json.data);
-    } catch (error) {
-      clientLogger.error('Failed to fetch integrations', { context: 'IntegrationsPage', error });
-      toast.error('Failed to load integrations');
-    } finally {
-      setLoading(false);
-    }
-  }
+  }, [fetchProviders]);
 
   async function handleDelete() {
     if (!deletingId) return;
     setProcessing(true);
-
-    try {
-      const res = await fetch(`/api/admin/integrations?id=${deletingId}`, { method: 'DELETE' });
-      if (!res.ok) throw new Error();
+    const success = await deleteProvider(deletingId);
+    if (success) {
       toast.success('Provider deleted');
-      fetchProviders();
       setDeletingId(null);
-    } catch {
+    } else {
       toast.error('Failed to delete provider');
-    } finally {
-      setProcessing(false);
     }
+    setProcessing(false);
   }
 
   async function handleSubmit(data: ProviderFormValues) {
     setProcessing(true);
-    // Add ID if editing
-    if (editingProvider) {
-      Object.assign(data, { id: editingProvider.id });
-    }
+    const payload = editingProvider ? { ...data, id: editingProvider.id } : data;
+    const success = editingProvider ? await updateProvider(payload) : await createProvider(payload);
 
-    try {
-      const res = await fetch('/api/admin/integrations', {
-        method: editingProvider ? 'PUT' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
-      });
-
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || 'Failed to save');
-      }
-
+    if (success) {
       toast.success(editingProvider ? 'Provider updated' : 'Provider created');
       setIsFormOpen(false);
-      fetchProviders();
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'An error occurred';
-      toast.error(message);
-    } finally {
-      setProcessing(false);
+    } else {
+      toast.error('Failed to save');
     }
+    setProcessing(false);
   }
 
   const handleOpenCreate = () => {

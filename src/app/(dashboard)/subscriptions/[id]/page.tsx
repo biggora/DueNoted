@@ -192,8 +192,8 @@ export default function SubscriptionDetails() {
                     {subscription.category
                       ? subscription.category.isSystem
                         ? t(
-                            `categories.names.${subscription.category.name.toLowerCase()}`,
-                            subscription.category.name
+                            `categories.names.${(subscription.category.name ?? '').toLowerCase()}`,
+                            subscription.category.name ?? ''
                           )
                         : subscription.category.name
                       : t('subscriptions.uncategorized', 'Uncategorized')}

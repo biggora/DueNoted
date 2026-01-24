@@ -1,45 +1,20 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { TrendingUp, BarChart3 } from 'lucide-react';
 import { useLocale } from '@/providers/locale-provider';
 import { DEFAULT_CURRENCY } from '@/lib/constants';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
-import { clientLogger } from '@/lib/client-logger';
-
-interface SummaryStats {
-  monthlyTotal: number;
-  yearlyTotal: number;
-  monthlyChange: number;
-  yearlyChange: number;
-  activeCount: number;
-  inactiveCount: number;
-}
-
-interface ApiResponse {
-  success: boolean;
-  data: SummaryStats;
-}
+import { useDashboard } from '@/hooks/use-dashboard';
 
 export function SpendingSavings() {
-  const [stats, setStats] = useState<SummaryStats | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const { stats, isLoadingStats: isLoading, refreshStats } = useDashboard();
   const { t, locale } = useLocale();
 
   useEffect(() => {
-    fetch('/api/stats/summary')
-      .then((res) => res.json())
-      .then((data: ApiResponse) => {
-        if (data.success) {
-          setStats(data.data);
-        }
-      })
-      .catch((err) =>
-        clientLogger.error('Failed to fetch spending stats', { context: 'SpendingSavings', err })
-      )
-      .finally(() => setIsLoading(false));
-  }, []);
+    refreshStats();
+  }, [refreshStats]);
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat(locale === 'ru' ? 'ru-RU' : 'en-US', {

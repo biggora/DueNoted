@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,8 +13,9 @@ import { Loader2, Send, CheckCircle2, Webhook } from 'lucide-react';
 import { webhookConfigSchema, type WebhookConfigInput } from '@/lib/validation';
 import { useLocale } from '@/providers/locale-provider';
 import { Badge } from '@/components/ui/badge';
+import { useSettings } from '@/hooks/use-settings';
 
-interface WebhookConfigFormProps {
+export interface WebhookConfigFormProps {
   initialData: {
     enabled: boolean;
     url: string;
@@ -32,14 +33,15 @@ const webhookEvents = [
 
 export function WebhookConfigForm({ initialData, onSave }: WebhookConfigFormProps) {
   const { t } = useLocale();
+  const { updateWebhookConfig, testWebhookConfig } = useSettings();
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
 
   const {
     register,
     handleSubmit,
-    watch,
     setValue,
+    control,
     formState: { errors },
   } = useForm<WebhookConfigInput>({
     resolver: zodResolver(webhookConfigSchema),
@@ -51,76 +53,32 @@ export function WebhookConfigForm({ initialData, onSave }: WebhookConfigFormProp
     },
   });
 
-  const enabled = watch('enabled');
-  const selectedEvents = watch('events') || [];
+  const enabled = useWatch({ control, name: 'enabled' }) ?? false;
+  const selectedEvents = useWatch({ control, name: 'events' }) ?? [];
 
   async function onSubmit(data: WebhookConfigInput) {
     setSaving(true);
-    try {
-      const res = await fetch('/api/admin/settings', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ webhook: data }),
-      });
-
-      const result = await res.json();
-
-      if (!res.ok) {
-        throw new Error(
-          result.message || t('admin.webhook.saveFailed', 'Failed to save webhook settings')
-        );
-      }
-
+    const success = await updateWebhookConfig(data as unknown as Record<string, unknown>);
+    if (success) {
       toast.success(t('admin.webhook.saveSuccess', 'Webhook settings saved successfully'));
       onSave();
-    } catch (error) {
-      if (error instanceof Error) {
-        toast.error(error.message);
-      } else {
-        toast.error(t('admin.webhook.saveFailed', 'Failed to save webhook settings'));
-      }
-    } finally {
-      setSaving(false);
+    } else {
+      toast.error(t('admin.webhook.saveFailed', 'Failed to save webhook settings'));
     }
+    setSaving(false);
   }
 
   async function sendTestWebhook() {
     setTesting(true);
-    try {
-      const res = await fetch('/api/admin/webhook/test', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-      });
-
-      const result = await res.json();
-
-      if (!res.ok) {
-        throw new Error(
-          result.message || t('admin.webhook.testFailed', 'Failed to send test webhook')
-        );
-      }
-
-      if (result.data.success) {
-        toast.success(
-          t(
-            'admin.webhook.testSuccess',
-            `Test webhook sent successfully (HTTP ${result.data.statusCode})`
-          )
-        );
-      } else {
-        toast.error(
-          t('admin.webhook.testFailed', `Failed: ${result.data.error || 'Unknown error'}`)
-        );
-      }
-    } catch (error) {
-      if (error instanceof Error) {
-        toast.error(error.message);
-      } else {
-        toast.error(t('admin.webhook.testFailed', 'Failed to send test webhook'));
-      }
-    } finally {
-      setTesting(false);
+    const result = await testWebhookConfig();
+    if (result.success) {
+      toast.success(
+        t('admin.webhook.testSuccess', `Test webhook sent successfully (HTTP ${result.statusCode})`)
+      );
+    } else {
+      toast.error(t('admin.webhook.testFailed', `Failed: ${result.error || 'Unknown error'}`));
     }
+    setTesting(false);
   }
 
   function toggleEvent(eventId: string) {

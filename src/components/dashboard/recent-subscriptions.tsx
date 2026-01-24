@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useLocale } from '@/providers/locale-provider';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DEFAULT_CURRENCY } from '@/lib/constants';
@@ -9,52 +9,23 @@ import { ArrowRight, Search } from 'lucide-react';
 import { format } from 'date-fns';
 import { EmptyState } from '@/components/shared/empty-state';
 import { cn } from '@/lib/utils';
-import { clientLogger } from '@/lib/client-logger';
 
-interface Category {
-  id: string;
-  name: string;
-  color: string;
-}
-
-interface Subscription {
-  id: string;
-  name: string;
-  amount: number;
-  currency: string;
-  billingCycle: string;
-  nextBillingDate: string;
-  category: Category;
-  isActive: boolean;
-}
-
-interface ApiResponse {
-  success: boolean;
-  data: Subscription[];
-}
+import { useSubscriptions } from '@/hooks/use-subscriptions';
 
 export function RecentSubscriptions() {
-  const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { subscriptions, refresh: fetchSubscriptions, isLoading } = useSubscriptions();
   const { t, locale } = useLocale();
 
   useEffect(() => {
     // Fetch upcoming subscriptions
-    fetch('/api/subscriptions?limit=6&sortBy=nextBillingDate&sortOrder=asc&status=active')
-      .then((res) => res.json())
-      .then((data: ApiResponse) => {
-        if (data.success) {
-          setSubscriptions(data.data);
-        }
-      })
-      .catch((err) =>
-        clientLogger.error('Failed to fetch recent subscriptions', {
-          context: 'RecentSubscriptions',
-          err,
-        })
-      )
-      .finally(() => setIsLoading(false));
-  }, []);
+    // Filters: limit=6, sortBy=nextBillingDate, sortOrder=asc, status=active
+    fetchSubscriptions({
+      limit: 6,
+      sortBy: 'nextBillingDate',
+      sortOrder: 'asc',
+      status: 'active',
+    });
+  }, [fetchSubscriptions]);
 
   const formatCurrency = (amount: number, currency: string) => {
     return new Intl.NumberFormat(locale === 'ru' ? 'ru-RU' : 'en-US', {

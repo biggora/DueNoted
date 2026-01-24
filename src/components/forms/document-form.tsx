@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -37,8 +37,7 @@ import {
 } from '@/config';
 import { useLocale } from '@/providers/locale-provider';
 import type { Document } from '@/hooks/use-documents';
-import type { ReminderDefaults } from '@/lib/settings';
-import { clientLogger } from '@/lib/client-logger';
+import { useSettings } from '@/hooks/use-settings';
 
 // Define type based on a static schema for export
 const _staticSchema = z.object({
@@ -67,34 +66,16 @@ interface DocumentFormProps {
 
 export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: DocumentFormProps) {
   const { t } = useLocale();
-  const [reminderDefaults, setReminderDefaults] = useState<ReminderDefaults['document'] | null>(
-    null
-  );
+  const { reminderDefaults, fetchReminderDefaults, documentTypes, fetchDocumentTypes } =
+    useSettings();
 
-  // Fetch reminder defaults for new documents
-  // User settings take priority over admin defaults
+  // Fetch reminder defaults and document types
   useEffect(() => {
-    if (!initialValues?.id) {
-      Promise.all([
-        fetch('/api/auth/me').then((res) => res.json()),
-        fetch('/api/admin/settings').then((res) => res.json()),
-      ])
-        .then(([userData, adminData]) => {
-          // Prioritize user settings over admin defaults
-          const userDefaults = userData.success ? userData.data?.defaultDocumentReminder : null;
-          const adminDefaults = adminData.success
-            ? adminData.data?.reminderDefaults?.document
-            : null;
-          setReminderDefaults(
-            userDefaults || adminDefaults || { leadTime: '3m', repeat: 'weekly' }
-          );
-        })
-        .catch(() => {
-          // Use hardcoded defaults if API fails
-          setReminderDefaults({ leadTime: '3m', repeat: 'weekly' });
-        });
+    if (!initialValues?.id && !reminderDefaults) {
+      fetchReminderDefaults();
     }
-  }, [initialValues?.id]);
+    fetchDocumentTypes();
+  }, [initialValues?.id, reminderDefaults, fetchReminderDefaults, fetchDocumentTypes]);
 
   const [isReminderOpen, setIsReminderOpen] = useState(false);
 
@@ -127,9 +108,12 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
       notes: initialValues?.notes || '',
       isActive: initialValues?.isActive ?? true,
       // Use reminder defaults for new documents, otherwise use existing values
-      reminderLeadTime: initialValues?.reminderLeadTime || reminderDefaults?.leadTime || null,
+      reminderLeadTime:
+        initialValues?.reminderLeadTime || reminderDefaults?.document?.leadTime || null,
       reminderRepeat:
-        initialValues?.reminderRepeat || reminderDefaults?.repeat || DocumentReminderRepeats.NONE,
+        initialValues?.reminderRepeat ||
+        reminderDefaults?.document?.repeat ||
+        DocumentReminderRepeats.NONE,
     },
   });
 
@@ -147,13 +131,12 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
         url: '',
         notes: '',
         isActive: true,
-        reminderLeadTime: reminderDefaults.leadTime,
-        reminderRepeat: reminderDefaults.repeat,
+        reminderLeadTime: reminderDefaults.document.leadTime,
+        reminderRepeat: reminderDefaults.document.repeat,
       });
     }
   }, [reminderDefaults, initialValues?.id, form]);
 
-  const [customTypes, setCustomTypes] = useState<{ value: string; label: string }[]>([]);
   const selectedType = useWatch({ control: form.control, name: 'type' });
 
   // Default types derived from translations
@@ -165,31 +148,20 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
   );
 
   // Fetch custom types only once
-  useEffect(() => {
-    fetch('/api/document-types')
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success) {
-          // We assume API returns raw names, we used them as value and label
-          // We filter out any that conflict with defaults (by value)
-          // But since defaults are now translated in UI, value is what matters.
-          // The default values are 'passport', etc.
-          const builtInValues: string[] = DOCUMENT_TYPE_OPTIONS.map((t) => t.value);
+  // Prepare user-defined custom types
+  const customTypes = useMemo(() => {
+    // defaults filter out any that conflict...
+    // actually, useSettings gives us documentTypes which matches { id, name, isSystem }
+    // we need to map to { value, label }
 
-          const userTypes = data.data
-            .map((t: { name: string }) => ({
-              value: t.name,
-              label: t.name,
-            }))
-            .filter((t: { value: string }) => !builtInValues.includes(t.value));
-
-          setCustomTypes(userTypes);
-        }
-      })
-      .catch((err: unknown) =>
-        clientLogger.error('Failed to fetch document types', { context: 'DocumentForm', err })
-      );
-  }, []);
+    const builtInValues: string[] = DOCUMENT_TYPE_OPTIONS.map((t) => t.value);
+    return documentTypes
+      .map((t) => ({
+        value: t.name,
+        label: t.name,
+      }))
+      .filter((t) => !builtInValues.includes(t.value));
+  }, [documentTypes]);
 
   const availableTypes = [...defaultTypes, ...customTypes];
 
