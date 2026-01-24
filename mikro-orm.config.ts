@@ -1,5 +1,6 @@
 import { defineConfig } from '@mikro-orm/sqlite';
 import { Migrator } from '@mikro-orm/migrations';
+import { SeedManager } from '@mikro-orm/seeder';
 import { CategorySchema } from '@/entities/Category.entity';
 import { ReminderSchema } from '@/entities/Reminder.entity';
 import { SubscriptionSchema } from '@/entities/Subscription.entity';
@@ -38,7 +39,7 @@ export default defineConfig({
     UserIdentitySchema,
   ],
   baseDir: process.cwd(),
-  extensions: [Migrator],
+  extensions: [Migrator, SeedManager],
   migrations: {
     migrationsList: [InitialSchema],
   },

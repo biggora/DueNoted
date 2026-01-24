@@ -23,9 +23,9 @@
     "cron:worker": "tsx scripts/cron-worker.ts",
     "mikro-orm": "mikro-orm",
     "db:migrate": "mikro-orm migration:up",
-    "db:seed": "mikro-orm seeder:run",
+    "db:seed": "mikro-orm seeder:run --class=DatabaseSeeder",
     "db:seed:demo": "mikro-orm seeder:run --class=DemoDataSeeder",
-    "db:reset": "mikro-orm schema:drop --run && mikro-orm migration:up && mikro-orm seeder:run"
+    "db:reset": "mikro-orm schema:drop --run && mikro-orm migration:up && mikro-orm seeder:run --class=DatabaseSeeder"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

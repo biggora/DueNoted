@@ -2,7 +2,7 @@
 
 ## Overview
 
-DueNoted automatically runs database migrations when the application starts, ensuring the database schema is always up-to-date without manual intervention.
+DueNoted automatically runs database migrations and default seeding when the application starts, ensuring the database schema and required data are always up-to-date without manual intervention.
 
 ## How It Works
 
@@ -24,7 +24,8 @@ When `DatabaseContainer.initialize()` is called:
 1. **Connects to database** using configured connection (SQLite/PostgreSQL/MySQL)
 2. **Checks for pending migrations** using MikroORM migrator
 3. **Runs migrations automatically** if any are pending
-4. **Logs the results** to console
+4. **Runs default seeder** to create system categories
+5. **Logs the results** to console
 
 ### 3. Migration Flow
 
@@ -45,6 +46,8 @@ Any pending? → YES → Run migrations → Log success
         ↓
         NO → Skip migrations
         ↓
+Run default seeder (system categories)
+        ↓
 Application Ready
 ```
 
@@ -56,12 +59,14 @@ When migrations run, you'll see:
 ✓ Database initialized successfully
 Running 1 pending migrations...
 Migrations completed successfully
+Default seeder completed successfully
 ```
 
 Or if no migrations needed:
 
 ```
 ✓ Database initialized successfully
+Default seeder completed successfully
 ```
 
 ## Error Handling
@@ -216,6 +221,37 @@ migrations/
 ├── InitialSchema.ts      # Base schema
 └── [timestamp]-[name].ts  # Future migrations
 ```
+
+## Seeders
+
+### Default Seeder (DatabaseSeeder)
+
+The default seeder runs **automatically** after migrations and creates:
+
+- System categories (required for app functionality)
+
+This is idempotent and safe to run multiple times.
+
+### Demo Data Seeder (DemoDataSeeder)
+
+The demo data seeder creates sample data for development/testing:
+
+- Admin user (email: `admin@example.com`, password: `admin123`)
+- 10 sample documents
+- 10 sample subscriptions
+- 5 sample notifications
+
+**To run manually:**
+
+```bash
+# Inside container
+docker-compose exec duenoted npm run db:seed:demo
+
+# From host
+docker-compose exec duenoted npm run db:seed:demo
+```
+
+**Note:** Demo data seeder does NOT run automatically - must be run manually.
 
 ## Creating New Migrations
 

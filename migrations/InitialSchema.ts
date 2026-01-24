@@ -1,5 +1,4 @@
 import { Migration } from '@mikro-orm/migrations';
-import { EntityManager } from '@mikro-orm/core';
 
 /**
  * Initial Schema Migration
@@ -7,8 +6,6 @@ import { EntityManager } from '@mikro-orm/core';
  */
 export class InitialSchema extends Migration {
   override async up(): Promise<void> {
-    // Get the EntityManager from the migrator
-    const em = this.getEntityManager();
     this.addSql(`
       CREATE TABLE password_reset_token (
         id TEXT NOT NULL,
@@ -218,9 +215,6 @@ export class InitialSchema extends Migration {
     `);
     this.addSql(`CREATE UNIQUE INDEX setting_key_unique ON setting (key)`);
 
-    // Seed default settings using MikroORM
-    await this.seedSettings(em);
-
     // ============================================================================
     // TABLE: refresh_token
     // ============================================================================
@@ -340,103 +334,5 @@ export class InitialSchema extends Migration {
     this.addSql(
       `CREATE UNIQUE INDEX user_identity_provider_provider_id_unique ON user_identity (provider, provider_id)`
     );
-  }
-
-  /**
-   * Seed default settings
-   */
-  private async seedSettings(em: EntityManager): Promise<void> {
-    const { SettingEntity } = await import('@/entities/Setting.entity');
-
-    // Check if settings already exist
-    const existing = await em.findOne(SettingEntity, { key: 'smtp_enabled' });
-    if (existing) {
-      return; // Settings already seeded
-    }
-
-    // Import UUID generator
-    const { v4: uuidv4 } = await import('uuid');
-
-    // Seed SMTP settings
-    const smtpSettings = [
-      {
-        id: uuidv4(),
-        key: 'smtp_enabled',
-        value: 'false',
-        description: 'Enable database SMTP configuration (overrides environment variables)',
-      },
-      {
-        id: uuidv4(),
-        key: 'smtp_host',
-        value: '',
-        description: 'SMTP server hostname',
-      },
-      {
-        id: uuidv4(),
-        key: 'smtp_port',
-        value: '587',
-        description: 'SMTP server port',
-      },
-      {
-        id: uuidv4(),
-        key: 'smtp_user',
-        value: '',
-        description: 'SMTP username',
-      },
-      {
-        id: uuidv4(),
-        key: 'smtp_pass',
-        value: '',
-        description: 'SMTP password (encrypted)',
-      },
-      {
-        id: uuidv4(),
-        key: 'smtp_from',
-        value: '',
-        description: 'SMTP from email address',
-      },
-      {
-        id: uuidv4(),
-        key: 'smtp_secure',
-        value: 'false',
-        description: 'Use TLS/SSL for SMTP connection',
-      },
-    ];
-
-    // Seed webhook settings
-    const webhookSettings = [
-      {
-        id: uuidv4(),
-        key: 'webhook_enabled',
-        value: 'false',
-        description: 'Enable global webhook notifications',
-      },
-      {
-        id: uuidv4(),
-        key: 'webhook_url',
-        value: '',
-        description: 'Global webhook URL for notifications',
-      },
-      {
-        id: uuidv4(),
-        key: 'webhook_secret',
-        value: '',
-        description: 'Secret for signing webhook payloads (HMAC-SHA256)',
-      },
-      {
-        id: uuidv4(),
-        key: 'webhook_events',
-        value: 'reminder,subscription,document',
-        description: 'Comma-separated list of event types to send',
-      },
-    ];
-
-    // Create all settings
-    for (const setting of [...smtpSettings, ...webhookSettings]) {
-      const entity = em.create(SettingEntity, setting as any);
-      em.persist(entity);
-    }
-
-    await em.flush();
   }
 }

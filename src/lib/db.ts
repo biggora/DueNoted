@@ -78,6 +78,16 @@ async function getLegacyORM(): Promise<MikroORM> {
       } catch (error) {
         console.error('Migration error:', error);
       }
+
+      // Run default seeder after migrations in development
+      try {
+        const { DatabaseSeeder } = await import('@/seeders/DatabaseSeeder');
+        const seeder = globalForOrm.orm.getSeeder();
+        await seeder.seed(DatabaseSeeder);
+        console.log('Default seeder completed successfully');
+      } catch (error) {
+        console.error('Seeder error:', error);
+      }
     }
     return globalForOrm.orm;
   }
@@ -97,6 +107,17 @@ async function getLegacyORM(): Promise<MikroORM> {
       }
     } catch (error) {
       console.error('Migration error:', error);
+    }
+
+    // Run default seeder after migrations
+    try {
+      const { DatabaseSeeder } = await import('@/seeders/DatabaseSeeder');
+      const seeder = orm.getSeeder();
+      await seeder.seed(DatabaseSeeder);
+      console.log('Default seeder completed successfully');
+    } catch (error) {
+      console.error('Seeder error:', error);
+      // Don't throw - allow app to start even if seeder fails
     }
   }
   return orm;

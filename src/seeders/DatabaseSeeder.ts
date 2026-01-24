@@ -2,14 +2,21 @@ import { Seeder } from '@mikro-orm/seeder';
 import { EntityManager } from '@mikro-orm/sqlite';
 import { FilterQuery, RequiredEntityData } from '@mikro-orm/core';
 import { CategoryEntity } from '@/entities/Category.entity';
-import { UserEntity, UserRole } from '@/entities/User.entity';
-import * as bcrypt from 'bcrypt';
+import { SettingEntity } from '@/entities/Setting.entity';
 import { SystemCategories } from '@/config/category';
-import { UserThemes } from '@/config';
-import { DEFAULT_CURRENCY, DEFAULT_LOCALE } from '@/lib/constants';
 
+/**
+ * Default Database Seeder
+ *
+ * This seeder creates system categories and default settings required for the application to function.
+ * It runs automatically after database initialization/migrations.
+ *
+ * For demo data (admin user + sample data), run DemoDataSeeder separately:
+ * npm run db:seed:demo
+ */
 export class DatabaseSeeder extends Seeder {
   async run(em: EntityManager): Promise<void> {
+    // Create system categories if they don't exist
     for (const data of SystemCategories) {
       const exists = await em.findOne(CategoryEntity, {
         name: data.name,
@@ -23,22 +30,87 @@ export class DatabaseSeeder extends Seeder {
       }
     }
 
-    // 2. Default Admin
-    const adminEmail = 'admin@example.com';
-    const existingAdmin = await em.findOne(UserEntity, { email: adminEmail });
-    if (!existingAdmin) {
-      const passwordHash = await bcrypt.hash('admin123', 12);
-      em.create(UserEntity, {
-        email: adminEmail,
-        passwordHash,
-        name: 'Admin',
-        role: UserRole.ADMIN,
-        locale: DEFAULT_LOCALE,
-        theme: UserThemes.SYSTEM,
-        currency: DEFAULT_CURRENCY,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      } as RequiredEntityData<UserEntity>);
+    // Seed default settings
+    const { v4: uuidv4 } = await import('uuid');
+
+    const settings = [
+      // SMTP settings
+      {
+        id: uuidv4(),
+        key: 'smtp_enabled',
+        value: 'false',
+        description: 'Enable database SMTP configuration (overrides environment variables)',
+      },
+      {
+        id: uuidv4(),
+        key: 'smtp_host',
+        value: '',
+        description: 'SMTP server hostname',
+      },
+      {
+        id: uuidv4(),
+        key: 'smtp_port',
+        value: '587',
+        description: 'SMTP server port',
+      },
+      {
+        id: uuidv4(),
+        key: 'smtp_user',
+        value: '',
+        description: 'SMTP username',
+      },
+      {
+        id: uuidv4(),
+        key: 'smtp_pass',
+        value: '',
+        description: 'SMTP password (encrypted)',
+      },
+      {
+        id: uuidv4(),
+        key: 'smtp_from',
+        value: '',
+        description: 'SMTP from email address',
+      },
+      {
+        id: uuidv4(),
+        key: 'smtp_secure',
+        value: 'false',
+        description: 'Use TLS/SSL for SMTP connection',
+      },
+      // Webhook settings
+      {
+        id: uuidv4(),
+        key: 'webhook_enabled',
+        value: 'false',
+        description: 'Enable global webhook notifications',
+      },
+      {
+        id: uuidv4(),
+        key: 'webhook_url',
+        value: '',
+        description: 'Global webhook URL for notifications',
+      },
+      {
+        id: uuidv4(),
+        key: 'webhook_secret',
+        value: '',
+        description: 'Secret for signing webhook payloads (HMAC-SHA256)',
+      },
+      {
+        id: uuidv4(),
+        key: 'webhook_events',
+        value: 'reminder,subscription,document',
+        description: 'Comma-separated list of event types to send',
+      },
+    ];
+
+    for (const setting of settings) {
+      const exists = await em.findOne(SettingEntity, {
+        key: setting.key,
+      } as FilterQuery<SettingEntity>);
+      if (!exists) {
+        em.create(SettingEntity, setting as RequiredEntityData<SettingEntity>);
+      }
     }
   }
 }

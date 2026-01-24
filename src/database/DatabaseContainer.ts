@@ -6,6 +6,7 @@ import { PostgresAdapter } from './adapters/PostgresAdapter';
 import { MySqlAdapter } from './adapters/MySqlAdapter';
 import { DatabaseAdapter } from './adapters/DatabaseAdapter';
 import { DatabaseFactory } from './DatabaseFactory';
+import { DatabaseSeeder } from '@/seeders/DatabaseSeeder';
 
 /**
  * Database container manages ORM lifecycle and provides database services
@@ -36,21 +37,29 @@ export class DatabaseContainer {
 
     const orm = await MikroORM.init(mikroOrmConfig);
 
-    // Run migrations automatically in production
-    if (process.env.NODE_ENV === 'production') {
-      try {
-        const migrator = orm.getMigrator();
-        const pending = await migrator.getPendingMigrations();
-        if (pending.length > 0) {
-          console.log(`Running ${pending.length} pending migrations...`);
-          await migrator.up();
-          console.log('Migrations completed successfully');
-        }
-      } catch (error) {
-        console.error('Migration error:', error);
-        // Don't throw - allow app to start even if migrations fail
-        // Admin can run migrations manually
+    // Run migrations automatically
+    try {
+      const migrator = orm.getMigrator();
+      const pending = await migrator.getPendingMigrations();
+      if (pending.length > 0) {
+        console.log(`Running ${pending.length} pending migrations...`);
+        await migrator.up();
+        console.log('Migrations completed successfully');
       }
+    } catch (error) {
+      console.error('Migration error:', error);
+      // Don't throw - allow app to start even if migrations fail
+      // Admin can run migrations manually
+    }
+
+    // Run default seeder after initialization
+    try {
+      const seeder = orm.getSeeder();
+      await seeder.seed(DatabaseSeeder);
+      console.log('Default seeder completed successfully');
+    } catch (error) {
+      console.error('Seeder error:', error);
+      // Don't throw - allow app to start even if seeder fails
     }
 
     DatabaseContainer.instance = new DatabaseContainer(orm, connectionConfig);
