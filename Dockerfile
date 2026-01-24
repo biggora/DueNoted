@@ -16,14 +16,14 @@ RUN npm install --frozen-lockfile
 
 # Rebuild the source code only when needed
 FROM base AS builder
-ARG JWT_SECRET
-ENV JWT_SECRET=$JWT_SECRET
-
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
+# Set build-time environment variables
 ENV NEXT_TELEMETRY_DISABLED=1
+# Provide a dummy JWT_SECRET for build time (will be overridden at runtime)
+ENV JWT_SECRET=build-time-fallback-do-not-use-in-production
 
 RUN npm install -g npm
 RUN npm run build
@@ -59,5 +59,5 @@ ENV HOSTNAME="0.0.0.0"
 HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
   CMD node -e "require('http').get('http://localhost:3000/api/health', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})"
 
-# server.js is created by next build from the standalone output
-CMD ["node", "server.js"]
+# Add runtime validation that JWT_SECRET is set
+CMD ["sh", "-c", "if [ -z \"$JWT_SECRET\" ]; then echo 'Error: JWT_SECRET environment variable is required' && exit 1; fi && node server.js"]

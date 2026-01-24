@@ -1,13 +1,9 @@
-version: '3.8'
-
 services:
   # DueNoted Application
   duenoted:
     build:
       context: .
       dockerfile: Dockerfile
-      args:
-        - JWT_SECRET=${JWT_SECRET}
     container_name: duenoted
     restart: unless-stopped
     ports:
@@ -19,6 +15,8 @@ services:
       - .env
     environment:
       - JWT_SECRET=${JWT_SECRET}
+      - JWT_ISSUER=${JWT_ISSUER:-duenoted}
+      - JWT_AUDIENCE=${JWT_AUDIENCE:-duenoted-api}
       - DB_TYPE=${DB_TYPE:-sqlite}
       - DATABASE_URL=${DATABASE_URL}
     healthcheck:

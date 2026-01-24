@@ -73,7 +73,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     );
 
     return () => clearInterval(interval);
-  }, [handleSessionExpired, user]);
+  }, [user]);
 
   const login = async (data: z.infer<typeof loginSchema>) => {
     const res = await fetch('/api/auth/login', {

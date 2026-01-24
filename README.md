@@ -16,9 +16,11 @@ A self-hosted personal management application designed to help you track subscri
 - **Dashboard**: Visual overview of upcoming events, spending by category, and recent activity using interactive charts.
 - **Admin Panel**: User management, category management with drag-and-drop reordering, system settings, SMTP/webhook configuration.
 - **Data Portability**: Import and export data via CSV.
-- **Self-Hosted**: Your data stays with you - SQLite database.
+- **Self-Hosted**: Your data stays with you - SQLite (default), PostgreSQL, or MySQL support.
 - **Modern UI**: Built with Next.js, Tailwind CSS v4, and Radix UI.
-- **Security**: JWT authentication with refresh token rotation, audit logging, rate limiting.
+- **Enhanced JWT Security**: Tokens include issuer, audience, subject, and JTI claims with strict validation.
+- **Backward Compatible**: Existing user tokens continue to work seamlessly.
+- **Audit Logging**: Comprehensive logging for admin and security events.
 - **Internationalization**: Multi-language support.
 - **API Documentation**: Interactive Swagger documentation at `/docs`.
 - **Testing**: Vitest unit tests and Playwright E2E tests.
@@ -27,13 +29,12 @@ A self-hosted personal management application designed to help you track subscri
 
 - **Framework**: Next.js 16.1 (App Router) with React 19.2
 - **Language**: TypeScript 5
-- **Database**: SQLite (via MikroORM 6.6)
+- **Database**: SQLite (default), PostgreSQL, MySQL via MikroORM 6.6
 - **Styling**: Tailwind CSS v4
 - **UI Components**: Radix UI primitives
-- **Authentication**: JWT (jose), refresh token rotation, bcrypt
+- **Authentication**: JWT (jose) with enhanced security claims (iss, aud, sub, jti, typ)
 - **Form Handling**: React Hook Form + Zod
 - **Visualization**: Recharts
-- **Scheduling**: node-cron
 - **Utilities**: dnd-kit (drag-and-drop), csv-parse, uuid, date-fns
 - **Testing**: Vitest (unit), Playwright (E2E)
 - **Email**: Nodemailer with configurable SMTP
@@ -71,6 +72,8 @@ A self-hosted personal management application designed to help you track subscri
 
    Update `.env` with your secure keys. Required variables:
    - `JWT_SECRET`: Secure random string (at least 32 characters)
+   - `JWT_ISSUER`: JWT issuer claim (default: `duenoted`)
+   - `JWT_AUDIENCE`: JWT audience claim (default: `duenoted-api`)
    - `CRON_SECRET`: Secret token for cron job endpoints
    - `DATABASE_URL`: SQLite database path (default: `file:./data/noteme.db`)
 
@@ -111,75 +114,64 @@ A self-hosted personal management application designed to help you track subscri
 | `npm run db:seed`      | Seed database              |
 | `npm run db:seed:demo` | Seed with demo data        |
 | `npm run db:reset`     | Drop, migrate, and reseed  |
-| `npm run cron:job`     | Cron job runner            |
-| `npm run cron:worker`  | Cron scheduler             |
 
 ## Docker Deployment
 
-To deploy the application using Docker, use the included `docker-compose.yml` file. This sets up two services:
+DueNoted supports Docker deployment with SQLite, PostgreSQL, or MySQL databases.
 
-1.  **app**: The main Next.js application.
-2.  **cron**: A lightweight sidecar service that periodically triggers the application's cron endpoint.
+### Quick Start (SQLite)
 
-### Configuration (`docker-compose.yml`)
-
-```yaml
-version: '3.8'
-services:
-  app:
-    build:
-      context: .
-      dockerfile: Dockerfile
-      args:
-        - JWT_SECRET=${JWT_SECRET}
-    container_name: duenoted
-    ports:
-      - '3000:3000'
-    volumes:
-      - ./data:/app/data # Persist SQLite database
-    env_file:
-      - .env
-    environment:
-      - DATABASE_URL=file:/app/data/duenoted.db
-
-  cron:
-    image: curlimages/curl
-    container_name: duenoted_cron
-    restart: always
-    depends_on:
-      - app
-    env_file:
-      - .env
-    entrypoint: >
-      /bin/sh -c "
-      echo 'Starting cron job looper...';
-      while true; do
-        echo 'Triggering cron check...';
-        curl -fsS -X POST http://app:3000/api/cron/check-reminders -H \"x-cron-secret: $$CRON_SECRET\" && echo ' Success' || echo ' Failed';
-        sleep 600;
-      done
-      "
+```bash
+docker compose up --build
 ```
 
-### Instructions
+### PostgreSQL
 
-1.  **Prepare Environment**: Ensure your `.env` file is configured (specifically `JWT_SECRET` and `CRON_SECRET`).
-2.  **Build and Run**:
+```bash
+docker compose -f docker-compose.postgres.yml --profile postgres up --build
+```
 
-    ```bash
-    docker-compose up -d --build
-    ```
+### MySQL
 
-3.  **Access**: Open [http://localhost:3000](http://localhost:3000). The cron job will run automatically in the background every 10 minutes.
+```bash
+docker compose -f docker-compose.mysql.yml --profile mysql up --build
+```
 
-## Documentation
+### Services
 
-API Documentation is available at `/docs` when running the application (Swagger UI).
+| Service  | Description                                                 |
+| -------- | ----------------------------------------------------------- |
+| duenoted | Next.js application (port 3000)                             |
+| cron     | Scheduled task runner (reminders, billing, document expiry) |
+| postgres | PostgreSQL 16 (optional, profile: postgres/mysql)           |
+| mysql    | MySQL 8 (optional, profile: mysql)                          |
+
+### Environment Variables for Docker
+
+| Variable       | Required | Default                 | Description                           |
+| -------------- | -------- | ----------------------- | ------------------------------------- |
+| `JWT_SECRET`   | Yes      | -                       | Secret for JWT signing                |
+| `JWT_ISSUER`   | No       | `duenoted`              | JWT issuer claim                      |
+| `JWT_AUDIENCE` | No       | `duenoted-api`          | JWT audience claim                    |
+| `CRON_SECRET`  | Yes      | -                       | Secret for cron endpoints             |
+| `DB_TYPE`      | No       | `sqlite`                | Database type (sqlite/postgres/mysql) |
+| `DATABASE_URL` | No       | `file:./data/noteme.db` | Database connection string            |
+
+### Volumes
+
+- `./data:/app/data` - SQLite database directory
+- `app_logs:/app/logs` - Application logs
+
+### Access
+
+- **Application**: http://localhost:3000
+- **API Documentation**: http://localhost:3000/docs
+- **Health Check**: http://localhost:3000/api/health
 
 ## Project Structure
 
 ```
-note-me/
+duenoted/
 ├── src/
 │   ├── app/                    # Next.js App Router pages
 │   │   ├── (auth)/            # Authentication routes
@@ -198,25 +190,52 @@ note-me/
 │   ├── entities/              # MikroORM entities
 │   ├── hooks/                 # Custom React hooks
 │   ├── lib/                   # Utilities and core logic
+│   │   ├── jwt.ts             # JWT with enhanced security
+│   │   ├── audit-logger.ts    # Audit logging
+│   │   └── ...
 │   ├── providers/             # React context providers
 │   ├── seeders/               # Database seeders
 │   └── types/                 # TypeScript types
 ├── data/                      # SQLite database
 ├── migrations/                # Database migrations
 ├── e2e/                       # Playwright E2E tests
-├── tests/                     # Unit tests
-└── scripts/                   # Scripts for development and debugging
+├── Dockerfile                 # Multi-stage Docker build
+├── docker-compose.yml         # SQLite configuration
+├── docker-compose.postgres.yml # PostgreSQL configuration
+└── docker-compose.mysql.yml  # MySQL configuration
 ```
 
 ## Security Features
 
-- **JWT Authentication**: Short-lived tokens (15min) with refresh token rotation
-- **Password Hashing**: bcrypt with cost factor 10
-- **Rate Limiting**: API endpoint protection via middleware
-- **Input Validation**: Zod schema validation
-- **Audit Logging**: Comprehensive logging for admin and security events
-- **CSRF Protection**: Next.js built-in mechanisms
-- **SQL Injection Protection**: MikroORM parameterized queries
+### Enhanced JWT Implementation
+
+All newly issued JWT tokens include:
+
+- **`iss` (issuer)**: Token issuer validation
+- **`aud` (audience)**: Token audience validation
+- **`sub` (subject)**: User ID as subject
+- **`jti` (JWT ID)**: Unique token identifier for potential revocation
+- **`typ` (type)**: Header set to "JWT"
+- **Algorithm restriction**: Only HS256 accepted
+
+### Backward Compatibility
+
+Existing user tokens without these claims continue to work. The system automatically detects token type and applies appropriate validation.
+
+### Additional Security
+
+- **Short-lived access tokens**: 15 minute expiration
+- **Refresh token rotation**: Enhanced security with reuse detection
+- **Password hashing**: bcrypt with cost factor 10
+- **Rate limiting**: API endpoint protection via middleware
+- **Input validation**: Zod schema validation
+- **Audit logging**: Comprehensive logging for admin and security events
+- **CSRF protection**: Next.js built-in mechanisms
+- **SQL injection protection**: MikroORM parameterized queries
+
+## Documentation
+
+API Documentation is available at `/docs` when running the application (Swagger UI).
 
 ## Contributing
 

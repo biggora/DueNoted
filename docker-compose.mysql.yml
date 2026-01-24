@@ -7,8 +7,6 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-      args:
-        - JWT_SECRET=${JWT_SECRET}
     container_name: duenoted
     restart: unless-stopped
     ports:
@@ -20,6 +18,8 @@ services:
       - .env
     environment:
       - JWT_SECRET=${JWT_SECRET}
+      - JWT_ISSUER=${JWT_ISSUER:-duenoted}
+      - JWT_AUDIENCE=${JWT_AUDIENCE:-duenoted-api}
       - DATABASE_URL=${DATABASE_URL}
       - DB_TYPE=${DB_TYPE:-mysql}
       # MySQL connection (when using mysql/mariadb)
@@ -39,6 +39,40 @@ services:
       mysql:
         condition: service_healthy
         required: false
+
+  # MySQL Database (optional - use when DB_TYPE=mysql)
+  mysql:
+    image: mysql:8-alpine
+    container_name: duenoted_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-duenoted_secure_password}
+      MYSQL_DATABASE: ${DB_NAME:-duenoted}
+      MYSQL_USER: ${DB_USER:-duenoted}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-duenoted_secure_password}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    ports:
+      - '${DB_PORT:-3306}:3306'
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'mysqladmin',
+          'ping',
+          '-h',
+          'localhost',
+          '-u',
+          'root',
+          '-p${DB_PASSWORD:-duenoted_secure_password}',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    command: --default-authentication-plugin=mysql_native_password
+    profiles:
+      - mysql
+      - multi
 
   # Cron Job Service
   cron:

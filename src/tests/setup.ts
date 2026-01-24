@@ -18,12 +18,26 @@ vi.mock('@/lib/db', () => ({
   getEM: vi.fn(),
 }));
 
-// Mock JWT library
-vi.mock('@/lib/jwt', () => ({
-  signAccessToken: vi.fn(() => 'mock-access-token'),
-  signRefreshToken: vi.fn(() => 'mock-refresh-token'),
-  verifyAccessToken: vi.fn(),
-}));
+// Mock JWT library - but exclude mocking in the jwt.test.ts file
+vi.mock('@/lib/jwt', async () => {
+  const actual = await vi.importActual<typeof import('@/lib/jwt')>('@/lib/jwt');
+  return {
+    ...actual,
+    signAccessToken: vi.fn((args: Parameters<typeof actual.signAccessToken>[0]) =>
+      actual.signAccessToken(args)
+    ),
+    signRefreshToken: vi.fn(
+      (
+        args: Parameters<typeof actual.signRefreshToken>[0],
+        expiresIn?: Parameters<typeof actual.signRefreshToken>[1]
+      ) => actual.signRefreshToken(args, expiresIn)
+    ),
+    verifyToken: vi.fn((args: Parameters<typeof actual.verifyToken>[0]) =>
+      actual.verifyToken(args)
+    ),
+    extractJti: vi.fn((args: Parameters<typeof actual.extractJti>[0]) => actual.extractJti(args)),
+  };
+});
 
 // Mock billing library
 vi.mock('@/lib/billing', () => ({

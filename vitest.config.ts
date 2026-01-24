@@ -11,6 +11,8 @@ export default defineConfig({
     exclude: ['**/node_modules/**', '**/dist/**', '**/e2e/**', '**/e2e-results/**'],
     env: {
       JWT_SECRET: 'test-secret-at-least-32-characters-long-for-hs256',
+      JWT_ISSUER: 'test-issuer',
+      JWT_AUDIENCE: 'test-audience',
       CRON_SECRET: 'test-cron-secret',
     },
   },

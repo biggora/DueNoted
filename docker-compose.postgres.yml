@@ -7,8 +7,6 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-      args:
-        - JWT_SECRET=${JWT_SECRET}
     container_name: duenoted
     restart: unless-stopped
     ports:
@@ -20,6 +18,8 @@ services:
       - .env
     environment:
       - JWT_SECRET=${JWT_SECRET}
+      - JWT_ISSUER=${JWT_ISSUER:-duenoted}
+      - JWT_AUDIENCE=${JWT_AUDIENCE:-duenoted-api}
       - DATABASE_URL=${DATABASE_URL}
       - DB_TYPE=${DB_TYPE:-postgres}
       # PostgreSQL connection (when using postgres)
