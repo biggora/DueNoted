@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { faker } from '@faker-js/faker';
 import { generateApiKey, validateApiKey } from './api-key';
 import { getEM } from './db';
@@ -65,9 +65,9 @@ describe('api-key', () => {
         // Return the data object (which includes prefix, keyHash, etc.) first
         // Then add mockApiKeyEntity fields (id, plainKey) that aren't in data
         // This way prefix from data is preserved
-        const created = { ...mockApiKeyEntity, ...data };
+
         // This object will have plainKey added to it by the calling code
-        return created;
+        return { ...mockApiKeyEntity, ...data };
       }),
       findOne: vi.fn(),
       find: vi.fn(),

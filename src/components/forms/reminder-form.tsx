@@ -137,7 +137,7 @@ export function ReminderForm({ initialValues, onSubmit, onCancel, isLoading }: R
                       selected={field.value}
                       onSelect={field.onChange}
                       disabled={(date) => date < new Date('1900-01-01')}
-                      initialFocus
+                      autoFocus
                     />
                   </PopoverContent>
                 </Popover>

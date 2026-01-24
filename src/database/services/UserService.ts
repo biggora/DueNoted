@@ -78,9 +78,8 @@ export class UserService extends BaseService {
     const repos = await this.getRepositories();
 
     const user = await this.getUserById(id);
-    const updated = await repos.user.update(user, data as Partial<UserEntity>);
 
-    return updated;
+    return await repos.user.update(user, data as Partial<UserEntity>);
   }
 
   /**

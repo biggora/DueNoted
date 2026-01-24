@@ -1,8 +1,8 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { proxy } from './proxy';
 import { verifyToken } from './lib/jwt';
 import { logger } from './lib/logger';
-import { logSecurityEvent, AuditAction } from './lib/audit-logger';
+import { AuditAction, logSecurityEvent } from './lib/audit-logger';
 import { NextResponse } from 'next/server';
 
 // Mock dependencies
@@ -625,16 +625,15 @@ describe('proxy middleware', () => {
       process.env.SKIP_RATE_LIMIT = 'false';
 
       // Create Headers without x-forwarded-for
-      const edgeCaseHeaders = new Headers();
       // Don't set x-forwarded-for, so it will return null
-      mockRequest.headers = edgeCaseHeaders;
+      mockRequest.headers = new Headers();
 
-      // Make 11 requests to exceed rate limit
+      // Make 11 requests to exceed the rate limit
       for (let i = 0; i < 11; i++) {
         await proxy(mockRequest);
       }
 
-      // Should use IP address from request object
+      // Should use IP address from a request object
       expect(logSecurityEvent).toHaveBeenCalledWith(
         null,
         AuditAction.RATE_LIMIT_EXCEEDED,
