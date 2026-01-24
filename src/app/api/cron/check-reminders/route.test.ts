@@ -51,4 +51,15 @@ describe('POST /api/cron/check-reminders', () => {
     expect(response.status).toBe(401);
     expect(data.error).toBe('Unauthorized');
   });
+
+  it('should return 401 with incorrect auth secret', async () => {
+    const request = new Request('http://localhost', {
+      headers: { 'x-cron-secret': 'wrong-secret' },
+    });
+    const response = await POST(request, { params: Promise.resolve({}) });
+    const data = await response.json();
+
+    expect(response.status).toBe(401);
+    expect(data.error).toBe('Unauthorized');
+  });
 });

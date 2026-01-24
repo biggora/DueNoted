@@ -117,7 +117,7 @@ export function UpcomingWidget() {
 
               <p className="text-xs text-muted-foreground truncate">
                 {item.type === 'subscription'
-                  ? `${item.currency || '$'}${item.amount?.toFixed(2)} • ${t('common.subscription', 'Subscription')}`
+                  ? `${item.currency || '$'}${Number(item.amount ?? 0).toFixed(2)} • ${t('common.subscription', 'Subscription')}`
                   : t('dashboard.documentExpiring', 'Document Expiring')}
               </p>
             </div>

@@ -18,11 +18,14 @@ A self-hosted personal management application designed to help you track subscri
 - **Data Portability**: Import and export data via CSV.
 - **Self-Hosted**: Your data stays with you - SQLite (default), PostgreSQL, or MySQL support.
 - **Modern UI**: Built with Next.js, Tailwind CSS v4, and Radix UI.
+- **State Management**: Zustand stores for efficient global state management across the application.
+- **Service Layer**: Service-oriented architecture for clean separation of business logic.
 - **Enhanced JWT Security**: Tokens include issuer, audience, subject, and JTI claims with strict validation.
 - **Backward Compatible**: Existing user tokens continue to work seamlessly.
 - **Audit Logging**: Comprehensive logging for admin and security events.
 - **Internationalization**: Multi-language support.
 - **API Documentation**: Interactive Swagger documentation at `/docs`.
+- **MCP Integration**: Model Context Protocol server for AI tool interoperability.
 - **Testing**: Vitest unit tests and Playwright E2E tests.
 
 ## Tech Stack
@@ -30,6 +33,7 @@ A self-hosted personal management application designed to help you track subscri
 - **Framework**: Next.js 16.1 (App Router) with React 19.2
 - **Language**: TypeScript 5
 - **Database**: SQLite (default), PostgreSQL, MySQL via MikroORM 6.6
+- **State Management**: Zustand for global state
 - **Styling**: Tailwind CSS v4
 - **UI Components**: Radix UI primitives
 - **Authentication**: JWT (jose) with enhanced security claims (iss, aud, sub, jti, typ)
@@ -39,6 +43,7 @@ A self-hosted personal management application designed to help you track subscri
 - **Testing**: Vitest (unit), Playwright (E2E)
 - **Email**: Nodemailer with configurable SMTP
 - **Logging**: Pino structured logging
+- **MCP SDK**: @modelcontextprotocol/sdk for AI tool integration
 
 ## Getting Started
 
@@ -192,9 +197,11 @@ duenoted/
 │   ├── lib/                   # Utilities and core logic
 │   │   ├── jwt.ts             # JWT with enhanced security
 │   │   ├── audit-logger.ts    # Audit logging
+│   │   ├── services/          # Service layer
 │   │   └── ...
 │   ├── providers/             # React context providers
 │   ├── seeders/               # Database seeders
+│   ├── store/                 # Zustand state management stores
 │   └── types/                 # TypeScript types
 ├── data/                      # SQLite database
 ├── migrations/                # Database migrations
@@ -211,8 +218,8 @@ duenoted/
 
 All newly issued JWT tokens include:
 
-- **`iss` (issuer)**: Token issuer validation
-- **`aud` (audience)**: Token audience validation
+- **`iss` (issuer)**: Token issuer validation (configurable via `JWT_ISSUER` env var, default: `duenoted`)
+- **`aud` (audience)**: Token audience validation (configurable via `JWT_AUDIENCE` env var, default: `duenoted-api`)
 - **`sub` (subject)**: User ID as subject
 - **`jti` (JWT ID)**: Unique token identifier for potential revocation
 - **`typ` (type)**: Header set to "JWT"

@@ -92,7 +92,7 @@ function FeedItem({ event, showDate, dateLabel, dateSubLabel, Icon, iconColor }:
 
   const description =
     event.type === 'subscription'
-      ? `${event.name} (${event.currency || '$'}${event.amount?.toFixed(2)}, ${t('dashboard.monthly', 'Monthly')})`
+      ? `${event.name} (${event.currency || '$'}${Number(event?.amount ?? 0).toFixed(2)}, ${t('dashboard.monthly', 'Monthly')})`
       : event.name;
 
   return (

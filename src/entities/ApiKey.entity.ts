@@ -37,7 +37,7 @@ export class ApiKeyEntity extends BaseEntity {
 
 export const ApiKeySchema = new EntitySchema<ApiKeyEntity>({
   class: ApiKeyEntity,
-  tableName: 'api_keys',
+  tableName: 'api_key',
   name: 'ApiKeyEntity',
   extends: 'BaseEntity',
   properties: {

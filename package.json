@@ -15,6 +15,7 @@
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,mjs,json,md,yml}\"",
     "kill:hanging": "kill-app.cmd -p 3000",
     "test": "vitest --no-watch",
+    "test:coverage": "vitest --no-watch --coverage --coverage.reporter=text --coverage.provider=v8 --coverage.enabled=true --coverage.all=true",
     "test:watch": "vitest --watch",
     "test:e2e": "playwright test --config=e2e/playwright.config.ts",
     "test:e2e:ui": "playwright test --config=e2e/playwright.config.ts --project=ui",
@@ -87,6 +88,7 @@
     "zustand": "^5.0.10"
   },
   "devDependencies": {
+    "@faker-js/faker": "^10.2.0",
     "@mikro-orm/cli": "^6.6.5",
     "@playwright/test": "^1.57.0",
     "@tailwindcss/postcss": "^4.1.18",
