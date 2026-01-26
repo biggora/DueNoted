@@ -1,7 +1,16 @@
 'use client';
 
 import { useState } from 'react';
-import { Plus, Loader2, Bell, CheckCircle2, Clock, List, CalendarDays } from 'lucide-react';
+import {
+  Plus,
+  Loader2,
+  Bell,
+  CheckCircle2,
+  Clock,
+  List,
+  CalendarDays,
+  Calendar,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useReminders, Reminder } from '@/hooks/use-reminders';
@@ -15,6 +24,7 @@ import { PageHeader } from '@/components/shared/page-header';
 import { FormModal } from '@/components/shared/form-modal';
 import { useLocale } from '@/providers/locale-provider';
 import { EmptyState } from '@/components/shared/empty-state';
+import ContentBlock from '@/components/ui/content-block';
 
 type ViewMode = 'list' | 'calendar';
 
@@ -72,94 +82,102 @@ export default function RemindersPage() {
         </Button>
       </PageHeader>
 
-      <div className="flex flex-col sm:flex-row gap-4 items-center justify-between">
-        <Tabs
-          value={activeTab}
-          onValueChange={(v) => setActiveTab(v as 'pending' | 'completed' | 'all')}
-          className="w-full sm:w-auto"
-        >
-          <TabsList className="grid w-full grid-cols-3 sm:w-[300px]">
-            <TabsTrigger value="pending" className="flex items-center gap-2">
-              <Clock className="h-4 w-4" /> {t('reminders.activeTab', 'Active')}
-            </TabsTrigger>
-            <TabsTrigger value="completed" className="flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4" /> {t('reminders.doneTab', 'Done')}
-            </TabsTrigger>
-            <TabsTrigger value="all">{t('reminders.allTab', 'All')}</TabsTrigger>
-          </TabsList>
-        </Tabs>
+      <ContentBlock
+        icon={<Calendar className="h-4 w-4" />}
+        title={t('reminders.reminders', 'Reminders List')}
+        headerRight={
+          <div className="flex flex-col sm:flex-row gap-4 items-center justify-between">
+            <Tabs
+              value={activeTab}
+              onValueChange={(v) => setActiveTab(v as 'pending' | 'completed' | 'all')}
+              className="w-full sm:w-auto"
+            >
+              <TabsList className="grid w-full grid-cols-3 sm:w-[300px]">
+                <TabsTrigger value="pending" className="flex items-center gap-2">
+                  <Clock className="h-4 w-4" /> {t('reminders.activeTab', 'Active')}
+                </TabsTrigger>
+                <TabsTrigger value="completed" className="flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4" /> {t('reminders.doneTab', 'Done')}
+                </TabsTrigger>
+                <TabsTrigger value="all">{t('reminders.allTab', 'All')}</TabsTrigger>
+              </TabsList>
+            </Tabs>
 
-        <div className="flex items-center gap-1 rounded-lg bg-muted p-1">
-          <button
-            onClick={() => setViewMode('list')}
-            className="rounded-md p-1.5 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
-            title={t('reminders.viewList', 'List View')}
-            aria-label={t('reminders.viewList', 'List View')}
-            aria-pressed={viewMode === 'list'}
-          >
-            <List className="h-4 w-4" />
-          </button>
-          <button
-            onClick={() => setViewMode('calendar')}
-            className="rounded-md p-1.5 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
-            title={t('reminders.viewCalendar', 'Calendar View')}
-            aria-label={t('reminders.viewCalendar', 'Calendar View')}
-            aria-pressed={viewMode === 'calendar'}
-          >
-            <CalendarDays className="h-4 w-4" />
-          </button>
-        </div>
-      </div>
-
-      {isLoading && reminders.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-24 gap-4">
-          <Loader2 className="h-10 w-10 animate-spin text-primary" />
-          <p className="text-muted-foreground">{t('reminders.loading', 'Loading reminders...')}</p>
-        </div>
-      ) : viewMode === 'calendar' ? (
-        <ReminderCalendar
-          reminders={reminders}
-          onToggle={toggleComplete}
-          onEdit={handleOpenEdit}
-          onDelete={setDeletingId}
-        />
-      ) : reminders.length > 0 ? (
-        <div className="space-y-3">
-          {reminders.map((rem) => (
-            <ReminderItem
-              key={rem.id}
-              reminder={rem}
-              onToggle={toggleComplete}
-              onEdit={handleOpenEdit}
-              onDelete={setDeletingId}
-            />
-          ))}
-        </div>
-      ) : (
-        <EmptyState
-          title={
-            activeTab === 'pending'
-              ? t('reminders.caughtUp', 'All caught up!')
-              : t('reminders.noCompleted', 'No completed reminders yet.')
-          }
-          description={
-            activeTab === 'pending'
-              ? t(
-                  'reminders.noActive',
-                  "You don't have any active reminders. Great job staying on top of things!"
-                )
-              : t('reminders.noCompletedDesc', 'Complete some reminders to see them here.')
-          }
-          icon={Bell}
-          action={
-            activeTab === 'pending' && (
-              <Button onClick={handleOpenCreate}>
-                {t('reminders.addLowercase', 'Add a reminder')}
-              </Button>
-            )
-          }
-        />
-      )}
+            <div className="flex items-center gap-1 rounded-lg bg-muted p-1">
+              <button
+                onClick={() => setViewMode('list')}
+                className="rounded-md p-1.5 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+                title={t('reminders.viewList', 'List View')}
+                aria-label={t('reminders.viewList', 'List View')}
+                aria-pressed={viewMode === 'list'}
+              >
+                <List className="h-4 w-4" />
+              </button>
+              <button
+                onClick={() => setViewMode('calendar')}
+                className="rounded-md p-1.5 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+                title={t('reminders.viewCalendar', 'Calendar View')}
+                aria-label={t('reminders.viewCalendar', 'Calendar View')}
+                aria-pressed={viewMode === 'calendar'}
+              >
+                <CalendarDays className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        }
+      >
+        {isLoading && reminders.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-24 gap-4">
+            <Loader2 className="h-10 w-10 animate-spin text-primary" />
+            <p className="text-muted-foreground">
+              {t('reminders.loading', 'Loading reminders...')}
+            </p>
+          </div>
+        ) : viewMode === 'calendar' ? (
+          <ReminderCalendar
+            reminders={reminders}
+            onToggle={toggleComplete}
+            onEdit={handleOpenEdit}
+            onDelete={setDeletingId}
+          />
+        ) : reminders.length > 0 ? (
+          <div className="space-y-3">
+            {reminders.map((rem) => (
+              <ReminderItem
+                key={rem.id}
+                reminder={rem}
+                onToggle={toggleComplete}
+                onEdit={handleOpenEdit}
+                onDelete={setDeletingId}
+              />
+            ))}
+          </div>
+        ) : (
+          <EmptyState
+            title={
+              activeTab === 'pending'
+                ? t('reminders.caughtUp', 'All caught up!')
+                : t('reminders.noCompleted', 'No completed reminders yet.')
+            }
+            description={
+              activeTab === 'pending'
+                ? t(
+                    'reminders.noActive',
+                    "You don't have any active reminders. Great job staying on top of things!"
+                  )
+                : t('reminders.noCompletedDesc', 'Complete some reminders to see them here.')
+            }
+            icon={Bell}
+            action={
+              activeTab === 'pending' && (
+                <Button onClick={handleOpenCreate}>
+                  {t('reminders.addLowercase', 'Add a reminder')}
+                </Button>
+              )
+            }
+          />
+        )}
+      </ContentBlock>
 
       <FormModal
         open={isFormOpen}
