@@ -9,6 +9,7 @@ import { registerSubscriptionTools } from '@/lib/mcp/tools';
 import { registerDocumentTools } from '@/lib/mcp/tools';
 import { registerUtilityTools } from './tools/utility';
 import { logger } from '@/lib/logger';
+import { APP_NAME } from '@/lib/constants';
 
 /**
  * MCP Server configuration
@@ -16,7 +17,7 @@ import { logger } from '@/lib/logger';
 const MCP_SERVER_CONFIG = {
   name: 'duenoted',
   version: '1.0.0',
-  description: 'DueNoted - Personal management SaaS for reminders, subscriptions, and documents',
+  description: `${APP_NAME} - Personal management SaaS for reminders, subscriptions, and documents`,
 } as const;
 
 /**

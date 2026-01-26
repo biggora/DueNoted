@@ -10,6 +10,7 @@ import { useLocale } from '@/providers/locale-provider';
 import { PageHeader } from '@/components/shared/page-header';
 import { CategoryChart } from '@/components/dashboard/category-chart';
 import { SpendingOverview } from '@/components/dashboard/spending-overview';
+import { APP_NAME } from '@/lib/constants';
 
 export function DashboardContent() {
   const { t } = useLocale();
@@ -19,7 +20,7 @@ export function DashboardContent() {
       {/* Header */}
       <PageHeader
         title={t('common.dashboard')}
-        description={t('dashboard.welcomeToDueNoted', 'Welcome to DueNoted.')}
+        description={t('dashboard.welcomeToDueNoted', `Welcome to ${APP_NAME}.`)}
       />
 
       {/* Stats Cards */}

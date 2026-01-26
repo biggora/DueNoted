@@ -1,6 +1,7 @@
 import { BarChart2 } from 'lucide-react';
 import { useLocale } from '@/providers/locale-provider';
 import ContentBlock from '@/components/ui/content-block';
+import { Select } from 'react-day-picker';
 
 const spendingData = [
   { category: 'Entertainment', amount: 63.97, total: 247.89, color: 'bg-red-500' },
@@ -18,12 +19,12 @@ export function SpendingOverview() {
       title={t('dashboard.spendingOverview', 'Spending Overview')}
       icon={<BarChart2 className="h-5 w-5" />}
       headerRight={
-        <div className="flex items-center gap-1 rounded-lg bg-muted p-1">
-          <select className="text-sm border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg px-3 py-1">
+        <div className="flex items-center gap-1 rounded-lg bg-muted">
+          <Select className="text-sm border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg px-3 py-1">
             <option>This Month</option>
             <option>Last Month</option>
             <option>This Year</option>
-          </select>
+          </Select>
         </div>
       }
     >

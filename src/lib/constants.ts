@@ -9,7 +9,7 @@ export const DEFAULT_LOCALE: LocaleCode =
 
 export const DEFAULT_THEME = UserThemes.SYSTEM;
 
-export const COOKIE_NAME_JWT = 'noteme-jwt';
+export const COOKIE_NAME_JWT = 'duenoted-jwt';
 export const COOKIE_NAME_THEME = DEFAULT_THEME;
 
 export const NEXT_BILLING_DATE = 'nextBillingDate';

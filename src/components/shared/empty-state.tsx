@@ -23,7 +23,7 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center rounded-md border border-dashed text-center animate-in fade-in-50',
+        'flex flex-col items-center justify-center rounded-md text-center animate-in fade-in-50',
         compact ? 'min-h-[200px] p-4' : 'min-h-[400px] p-8',
         className
       )}

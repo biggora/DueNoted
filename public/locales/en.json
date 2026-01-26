@@ -573,5 +573,38 @@
     "titleRequired": "Title is required",
     "webhookUrlRequired": "Webhook URL is required",
     "urlInvalid": "Invalid URL"
+  },
+  "apiKeys": {
+    "title": "API Keys",
+    "description": "Manage API keys for accessing the {appName} API.",
+    "create": "Create New Key",
+    "createTitle": "Create API Key",
+    "createDesc": "Generate a new API key to access your account programmatically.",
+    "nameLabel": "Friendly Name",
+    "namePlaceholder": "e.g. Zapier Integration",
+    "permissionsLabel": "Permissions",
+    "readOnly": "Read Only",
+    "sync": "Sync",
+    "fullAccess": "Full Access",
+    "cancel": "Cancel",
+    "createButton": "Create Key",
+    "creating": "Creating...",
+    "createdTitle": "API Key Created",
+    "createdDesc": "Copy this key now. You won't be able to see it again!",
+    "done": "Done",
+    "noKeys": "No API keys found",
+    "noKeysDesc": "Create one to get started.",
+    "created": "Created",
+    "lastUsed": "Last used",
+    "revokeTitle": "Revoke API Key",
+    "revokeDesc": "Are you sure you want to revoke this API key? Checks using this key will immediately fail.",
+    "revokeConfirm": "Revoke",
+    "toasts": {
+      "created": "API Key created successfully",
+      "deleted": "API Key deleted",
+      "failedCreate": "Failed to create API key",
+      "failedDelete": "Failed to delete API key",
+      "copied": "Copied to clipboard"
+    }
   }
 }

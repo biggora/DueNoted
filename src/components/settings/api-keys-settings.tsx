@@ -27,8 +27,12 @@ import { format } from 'date-fns';
 import { ConfirmationDialog } from '@/components/shared/confirmation-dialog';
 import ContentBlock from '@/components/ui/content-block';
 import { useApiKeys } from '@/hooks/use-api-keys';
+import { APP_NAME } from '@/lib/constants';
+import { useLocale } from '@/providers/locale-provider';
+import { EmptyState } from '@/components/shared/empty-state';
 
 export function ApiKeysSettings() {
+  const { t } = useLocale();
   const { keys, isLoading, fetchKeys, createKey, deleteKey } = useApiKeys();
   const [isCreating, setIsCreating] = useState(false);
   const [newKey, setNewKey] = useState<string | null>(null);
@@ -50,9 +54,9 @@ export function ApiKeysSettings() {
       setName('');
       setPermission('read-only');
       setIsDialogOpen(false); // Close create dialog
-      toast.success('API Key created successfully');
+      toast.success(t('apiKeys.toasts.created'));
     } else {
-      toast.error(result.message || 'Failed to create API key');
+      toast.error(result.message || t('apiKeys.toasts.failedCreate'));
     }
     setIsCreating(false);
   };
@@ -61,85 +65,82 @@ export function ApiKeysSettings() {
     if (!keyToDelete) return;
     const success = await deleteKey(keyToDelete);
     if (success) {
-      toast.success('API Key deleted');
+      toast.success(t('apiKeys.toasts.deleted'));
     } else {
-      toast.error('Failed to delete API key');
+      toast.error(t('apiKeys.toasts.failedDelete'));
     }
     setKeyToDelete(null);
   };
 
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
-    toast.success('Copied to clipboard');
+    toast.success(t('apiKeys.toasts.copied'));
   };
 
   return (
     <ContentBlock
       icon={<Key className="h-5 w-5" />}
-      title="API Keys"
-      description="Manage API keys for accessing the DueNoted API."
+      title={t('apiKeys.title')}
+      description={t('apiKeys.description', { appName: APP_NAME })}
       contentClassName="space-y-4"
-    >
-      <div className="space-y-4">
+      headerRight={
         <div className="flex justify-end items-center">
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
               <Button size="sm">
                 <Plus className="w-4 h-4 mr-2" />
-                Create New Key
+                {t('apiKeys.create')}
               </Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Create API Key</DialogTitle>
-                <DialogDescription>
-                  Generate a new API key to access your account programmatically.
-                </DialogDescription>
+                <DialogTitle>{t('apiKeys.createTitle')}</DialogTitle>
+                <DialogDescription>{t('apiKeys.createDesc')}</DialogDescription>
               </DialogHeader>
               <div className="space-y-4 py-4">
                 <div className="space-y-2">
-                  <Label htmlFor="name">Friendly Name</Label>
+                  <Label htmlFor="name">{t('apiKeys.nameLabel')}</Label>
                   <Input
                     id="name"
-                    placeholder="e.g. Zapier Integration"
+                    placeholder={t('apiKeys.namePlaceholder')}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="permission">Permissions</Label>
+                  <Label htmlFor="permission">{t('apiKeys.permissionsLabel')}</Label>
                   <Select value={permission} onValueChange={setPermission}>
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="read-only">Read Only</SelectItem>
-                      <SelectItem value="sync">Sync</SelectItem>
-                      <SelectItem value="full-access">Full Access</SelectItem>
+                      <SelectItem value="read-only">{t('apiKeys.readOnly')}</SelectItem>
+                      <SelectItem value="sync">{t('apiKeys.sync')}</SelectItem>
+                      <SelectItem value="full-access">{t('apiKeys.fullAccess')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
               </div>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
-                  Cancel
+                  {t('apiKeys.cancel')}
                 </Button>
                 <Button onClick={handleCreate} disabled={isCreating || !name}>
-                  {isCreating ? 'Creating...' : 'Create Key'}
+                  {isCreating ? t('apiKeys.creating') : t('apiKeys.createButton')}
                 </Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
         </div>
-
+      }
+    >
+      <div className="space-y-4">
         {/* Display New Key Modal */}
         <Dialog open={!!newKey} onOpenChange={(open) => !open && setNewKey(null)}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>API Key Created</DialogTitle>
-              <DialogDescription>
-                Copy this key now. You won&apos;t be able to see it again!
-              </DialogDescription>
+              <DialogTitle>{t('apiKeys.createdTitle')}</DialogTitle>
+              <DialogDescription>{t('apiKeys.createdDesc')}</DialogDescription>
             </DialogHeader>
             <div className="flex items-center gap-2 mt-4">
               <code className="flex-1 p-2 bg-muted rounded text-sm break-all font-mono">
@@ -150,7 +151,7 @@ export function ApiKeysSettings() {
               </Button>
             </div>
             <DialogFooter>
-              <Button onClick={() => setNewKey(null)}>Done</Button>
+              <Button onClick={() => setNewKey(null)}>{t('apiKeys.done')}</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -163,9 +164,12 @@ export function ApiKeysSettings() {
               <Skeleton className="h-16 w-full" />
             </div>
           ) : keys.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground border rounded-lg border-dashed">
-              No API keys found. Create one to get started.
-            </div>
+            <EmptyState
+              icon={Key}
+              title={t('apiKeys.noKeys')}
+              description={t('apiKeys.noKeysDesc')}
+              compact
+            />
           ) : (
             <div className="border rounded-lg divide-y">
               {keys.map((key) => (
@@ -174,16 +178,22 @@ export function ApiKeysSettings() {
                     <div className="flex items-center gap-2">
                       <h4 className="font-medium">{key.name}</h4>
                       <Badge variant="outline" className="text-xs">
-                        {key.permission}
+                        {key.permission === 'read-only'
+                          ? t('apiKeys.readOnly')
+                          : key.permission === 'sync'
+                            ? t('apiKeys.sync')
+                            : key.permission === 'full-access'
+                              ? t('apiKeys.fullAccess')
+                              : key.permission}
                       </Badge>
                     </div>
                     <div className="text-sm text-muted-foreground mt-1 font-mono">
                       {key.prefix}• • • • • • • •
                     </div>
                     <div className="text-xs text-muted-foreground mt-1">
-                      Created: {format(new Date(key.createdAt), 'MMM d, yyyy')}
+                      {t('apiKeys.created')}: {format(new Date(key.createdAt), 'MMM d, yyyy')}
                       {key.lastUsedAt &&
-                        ` • Last used: ${format(new Date(key.lastUsedAt), 'MMM d, yyyy')}`}
+                        ` • ${t('apiKeys.lastUsed')}: ${format(new Date(key.lastUsedAt), 'MMM d, yyyy')}`}
                     </div>
                   </div>
                   <Button
@@ -205,9 +215,9 @@ export function ApiKeysSettings() {
         open={!!keyToDelete}
         onOpenChange={(open) => !open && setKeyToDelete(null)}
         onConfirm={handleDelete}
-        title="Revoke API Key"
-        description="Are you sure you want to revoke this API key? Checks using this key will immediately fail."
-        confirmText="Revoke"
+        title={t('apiKeys.revokeTitle')}
+        description={t('apiKeys.revokeDesc')}
+        confirmText={t('apiKeys.revokeConfirm')}
         variant="destructive"
       />
     </ContentBlock>

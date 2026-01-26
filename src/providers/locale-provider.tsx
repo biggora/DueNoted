@@ -7,7 +7,11 @@ import { clientLogger } from '@/lib/client-logger';
 interface LocaleContextType {
   locale: LocaleCode;
   setLocale: (locale: LocaleCode) => void;
-  t: (key: string, defaultValue?: string) => string;
+  t: (
+    key: string,
+    params?: Record<string, string | number> | string,
+    defaultValue?: string
+  ) => string;
 }
 
 const LocaleContext = createContext<LocaleContextType | undefined>(undefined);
@@ -74,14 +78,35 @@ export function LocaleProvider({
     setIsLoaded(true);
   };
 
-  const t = (key: string, defaultValue?: string): string => {
+  const t = (
+    key: string,
+    params?: Record<string, string | number> | string,
+    defaultValue?: string
+  ): string => {
+    let actualParams: Record<string, string | number> = {};
+    let actualDefaultValue = defaultValue;
+
+    if (typeof params === 'string') {
+      actualDefaultValue = params;
+    } else if (params) {
+      actualParams = params;
+    }
+
     const keys = key.split('.');
     let value: unknown = translations;
     for (const k of keys) {
       value = (value as Record<string, unknown>)?.[k];
-      if (value === undefined) return defaultValue || key;
+      if (value === undefined) return actualDefaultValue || key;
     }
-    return (value as string) || defaultValue || key;
+
+    if (typeof value !== 'string') return actualDefaultValue || key;
+
+    // Replace placeholders like {name}, {date}, {days}, {appName}
+    return value.replace(/\{(\w+)\}/g, (_match, paramKey) => {
+      return actualParams[paramKey] !== undefined
+        ? String(actualParams[paramKey])
+        : `{${paramKey}}`;
+    });
   };
 
   if (!isLoaded) {
