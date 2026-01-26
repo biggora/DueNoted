@@ -47,6 +47,8 @@ export function SubscriptionsContent() {
     createSubscription,
     updateSubscription,
     deleteSubscription,
+    archiveSubscription,
+    restoreSubscription,
   } = useSubscriptions();
 
   const { categories } = useCategories();
@@ -54,9 +56,12 @@ export function SubscriptionsContent() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingSubscription, setEditingSubscription] = useState<Subscription | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [archivingId, setArchivingId] = useState<string | null>(null);
+  const [restoringId, setRestoringId] = useState<string | null>(null);
 
   const [search, setSearch] = useState('');
   const [categoryId, setCategoryId] = useState<string>('all');
+  const [status, setStatus] = useState<string>('active');
   const [view, setView] = useState<'grid' | 'list'>('grid');
 
   const debouncedSearch = useDebounce(search, 500);
@@ -69,15 +74,19 @@ export function SubscriptionsContent() {
       page: 1, // Reset to page 1 on filter change
       search: debouncedSearch,
       categoryId: categoryId === 'all' ? undefined : categoryId,
+      status: status === 'archived' ? 'all' : status,
+      archived: status === 'archived' ? 'true' : 'false',
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedSearch, categoryId]);
+  }, [debouncedSearch, categoryId, status]);
 
   const handlePageChange = (newPage: number) => {
     refresh({
       page: newPage,
       search: debouncedSearch,
       categoryId: categoryId === 'all' ? undefined : categoryId,
+      status: status === 'archived' ? 'all' : status,
+      archived: status === 'archived' ? 'true' : 'false',
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -117,6 +126,20 @@ export function SubscriptionsContent() {
     if (deletingId) {
       await deleteSubscription(deletingId);
       setDeletingId(null);
+    }
+  };
+
+  const handleArchive = async () => {
+    if (archivingId) {
+      await archiveSubscription(archivingId);
+      setArchivingId(null);
+    }
+  };
+
+  const handleRestore = async () => {
+    if (restoringId) {
+      await restoreSubscription(restoringId);
+      setRestoringId(null);
     }
   };
 
@@ -196,23 +219,40 @@ export function SubscriptionsContent() {
         onViewChange={setView}
         isLoading={isLoading}
         filters={
-          <Select value={categoryId} onValueChange={setCategoryId}>
-            <SelectTrigger className="w-full md:w-[180px] bg-background">
-              <SelectValue placeholder={t('subscriptions.category', 'Category')} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">
-                {t('subscriptions.allCategories', 'All Categories')}
-              </SelectItem>
-              {categories.map((cat: Category) => (
-                <SelectItem key={cat.id} value={cat.id}>
-                  {cat.isSystem
-                    ? t(`categories.names.${cat.name.toLowerCase()}`, cat.name)
-                    : cat.name}
+          <div className="flex flex-col md:flex-row gap-3 w-full md:w-auto">
+            <Select value={categoryId} onValueChange={setCategoryId}>
+              <SelectTrigger className="w-full md:w-[180px] bg-background">
+                <SelectValue placeholder={t('subscriptions.category', 'Category')} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">
+                  {t('subscriptions.allCategories', 'All Categories')}
                 </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+                {categories.map((cat: Category) => (
+                  <SelectItem key={cat.id} value={cat.id}>
+                    {cat.isSystem
+                      ? t(`categories.names.${cat.name.toLowerCase()}`, cat.name)
+                      : cat.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select value={status} onValueChange={setStatus}>
+              <SelectTrigger className="w-full md:w-[150px] bg-background">
+                <SelectValue placeholder={t('subscriptions.status', 'Status')} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="active">{t('subscriptions.status.active', 'Active')}</SelectItem>
+                <SelectItem value="inactive">
+                  {t('subscriptions.status.inactive', 'Inactive')}
+                </SelectItem>
+                <SelectItem value="archived">
+                  {t('subscriptions.status.archived', 'Archived')}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         }
         pagination={
           <PaginationControls
@@ -248,12 +288,35 @@ export function SubscriptionsContent() {
               subscription={sub}
               onEdit={() => handleOpenEdit(sub)}
               onDelete={() => setDeletingId(sub.id)}
+              onArchive={() => setArchivingId(sub.id)}
+              onRestore={() => setRestoringId(sub.id)}
             />
           ))}
         </div>
       </DataView>
 
       {/* Modals */}
+      <ConfirmationDialog
+        open={!!archivingId}
+        onOpenChange={(open) => !open && setArchivingId(null)}
+        onConfirm={handleArchive}
+        title={t('actions.archive', 'Archive Subscription')}
+        description={t(
+          'subscriptions.archiveConfirm',
+          'Are you sure you want to archive this subscription? It will be moved to the archive and reminders will be disabled.'
+        )}
+      />
+
+      <ConfirmationDialog
+        open={!!restoringId}
+        onOpenChange={(open) => !open && setRestoringId(null)}
+        onConfirm={handleRestore}
+        title={t('actions.restore', 'Restore Subscription')}
+        description={t(
+          'subscriptions.restoreConfirm',
+          'Are you sure you want to restore this subscription? It will be moved back to the active list and reminders will be re-enabled.'
+        )}
+      />
       <FormModal
         open={isFormOpen}
         onOpenChange={setIsFormOpen}

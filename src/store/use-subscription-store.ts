@@ -8,6 +8,7 @@ interface SubscriptionFilters {
   search?: string;
   categoryId?: string;
   status?: string;
+  archived?: string;
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';
 }
@@ -33,6 +34,8 @@ interface SubscriptionState {
   createSubscription: (payload: Partial<Subscription>) => Promise<Subscription | null>;
   updateSubscription: (id: string, payload: Partial<Subscription>) => Promise<Subscription | null>;
   deleteSubscription: (id: string) => Promise<boolean>;
+  archiveSubscription: (id: string) => Promise<boolean>;
+  restoreSubscription: (id: string) => Promise<boolean>;
   setFilters: (filters: Partial<SubscriptionFilters>) => void;
 }
 
@@ -83,6 +86,7 @@ export const useSubscriptionStore = create<SubscriptionState>((set, get) => ({
 
       if (filters.categoryId) query.append('categoryId', filters.categoryId);
       if (filters.status) query.append('status', filters.status);
+      if (filters.archived) query.append('archived', filters.archived);
 
       const response = await fetch(`/api/subscriptions?${query.toString()}`);
       const data = await response.json();
@@ -192,6 +196,58 @@ export const useSubscriptionStore = create<SubscriptionState>((set, get) => ({
     } catch (err) {
       toast.error('An error occurred');
       clientLogger.error('Failed to delete subscription', { context: 'useSubscriptionStore', err });
+      return false;
+    }
+  },
+
+  archiveSubscription: async (id) => {
+    try {
+      const response = await fetch(`/api/subscriptions/${id}/archive`, {
+        method: 'POST',
+      });
+      const data = await response.json();
+
+      if (data.success) {
+        toast.success('Subscription archived');
+        // Refresh data
+        await Promise.all([get().fetchSubscriptions(), get().fetchStats()]);
+        return true;
+      } else {
+        toast.error(data.message || 'Failed to archive subscription');
+        return false;
+      }
+    } catch (err) {
+      toast.error('An error occurred');
+      clientLogger.error('Failed to archive subscription', {
+        context: 'useSubscriptionStore',
+        err,
+      });
+      return false;
+    }
+  },
+
+  restoreSubscription: async (id) => {
+    try {
+      const response = await fetch(`/api/subscriptions/${id}/archive`, {
+        method: 'DELETE',
+      });
+      const data = await response.json();
+
+      if (data.success) {
+        toast.success('Subscription restored');
+        // Refresh data
+        await Promise.all([get().fetchSubscriptions(), get().fetchStats()]);
+        return true;
+      } else {
+        toast.error(data.message || 'Failed to restore subscription');
+        return false;
+      }
+    } catch (err) {
+      toast.error('An error occurred');
+      clientLogger.error('Failed to restore subscription', {
+        context: 'useSubscriptionStore',
+        err,
+      });
       return false;
     }
   },

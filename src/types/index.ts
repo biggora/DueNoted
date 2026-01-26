@@ -61,6 +61,8 @@ export interface Subscription {
   startDate: string;
   nextBillingDate: string;
   isActive: boolean;
+  isArchived: boolean;
+  archivedAt?: string;
   url?: string;
   notes?: string;
   categoryId?: string | null;

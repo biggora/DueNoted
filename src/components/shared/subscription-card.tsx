@@ -6,7 +6,7 @@ import { Subscription } from '@/hooks/use-subscriptions';
 import { CurrencyDisplay } from './currency-display';
 import { StatusBadge } from './status-badge';
 import { format, differenceInDays, startOfDay } from 'date-fns';
-import { ExternalLink, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { ArchiveRestore, ExternalLink, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,9 +19,17 @@ interface SubscriptionCardProps {
   subscription: Subscription;
   onEdit: (sub: Subscription) => void;
   onDelete: (id: string) => void;
+  onArchive?: (id: string) => void;
+  onRestore?: (id: string) => void;
 }
 
-export function SubscriptionCard({ subscription, onEdit, onDelete }: SubscriptionCardProps) {
+export function SubscriptionCard({
+  subscription,
+  onEdit,
+  onDelete,
+  onArchive,
+  onRestore,
+}: SubscriptionCardProps) {
   const { t } = useLocale();
   const nextDate = new Date(subscription.nextBillingDate);
   const daysUntil = differenceInDays(startOfDay(nextDate), startOfDay(new Date()));
@@ -48,6 +56,11 @@ export function SubscriptionCard({ subscription, onEdit, onDelete }: Subscriptio
           <div className="flex-1">
             <h3 className="font-bold text-foreground text-lg mb-1 group-hover:text-primary transition-colors">
               {subscription.name}
+              {subscription.isArchived && (
+                <span className="ml-2 text-xs font-normal px-2 py-0.5 rounded-full bg-muted text-muted-foreground uppercase tracking-wider">
+                  {t('subscriptions.status.archived', 'Archived')}
+                </span>
+              )}
             </h3>
           </div>
           <DropdownMenu>
@@ -72,6 +85,18 @@ export function SubscriptionCard({ subscription, onEdit, onDelete }: Subscriptio
                 <Trash2 className="w-4 h-4 mr-2" />
                 {t('actions.delete')}
               </DropdownMenuItem>
+
+              {subscription.isArchived ? (
+                <DropdownMenuItem onClick={() => onRestore?.(subscription.id)}>
+                  <ArchiveRestore className="w-4 h-4 mr-2" />
+                  {t('actions.restore', 'Restore')}
+                </DropdownMenuItem>
+              ) : (
+                <DropdownMenuItem onClick={() => onArchive?.(subscription.id)}>
+                  <ArchiveRestore className="w-4 h-4 mr-2" />
+                  {t('actions.archive', 'Archive')}
+                </DropdownMenuItem>
+              )}
               {subscription.url && (
                 <DropdownMenuItem asChild>
                   <a href={subscription.url} target="_blank" rel="noopener noreferrer">

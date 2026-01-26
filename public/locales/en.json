@@ -130,7 +130,14 @@
     "none": "None",
     "nextPaymentDesc": "The next payment date for this subscription.",
     "pickDate": "Pick a date",
-    "visitSite": "Visit Site"
+    "visitSite": "Visit Site",
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "archived": "Archived"
+    },
+    "archiveConfirm": "Are you sure you want to archive this subscription? It will be moved to the archive and reminders will be disabled.",
+    "restoreConfirm": "Are you sure you want to restore this subscription? It will be moved back to the active list and reminders will be re-enabled."
   },
   "documents": {
     "title": "Documents",
@@ -551,6 +558,8 @@
     "filter": "Filter",
     "sort": "Sort",
     "confirm": "Confirm",
+    "archive": "Archive",
+    "restore": "Restore",
     "back": "Back",
     "send": "Send",
     "sending": "Sending...",
