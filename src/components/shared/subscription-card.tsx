@@ -44,27 +44,11 @@ export function SubscriptionCard({ subscription, onEdit, onDelete }: Subscriptio
       />
       <CardContent className="pt-4">
         {/* Header */}
-        <div className="flex items-start justify-between mb-4">
+        <div className="flex items-start justify-between mb-3">
           <div className="flex-1">
             <h3 className="font-bold text-foreground text-lg mb-1 group-hover:text-primary transition-colors">
               {subscription.name}
             </h3>
-            <p className="text-sm text-muted-foreground flex items-center gap-2">
-              {subscription.category?.color && (
-                <span
-                  className="w-2 h-2 rounded-full flex-shrink-0"
-                  style={{ backgroundColor: subscription.category.color }}
-                  aria-hidden="true"
-                />
-              )}
-              <span>
-                {subscription.category
-                  ? subscription.category.isSystem
-                    ? t(`categories.names.${(subscription.category.name ?? '').toLowerCase()}`)
-                    : subscription.category.name
-                  : t('subscriptions.uncategorized')}
-              </span>
-            </p>
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -101,12 +85,28 @@ export function SubscriptionCard({ subscription, onEdit, onDelete }: Subscriptio
         </div>
 
         {/* Amount & Cycle */}
-        <div className="mb-4">
+        <div className="flex flex-row justify-between mb-4">
+          <div className="text-sm text-muted-foreground capitalize">
+            <p className="flex items-center gap-2">
+              {subscription.category?.color && (
+                <span
+                  className="w-2 h-2 rounded-full flex-shrink-0"
+                  style={{ backgroundColor: subscription.category.color }}
+                  aria-hidden="true"
+                />
+              )}
+              <span>
+                {subscription.category
+                  ? subscription.category.isSystem
+                    ? t(`categories.names.${(subscription.category.name ?? '').toLowerCase()}`)
+                    : subscription.category.name
+                  : t('subscriptions.uncategorized')}
+              </span>
+            </p>
+            <div>{t(`subscriptions.${subscription.billingCycle}`)}</div>
+          </div>
           <div className="text-3xl font-bold text-foreground mb-1">
             <CurrencyDisplay amount={subscription.amount} currency={subscription.currency} />
-          </div>
-          <div className="text-sm text-muted-foreground capitalize">
-            {t(`subscriptions.${subscription.billingCycle}`)}
           </div>
         </div>
 

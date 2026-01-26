@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { AlertTriangle, FileText, CreditCard } from 'lucide-react';
 import { useLocale } from '@/providers/locale-provider';
 import { Skeleton } from '@/components/ui/skeleton';
+import { getCurrencySymbol } from '@/config/currency';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import { useDashboard } from '@/hooks/use-dashboard';
@@ -141,7 +142,7 @@ export function CriticalAlerts() {
         ? t('dashboard.subscriptionRenewing', 'Subscription Renewing')
         : t('dashboard.documentExpiring', 'Document Expiring'),
       description: isSubscription
-        ? `${item.name} ${item.currency || '$'}${Number(item.amount ?? 0).toFixed(2)} ${t('dashboard.onDate', 'on')} ${new Date(item.targetDate).toLocaleDateString()}`
+        ? `${item.name} ${getCurrencySymbol(item.currency)}${Number(item.amount ?? 0).toFixed(2)} ${t('dashboard.onDate', 'on')} ${new Date(item.targetDate).toLocaleDateString()}`
         : `${item.name} ${t('dashboard.expiresIn', 'expires in')} ${item.daysUntil} ${t('dashboard.days', 'days')}`,
       badge: t('dashboard.warning', 'Warning'),
       icon: isSubscription ? CreditCard : FileText,
@@ -180,7 +181,7 @@ export function CriticalAlerts() {
         ? t('dashboard.subscriptionRenewing', 'Subscription Renewing')
         : t('dashboard.documentExpiring', 'Document Expiring'),
       description: isSubscription
-        ? `${item.name} ${item.currency || '$'}${Number(item.amount ?? 0).toFixed(2)} ${t('dashboard.onDate', 'on')} ${new Date(item.targetDate).toLocaleDateString()}`
+        ? `${item.name} ${getCurrencySymbol(item.currency)}${Number(item.amount ?? 0).toFixed(2)} ${t('dashboard.onDate', 'on')} ${new Date(item.targetDate).toLocaleDateString()}`
         : `${item.name} ${t('dashboard.expiresIn', 'expires in')} ${item.daysUntil} ${t('dashboard.days', 'days')}`,
       badge: t('dashboard.warning', 'Warning'),
       icon: isSubscription ? CreditCard : FileText,

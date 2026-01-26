@@ -1,11 +1,13 @@
 'use client';
 
 import { useEffect } from 'react';
-import { Calendar, CreditCard, DollarSign, FileText } from 'lucide-react';
+import { Calendar, CreditCard, FileText } from 'lucide-react';
 import { useLocale } from '@/providers/locale-provider';
 import { useCurrencyFormat } from '@/hooks/use-currency-format';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatCard } from '@/components/shared/stat-card';
+import { useAuth } from '@/hooks/use-auth';
+import { getCurrencySymbol } from '@/config/currency';
 
 import { useDashboard } from '@/hooks/use-dashboard';
 
@@ -13,6 +15,7 @@ export function DashboardStatsCards() {
   const { stats, isLoadingStats, refreshStats } = useDashboard();
   const { t } = useLocale();
   const { formatCurrency } = useCurrencyFormat();
+  const { user } = useAuth();
 
   useEffect(() => {
     refreshStats();
@@ -42,6 +45,8 @@ export function DashboardStatsCards() {
       ? `${stats?.expiredDocumentCount} ${t('dashboard.expired', 'Expired Documents')}`
       : t('dashboard.allValid', 'All documents valid');
 
+  const currencySymbol = getCurrencySymbol(user?.currency);
+
   const cards = [
     {
       label: t('common.subscriptions', 'Subscriptions'),
@@ -61,15 +66,17 @@ export function DashboardStatsCards() {
     },
     {
       label: t('dashboard.month', 'Month'),
-      value: formatCurrency(stats?.monthlyTotal || 0),
+      value: formatCurrency(stats?.monthlyTotal || 0, { currency: user?.currency }),
       subtext: t('dashboard.monthlySpending', 'Monthly Spending'),
-      icon: DollarSign,
+      icon: () => (
+        <span className="text-xl font-bold leading-none select-none">{currencySymbol}</span>
+      ),
       iconBgClass: 'bg-chart-4/20',
       iconColorClass: 'text-amber-700 dark:text-amber-300',
     },
     {
       label: t('dashboard.year', 'Year'),
-      value: formatCurrency(stats?.yearlyTotal || 0),
+      value: formatCurrency(stats?.yearlyTotal || 0, { currency: user?.currency }),
       subtext: t('dashboard.yearlySpending', 'Yearly Spending'),
       icon: Calendar,
       iconBgClass: 'bg-chart-3/20',

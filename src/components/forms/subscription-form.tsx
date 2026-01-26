@@ -42,6 +42,7 @@ import type { Subscription } from '@/hooks/use-subscriptions';
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { useSettings } from '@/hooks/use-settings';
+import { useAuth } from '@/hooks/use-auth';
 
 const formSchema = z.object({
   name: z.string().min(1, 'Name is required'),
@@ -81,6 +82,7 @@ export function SubscriptionForm({
 }: SubscriptionFormProps) {
   const { categories } = useCategories();
   const { t } = useLocale();
+  const { user } = useAuth();
   const { reminderDefaults, fetchReminderDefaults } = useSettings();
   const [isReminderOpen, setIsReminderOpen] = useState(false);
 
@@ -98,7 +100,7 @@ export function SubscriptionForm({
       description: initialValues?.description || '',
       categoryId: initialValues?.category?.id || initialValues?.categoryId || null,
       amount: initialValues?.amount?.toString() || '',
-      currency: initialValues?.currency || DEFAULT_CURRENCY,
+      currency: initialValues?.currency || user?.currency || DEFAULT_CURRENCY,
       billingCycle: initialValues?.billingCycle || BillingCycles.MONTHLY,
       startDate: initialValues?.startDate
         ? new Date(initialValues.startDate)
@@ -126,7 +128,7 @@ export function SubscriptionForm({
         description: '',
         categoryId: null,
         amount: '',
-        currency: DEFAULT_CURRENCY,
+        currency: user?.currency || DEFAULT_CURRENCY,
         billingCycle: BillingCycles.MONTHLY,
         startDate: new Date(),
         isActive: true,
@@ -136,7 +138,7 @@ export function SubscriptionForm({
         reminderRepeat: reminderDefaults.subscription.repeat,
       });
     }
-  }, [reminderDefaults, initialValues?.id, form]);
+  }, [reminderDefaults, initialValues?.id, form, user?.currency]);
 
   const handleFormSubmit = async (values: SubscriptionFormValues) => {
     await onSubmit(values);

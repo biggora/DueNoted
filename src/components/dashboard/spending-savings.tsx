@@ -7,11 +7,13 @@ import { DEFAULT_CURRENCY } from '@/lib/constants';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { useDashboard } from '@/hooks/use-dashboard';
+import { useAuth } from '@/hooks/use-auth';
 import ContentBlock from '@/components/ui/content-block';
 
 export function SpendingSavings() {
   const { stats, isLoadingStats: isLoading, refreshStats } = useDashboard();
   const { t, locale } = useLocale();
+  const { user } = useAuth();
 
   useEffect(() => {
     refreshStats();
@@ -20,7 +22,7 @@ export function SpendingSavings() {
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat(locale === 'ru' ? 'ru-RU' : 'en-US', {
       style: 'currency',
-      currency: DEFAULT_CURRENCY,
+      currency: user?.currency || DEFAULT_CURRENCY,
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     }).format(amount);

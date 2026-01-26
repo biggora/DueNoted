@@ -1,12 +1,12 @@
-import { formatCurrency } from '@/lib/utils';
+import { useCurrencyFormat } from '@/hooks/use-currency-format';
 
 interface CurrencyDisplayProps {
   amount: number;
-  currency: string;
-  locale?: string;
+  currency?: string;
   className?: string;
 }
 
-export function CurrencyDisplay({ amount, currency, locale, className }: CurrencyDisplayProps) {
-  return <span className={className}>{formatCurrency(amount, currency, locale)}</span>;
+export function CurrencyDisplay({ amount, currency, className }: CurrencyDisplayProps) {
+  const { formatCurrency } = useCurrencyFormat();
+  return <span className={className}>{formatCurrency(amount, { currency })}</span>;
 }

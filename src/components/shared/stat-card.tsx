@@ -6,7 +6,7 @@ interface StatCardProps {
   label: string;
   value: string | number;
   subtext?: string;
-  icon: LucideIcon;
+  icon: LucideIcon | React.ReactNode | React.ElementType;
   iconColorClass?: string;
   iconBgClass?: string;
   trend?: number;
@@ -19,7 +19,7 @@ export function StatCard({
   label,
   value,
   subtext,
-  icon: Icon,
+  icon,
   iconColorClass = 'text-primary',
   iconBgClass = 'bg-primary/10',
   trend,
@@ -69,7 +69,17 @@ export function StatCard({
           iconBgClass
         )}
       >
-        <Icon className={cn('h-6 w-6', iconColorClass)} />
+        {typeof icon === 'function' ||
+        (typeof icon === 'object' && icon !== null && 'render' in icon) ? (
+          (() => {
+            const IconComponent = icon as React.ElementType;
+            return <IconComponent className={cn('h-6 w-6', iconColorClass)} />;
+          })()
+        ) : (
+          <div className={cn('h-6 w-6 flex items-center justify-center', iconColorClass)}>
+            {icon as React.ReactNode}
+          </div>
+        )}
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-center justify-between gap-2">

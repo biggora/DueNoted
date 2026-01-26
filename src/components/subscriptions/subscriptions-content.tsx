@@ -6,9 +6,11 @@ import { useCategories, Category } from '@/hooks/use-categories';
 import { useDebounce } from '@/hooks/use-debounce';
 import { useKeyShortcut } from '@/hooks/use-keyboard-shortcut';
 import { Button } from '@/components/ui/button';
-import { Plus, DollarSign, Calendar, CheckCircle, PauseCircle } from 'lucide-react';
+import { Plus, Calendar, CheckCircle, PauseCircle } from 'lucide-react';
 import { PageHeader } from '@/components/shared/page-header';
 import { StatCard } from '@/components/shared/stat-card';
+import { useAuth } from '@/hooks/use-auth';
+import { getCurrencySymbol } from '@/config/currency';
 import { SubscriptionForm } from '@/components/forms/subscription-form';
 import { FormModal } from '@/components/shared/form-modal';
 import type { SubscriptionFormValues } from '@/components/forms/subscription-form';
@@ -32,6 +34,7 @@ import { useCurrencyFormat } from '@/hooks/use-currency-format';
 export function SubscriptionsContent() {
   const { t } = useLocale();
   const { formatCurrency } = useCurrencyFormat();
+  const { user } = useAuth();
   const {
     subscriptions,
     stats,
@@ -119,14 +122,7 @@ export function SubscriptionsContent() {
     handleOpenCreate();
   });
 
-  useKeyShortcut('s', { ctrlOrMeta: true }, (_e) => {
-    // Only if form is open
-    if (isFormOpen) {
-      // Form submission is handled by the form component,
-      // but we could trigger it if we had a ref.
-      // For now, let's keep it simple.
-    }
-  });
+  const currencySymbol = getCurrencySymbol(user?.currency);
 
   return (
     <div className="space-y-8">
@@ -163,15 +159,17 @@ export function SubscriptionsContent() {
           />
           <StatCard
             label={t('dashboard.monthly', 'Monthly')}
-            value={formatCurrency(stats?.monthlyTotal || 0)}
+            value={formatCurrency(stats?.monthlyTotal || 0, { currency: user?.currency })}
             subtext={t('subscriptions.monthlyAvg', 'Monthly Total')}
-            icon={DollarSign}
+            icon={
+              <span className="text-xl font-bold leading-none select-none">{currencySymbol}</span>
+            }
             iconColorClass="text-blue-600 dark:text-blue-400"
             iconBgClass="bg-blue-100 dark:bg-blue-900/30"
           />
           <StatCard
             label={t('dashboard.yearly', 'Yearly')}
-            value={formatCurrency(stats?.yearlyTotal || 0)}
+            value={formatCurrency(stats?.yearlyTotal || 0, { currency: user?.currency })}
             subtext={t('subscriptions.yearlyProjection', 'Yearly Total')}
             icon={Calendar}
             iconColorClass="text-purple-600 dark:text-purple-400"
