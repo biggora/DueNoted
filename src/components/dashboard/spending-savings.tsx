@@ -7,6 +7,7 @@ import { DEFAULT_CURRENCY } from '@/lib/constants';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { useDashboard } from '@/hooks/use-dashboard';
+import ContentBlock from '@/components/ui/content-block';
 
 export function SpendingSavings() {
   const { stats, isLoadingStats: isLoading, refreshStats } = useDashboard();
@@ -27,12 +28,14 @@ export function SpendingSavings() {
 
   if (isLoading) {
     return (
-      <div className="bg-card rounded-xl border border-border p-5">
-        <Skeleton className="w-40 h-6 mb-4" />
+      <ContentBlock
+        title={t('dashboard.spendingSavings', 'Spending & Savings')}
+        icon={<TrendingUp className="h-5 w-5" />}
+      >
         <Skeleton className="w-24 h-3 mb-2" />
         <Skeleton className="w-32 h-8 mb-4" />
         <Skeleton className="w-full h-20 rounded-lg" />
-      </div>
+      </ContentBlock>
     );
   }
 
@@ -43,11 +46,10 @@ export function SpendingSavings() {
   const potentialSavings = monthlyTotal * 0.12;
 
   return (
-    <div className="bg-card rounded-xl border border-border p-5">
-      <h3 className="text-lg font-bold text-foreground mb-4">
-        {t('dashboard.spendingSavings', 'Spending & Savings')}
-      </h3>
-
+    <ContentBlock
+      title={t('dashboard.spendingSavings', 'Spending & Savings')}
+      icon={<TrendingUp className="h-5 w-5" />}
+    >
       {/* Monthly total with trend */}
       <div className="mb-4">
         <div className="flex items-center justify-between mb-1">
@@ -93,6 +95,6 @@ export function SpendingSavings() {
           </div>
         </div>
       )}
-    </div>
+    </ContentBlock>
   );
 }

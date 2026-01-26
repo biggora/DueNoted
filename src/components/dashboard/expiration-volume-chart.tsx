@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useMemo } from 'react';
+import { BarChart } from 'lucide-react';
+import ContentBlock from '@/components/ui/content-block';
 import { useLocale } from '@/providers/locale-provider';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
@@ -51,8 +53,10 @@ export function ExpirationVolumeChart() {
 
   if (isLoading) {
     return (
-      <div className="bg-card rounded-xl border border-border p-5">
-        <Skeleton className="w-48 h-6 mb-4" />
+      <ContentBlock
+        title={t('dashboard.expirationVolume', '30-Day Expiration Volume')}
+        icon={<BarChart className="h-5 w-5" />}
+      >
         <div className="flex items-end gap-4 h-32">
           {[1, 2, 3, 4].map((i) => (
             <div key={i} className="flex-1 flex flex-col items-center gap-2">
@@ -61,18 +65,17 @@ export function ExpirationVolumeChart() {
             </div>
           ))}
         </div>
-      </div>
+      </ContentBlock>
     );
   }
 
   const maxBarHeight = 100; // pixels
 
   return (
-    <div className="bg-card rounded-xl border border-border p-5">
-      <h3 className="text-lg font-bold text-foreground mb-4">
-        {t('dashboard.expirationVolume', '30-Day Expiration Volume')}
-      </h3>
-
+    <ContentBlock
+      title={t('dashboard.expirationVolume', '30-Day Expiration Volume')}
+      icon={<BarChart className="h-5 w-5" />}
+    >
       {/* Y-axis labels and chart */}
       <div className="flex items-end gap-2">
         {/* Y-axis */}
@@ -117,6 +120,6 @@ export function ExpirationVolumeChart() {
           })}
         </div>
       </div>
-    </div>
+    </ContentBlock>
   );
 }

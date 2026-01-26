@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import ContentBlock from '@/components/ui/content-block';
 import { PieChart, BarChart3, AreaChart } from 'lucide-react';
 import {
   PieChart as RechartsPie,
@@ -251,12 +251,10 @@ export function CategoryChart() {
   };
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="flex items-center gap-2">
-          <PieChart className="h-5 w-5" />
-          {t('dashboard.spending')}
-        </CardTitle>
+    <ContentBlock
+      title={t('dashboard.spendingTrend', 'Spending Trend')}
+      icon={<PieChart className="h-5 w-5" />}
+      headerRight={
         <div className="flex items-center gap-1 rounded-lg bg-muted p-1">
           {CHART_TYPES.map(({ type, icon: Icon, label }) => (
             <button
@@ -276,68 +274,67 @@ export function CategoryChart() {
             </button>
           ))}
         </div>
-      </CardHeader>
-      <CardContent>
-        {isLoading ? (
-          <div className="flex items-center justify-center h-64 text-muted-foreground">
-            {t('dashboard.loading')}
+      }
+    >
+      {isLoading ? (
+        <div className="flex items-center justify-center h-64 text-muted-foreground">
+          {t('dashboard.loading')}
+        </div>
+      ) : data.length > 0 ? (
+        <div className="space-y-4">
+          <div className="h-64 w-full">
+            {hasMounted && (
+              <ResponsiveContainer width="100%" height="100%">
+                {renderChart()}
+              </ResponsiveContainer>
+            )}
           </div>
-        ) : data.length > 0 ? (
-          <div className="space-y-4">
-            <div className="h-64 w-full">
-              {hasMounted && (
-                <ResponsiveContainer width="100%" height="100%">
-                  {renderChart()}
-                </ResponsiveContainer>
-              )}
-            </div>
 
-            <div className="space-y-2 pt-2 border-t">
-              {data.slice(0, 5).map((item) => (
-                <div key={item.categoryId} className="flex items-center justify-between text-sm">
-                  <div className="flex items-center gap-2">
-                    <div
-                      className="w-3 h-3 rounded-full"
-                      style={{ backgroundColor: item.categoryColor }}
-                    />
-                    <span>{getCategoryName(item)}</span>
-                    <span className="text-xs text-muted-foreground">({item.count})</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-medium">{formatCurrency(item.monthlyTotal)}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {totalMonthly > 0
-                        ? `${((item.monthlyTotal / totalMonthly) * 100).toFixed(0)}%`
-                        : '0%'}
-                    </span>
-                  </div>
+          <div className="space-y-2 pt-2 border-t">
+            {data.slice(0, 5).map((item) => (
+              <div key={item.categoryId} className="flex items-center justify-between text-sm">
+                <div className="flex items-center gap-2">
+                  <div
+                    className="w-3 h-3 rounded-full"
+                    style={{ backgroundColor: item.categoryColor }}
+                  />
+                  <span>{getCategoryName(item)}</span>
+                  <span className="text-xs text-muted-foreground">({item.count})</span>
                 </div>
-              ))}
-            </div>
+                <div className="flex items-center gap-2">
+                  <span className="font-medium">{formatCurrency(item.monthlyTotal)}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {totalMonthly > 0
+                      ? `${((item.monthlyTotal / totalMonthly) * 100).toFixed(0)}%`
+                      : '0%'}
+                  </span>
+                </div>
+              </div>
+            ))}
           </div>
-        ) : (
-          <div className="h-64 flex items-center justify-center">
-            <EmptyState
-              title={t('dashboard.noCategoryData', 'No spending data')}
-              description={t(
-                'dashboard.addSubscriptionDesc',
-                'Add subscriptions to see spending analysis.'
-              )}
-              icon={PieChart}
-              compact
-              className="border-none shadow-none p-0"
-              action={
-                <Button variant="outline" size="sm" asChild className="mt-2">
-                  <Link href="/subscriptions">
-                    <Plus className="mr-2 h-3 w-3" />
-                    {t('common.addSubscription', 'Add Subscription')}
-                  </Link>
-                </Button>
-              }
-            />
-          </div>
-        )}
-      </CardContent>
-    </Card>
+        </div>
+      ) : (
+        <div className="h-64 flex items-center justify-center">
+          <EmptyState
+            title={t('dashboard.noCategoryData', 'No spending data')}
+            description={t(
+              'dashboard.addSubscriptionDesc',
+              'Add subscriptions to see spending analysis.'
+            )}
+            icon={PieChart}
+            compact
+            className="border-none shadow-none p-0"
+            action={
+              <Button variant="outline" size="sm" asChild className="mt-2">
+                <Link href="/subscriptions">
+                  <Plus className="mr-2 h-3 w-3" />
+                  {t('common.addSubscription', 'Add Subscription')}
+                </Link>
+              </Button>
+            }
+          />
+        </div>
+      )}
+    </ContentBlock>
   );
 }

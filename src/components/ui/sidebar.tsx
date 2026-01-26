@@ -23,6 +23,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 // const SIDEBAR_COOKIE_NAME = 'sidebar_state';
 // const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
 import { useUiStore } from '@/store/use-ui-store';
+const SIDEBAR_NAME = 'sidebar';
 const SIDEBAR_WIDTH = '16rem';
 const SIDEBAR_WIDTH_MOBILE = '18rem';
 const SIDEBAR_WIDTH_ICON = '3rem';
@@ -144,7 +145,7 @@ function SidebarProvider({
 
 function Sidebar({
   side = 'left',
-  variant = 'sidebar',
+  variant = SIDEBAR_NAME,
   collapsible = 'offcanvas',
   className,
   children,
@@ -159,7 +160,7 @@ function Sidebar({
   if (collapsible === 'none') {
     return (
       <div
-        data-slot="sidebar"
+        data-slot={SIDEBAR_NAME}
         className={cn(
           'bg-sidebar text-sidebar-foreground flex h-full w-(--sidebar-width) flex-col',
           className
@@ -175,8 +176,8 @@ function Sidebar({
     return (
       <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
         <SheetContent
-          data-sidebar="sidebar"
-          data-slot="sidebar"
+          data-sidebar={SIDEBAR_NAME}
+          data-slot={SIDEBAR_NAME}
           data-mobile="true"
           className="bg-sidebar text-sidebar-foreground w-(--sidebar-width) p-0 [&>button]:hidden"
           style={
@@ -203,7 +204,7 @@ function Sidebar({
       data-collapsible={state === 'collapsed' ? collapsible : ''}
       data-variant={variant}
       data-side={side}
-      data-slot="sidebar"
+      data-slot={SIDEBAR_NAME}
     >
       {/* This is what handles the sidebar gap on desktop */}
       <div
@@ -233,7 +234,7 @@ function Sidebar({
         {...props}
       >
         <div
-          data-sidebar="sidebar"
+          data-sidebar={SIDEBAR_NAME}
           data-slot="sidebar-inner"
           className="bg-sidebar group-data-[variant=floating]:border-sidebar-border flex h-full w-full flex-col group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:border group-data-[variant=floating]:shadow-sm"
         >

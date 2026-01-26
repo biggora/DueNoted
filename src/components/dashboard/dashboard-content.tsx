@@ -9,6 +9,7 @@ import { SpendingSavings } from '@/components/dashboard/spending-savings';
 import { useLocale } from '@/providers/locale-provider';
 import { PageHeader } from '@/components/shared/page-header';
 import { CategoryChart } from '@/components/dashboard/category-chart';
+import { SpendingOverview } from '@/components/dashboard/spending-overview';
 
 export function DashboardContent() {
   const { t } = useLocale();
@@ -24,19 +25,19 @@ export function DashboardContent() {
       {/* Stats Cards */}
       <DashboardStatsCards />
 
+      <CriticalAlerts />
+
       {/* Main Content Grid - 2 columns */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column - Critical Alerts + Notification Feed */}
-        <div className="lg:col-span-2 space-y-6">
-          <CriticalAlerts />
+        <div className="space-y-6">
           <NotificationFeed />
           {/* Spending Chart */}
-          <div className="bg-card rounded-2xl shadow-sm border border-border p-6">
-            <h2 className="text-xl font-bold text-foreground mb-6">
-              {t('dashboard.spendingTrend', 'Spending Trend')}
-            </h2>
-            <CategoryChart />
-          </div>
+          <CategoryChart />
+        </div>
+
+        <div className="space-y-6">
+          <SpendingOverview />
         </div>
 
         {/* Right Column - Sidebar widgets */}

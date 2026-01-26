@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { EmptyState } from '@/components/shared/empty-state';
 
 import { useDashboard, UpcomingEvent } from '@/hooks/use-dashboard';
+import ContentBlock from '@/components/ui/content-block';
 
 type BadgeType = 'info' | 'warning' | 'urgent';
 
@@ -196,13 +197,11 @@ export function NotificationFeed() {
 
   if (isLoading) {
     return (
-      <div className="bg-card rounded-xl border border-border overflow-hidden">
-        <div className="px-6 py-5 border-b border-border">
-          <h2 className="text-xl font-bold text-foreground">
-            {t('dashboard.notificationFeed', 'Notification Feed')}
-          </h2>
-        </div>
-        <div className="p-6 space-y-4">
+      <ContentBlock
+        title={t('dashboard.notificationFeed', 'Notification Feed')}
+        icon={<Bell className="h-5 w-5" />}
+      >
+        <div className="space-y-4">
           {[1, 2, 3, 4, 5].map((i) => (
             <div key={i} className="flex items-start gap-4">
               <Skeleton className="w-20 h-8" />
@@ -218,19 +217,18 @@ export function NotificationFeed() {
             </div>
           ))}
         </div>
-      </div>
+      </ContentBlock>
     );
   }
 
   let lastDateLabel = '';
 
   return (
-    <div className="bg-card rounded-xl border border-border overflow-hidden">
-      <div className="px-6 py-5 border-b border-border">
-        <h2 className="text-xl font-bold text-foreground">
-          {t('dashboard.notificationFeed', 'Notification Feed')}
-        </h2>
-      </div>
+    <ContentBlock
+      title={t('dashboard.notificationFeed', 'Notification Feed')}
+      icon={<Bell className="h-5 w-5" />}
+      contentClassName="p-0"
+    >
       <div className="px-6 py-2 divide-y divide-border">
         {eventsWithProps.length === 0 ? (
           <EmptyState
@@ -263,6 +261,6 @@ export function NotificationFeed() {
           })
         )}
       </div>
-    </div>
+    </ContentBlock>
   );
 }

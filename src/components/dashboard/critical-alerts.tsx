@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import { useDashboard } from '@/hooks/use-dashboard';
+import ContentBlock from '@/components/ui/content-block';
 
 type AlertType = 'urgent' | 'warning' | 'overdue';
 
@@ -92,10 +93,10 @@ export function CriticalAlerts() {
 
   if (isLoading) {
     return (
-      <div className="space-y-4">
-        <h2 className="text-xl font-bold text-foreground">
-          {t('dashboard.criticalAlerts', 'Critical Alerts')}
-        </h2>
+      <ContentBlock
+        title={t('dashboard.criticalAlerts', 'Critical Alerts')}
+        icon={<AlertTriangle className="h-5 w-5" />}
+      >
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {[1, 2, 3].map((i) => (
             <div key={i} className="bg-card rounded-xl border border-border p-5">
@@ -105,7 +106,7 @@ export function CriticalAlerts() {
             </div>
           ))}
         </div>
-      </div>
+      </ContentBlock>
     );
   }
 
@@ -192,15 +193,15 @@ export function CriticalAlerts() {
   }
 
   return (
-    <div className="space-y-4">
-      <h2 className="text-xl font-bold text-foreground">
-        {t('dashboard.criticalAlerts', 'Critical Alerts')}
-      </h2>
+    <ContentBlock
+      title={t('dashboard.criticalAlerts', 'Critical Alerts')}
+      icon={<AlertTriangle className="h-5 w-5" />}
+    >
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {alerts.map((alert, index) => (
           <AlertCard key={index} {...alert} />
         ))}
       </div>
-    </div>
+    </ContentBlock>
   );
 }

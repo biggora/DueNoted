@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Calendar } from 'lucide-react';
+import ContentBlock from '@/components/ui/content-block';
 import { useLocale } from '@/providers/locale-provider';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
@@ -64,44 +65,45 @@ export function ExpirationCalendar() {
 
   if (isLoading) {
     return (
-      <div className="bg-card rounded-xl border border-border p-5">
-        <Skeleton className="w-40 h-6 mb-4" />
+      <ContentBlock
+        title={t('dashboard.expirationOutlook', 'Expiration Outlook')}
+        icon={<Calendar className="h-5 w-5" />}
+      >
         <div className="grid grid-cols-7 gap-1">
           {Array.from({ length: 42 }).map((_, i) => (
             <Skeleton key={i} className="w-8 h-8 rounded-full" />
           ))}
         </div>
-      </div>
+      </ContentBlock>
     );
   }
 
   return (
-    <div className="bg-card rounded-xl border border-border p-5">
-      <h3 className="text-lg font-bold text-foreground mb-4">
-        {t('dashboard.expirationOutlook', 'Expiration Outlook')}
-      </h3>
-
-      {/* Month Navigation */}
-      <div className="flex items-center justify-between mb-4">
-        <button
-          onClick={goToPreviousMonth}
-          className="p-1.5 rounded-lg hover:bg-muted transition-colors"
-          aria-label="Previous month"
-        >
-          <ChevronLeft className="w-4 h-4 text-muted-foreground" />
-        </button>
-        <span className="text-sm font-semibold text-foreground">
-          {format(currentMonth, 'MMMM yyyy')}
-        </span>
-        <button
-          onClick={goToNextMonth}
-          className="p-1.5 rounded-lg hover:bg-muted transition-colors"
-          aria-label="Next month"
-        >
-          <ChevronRight className="w-4 h-4 text-muted-foreground" />
-        </button>
-      </div>
-
+    <ContentBlock
+      title={t('dashboard.expirationOutlook', 'Expiration Outlook')}
+      icon={<Calendar className="h-5 w-5" />}
+      headerRight={
+        <div className="flex items-center gap-2">
+          <button
+            onClick={goToPreviousMonth}
+            className="p-1.5 rounded-lg hover:bg-muted transition-colors"
+            aria-label="Previous month"
+          >
+            <ChevronLeft className="w-4 h-4 text-muted-foreground" />
+          </button>
+          <span className="text-sm font-semibold text-foreground">
+            {format(currentMonth, 'MMM yyyy')}
+          </span>
+          <button
+            onClick={goToNextMonth}
+            className="p-1.5 rounded-lg hover:bg-muted transition-colors"
+            aria-label="Next month"
+          >
+            <ChevronRight className="w-4 h-4 text-muted-foreground" />
+          </button>
+        </div>
+      }
+    >
       {/* Week day headers */}
       <div className="grid grid-cols-7 gap-1 mb-2">
         {weekDays.map((day) => (
@@ -153,6 +155,6 @@ export function ExpirationCalendar() {
           );
         })}
       </div>
-    </div>
+    </ContentBlock>
   );
 }

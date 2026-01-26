@@ -7,13 +7,13 @@
     "url": "https://github.com/biggora/DueNoted.git"
   },
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev -p 3100",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,mjs,json,md,yml}\"",
-    "kill:hanging": "kill-app.cmd -p 3000",
+    "kill:hanging": "kill-app.cmd -p 3100",
     "test": "vitest --no-watch",
     "test:coverage": "vitest --no-watch --coverage --coverage.reporter=text --coverage.provider=v8 --coverage.enabled=true --coverage.all=true",
     "test:watch": "vitest --watch",
