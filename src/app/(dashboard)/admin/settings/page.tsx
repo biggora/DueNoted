@@ -9,7 +9,7 @@ import { SmtpConfigForm } from '@/components/forms/smtp-config-form';
 import { WebhookConfigForm } from '@/components/forms/webhook-config-form';
 import { ReminderDefaultsForm } from '@/components/forms/reminder-defaults-form';
 import { ImportDataForm } from '@/components/settings/import-data-form';
-import { SettingsSection } from '@/components/settings/settings-section';
+import ContentBlock from '@/components/ui/content-block';
 import { useLocale } from '@/providers/locale-provider';
 import { useDocumentTitle } from '@/hooks/use-document-title';
 import { PageHeader } from '@/components/shared/page-header';
@@ -71,8 +71,8 @@ export default function AdminSettingsPage() {
           </TabsList>
 
           <TabsContent value="smtp">
-            <SettingsSection
-              icon={Mail}
+            <ContentBlock
+              icon={<Mail className="h-5 w-5" />}
               title={t('admin.smtpTitle', 'Email Configuration (SMTP)')}
               description={t('admin.smtpDesc', 'SMTP settings for sending email notifications')}
             >
@@ -80,12 +80,12 @@ export default function AdminSettingsPage() {
                 initialData={adminSettings.smtp as unknown as SmtpConfigFormProps['initialData']}
                 onSave={fetchAdminSettings}
               />
-            </SettingsSection>
+            </ContentBlock>
           </TabsContent>
 
           <TabsContent value="webhook">
-            <SettingsSection
-              icon={Webhook}
+            <ContentBlock
+              icon={<Webhook className="h-5 w-5" />}
               title={t('admin.webhook.title', 'Webhook Configuration')}
               description={t(
                 'admin.webhook.desc',
@@ -98,12 +98,12 @@ export default function AdminSettingsPage() {
                 }
                 onSave={fetchAdminSettings}
               />
-            </SettingsSection>
+            </ContentBlock>
           </TabsContent>
 
           <TabsContent value="reminder-defaults">
-            <SettingsSection
-              icon={Bell}
+            <ContentBlock
+              icon={<Bell className="h-5 w-5" />}
               title={t('admin.reminderDefaults.title', 'Default Reminder Rules')}
               description={t(
                 'admin.reminderDefaults.desc',
@@ -114,12 +114,12 @@ export default function AdminSettingsPage() {
                 initialData={adminSettings.reminderDefaults}
                 onSave={fetchAdminSettings}
               />
-            </SettingsSection>
+            </ContentBlock>
           </TabsContent>
 
           <TabsContent value="import">
-            <SettingsSection
-              icon={Download}
+            <ContentBlock
+              icon={<Download className="h-5 w-5" />}
               title={t('admin.importData', 'Import Data')}
               description={t(
                 'admin.importDataDesc',
@@ -127,7 +127,7 @@ export default function AdminSettingsPage() {
               )}
             >
               <ImportDataForm />
-            </SettingsSection>
+            </ContentBlock>
           </TabsContent>
         </Tabs>
       ) : null}

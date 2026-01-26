@@ -61,13 +61,6 @@ export function NotificationPreferences({
 
   return (
     <>
-      <p className="text-sm text-muted-foreground">
-        {t(
-          'settings.reminderRulesDesc',
-          'Configure default reminder settings for new subscriptions and documents.'
-        )}
-      </p>
-
       {/* Subscription Defaults */}
       <div className="space-y-3">
         <h3 className="text-sm font-medium">{t('subscriptions.title', 'Subscriptions')}</h3>

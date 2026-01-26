@@ -25,7 +25,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 import { ConfirmationDialog } from '@/components/shared/confirmation-dialog';
-import { SettingsSection } from './settings-section';
+import ContentBlock from '@/components/ui/content-block';
 import { useApiKeys } from '@/hooks/use-api-keys';
 
 export function ApiKeysSettings() {
@@ -74,12 +74,14 @@ export function ApiKeysSettings() {
   };
 
   return (
-    <SettingsSection icon={Key} title="API Keys">
+    <ContentBlock
+      icon={<Key className="h-5 w-5" />}
+      title="API Keys"
+      description="Manage API keys for accessing the DueNoted API."
+      contentClassName="space-y-4"
+    >
       <div className="space-y-4">
-        <div className="flex justify-between items-center">
-          <p className="text-sm text-muted-foreground">
-            Manage API keys for accessing the DueNoted API.
-          </p>
+        <div className="flex justify-end items-center">
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
               <Button size="sm">
@@ -208,6 +210,6 @@ export function ApiKeysSettings() {
         confirmText="Revoke"
         variant="destructive"
       />
-    </SettingsSection>
+    </ContentBlock>
   );
 }

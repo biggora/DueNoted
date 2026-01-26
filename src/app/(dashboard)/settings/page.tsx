@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Loader2, Save, User, Bell, Lock, Download } from 'lucide-react';
 import { DocumentTypesSettings } from '@/components/settings/document-types-settings';
-import { SettingsSection } from '@/components/settings/settings-section';
+import ContentBlock from '@/components/ui/content-block';
 import { ProfileSettings } from '@/components/settings/profile-settings';
 import { NotificationPreferences } from '@/components/settings/notification-preferences';
 import { PasswordChange } from '@/components/settings/password-change';
@@ -117,7 +117,11 @@ export default function SettingsPage() {
         {/* Main Content */}
         <div className="space-y-8">
           {/* Profile Settings */}
-          <SettingsSection icon={User} title={t('settings.profileSettings', 'Profile Settings')}>
+          <ContentBlock
+            icon={<User className="h-5 w-5" />}
+            title={t('settings.profileSettings', 'Profile Settings')}
+            contentClassName="space-y-6"
+          >
             <ProfileSettings
               name={settings.name}
               locale={settings.locale}
@@ -125,28 +129,31 @@ export default function SettingsPage() {
               currency={settings.currency}
               onChange={updateSettings}
             />
-            <div className="pt-4">
-              <Button onClick={handleSave} disabled={isSaving} className="w-full">
-                {isSaving ? (
-                  <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    {t('settings.saving', 'Saving...')}
-                  </>
-                ) : (
-                  <>
-                    <Save className="h-4 w-4 mr-2" />
-                    {t('settings.save', 'Save Settings')}
-                  </>
-                )}
-              </Button>
-            </div>
-          </SettingsSection>
+            <Button onClick={handleSave} disabled={isSaving} className="w-full">
+              {isSaving ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  {t('settings.saving', 'Saving...')}
+                </>
+              ) : (
+                <>
+                  <Save className="h-4 w-4 mr-2" />
+                  {t('settings.save', 'Save Settings')}
+                </>
+              )}
+            </Button>
+          </ContentBlock>
 
           {/* Notification Preferences */}
-          <SettingsSection
+          <ContentBlock
             id="notification-settings"
-            icon={Bell}
+            icon={<Bell className="h-5 w-5" />}
             title={t('notifications.preferences', 'Notification Preferences')}
+            description={t(
+              'settings.reminderRulesDesc',
+              'Configure default reminder settings for new subscriptions and documents.'
+            )}
+            contentClassName="space-y-6"
           >
             <NotificationPreferences
               subscriptionReminder={settings.defaultSubscriptionReminder}
@@ -160,20 +167,28 @@ export default function SettingsPage() {
               }
               onReminderDaysChange={(days) => updateSettings({ defaultReminderDays: days })}
             />
-          </SettingsSection>
+          </ContentBlock>
 
           {/* Change Password */}
-          <SettingsSection icon={Lock} title={t('settings.changePassword', 'Change Password')}>
+          <ContentBlock
+            icon={<Lock className="h-5 w-5" />}
+            title={t('settings.changePassword', 'Change Password')}
+            contentClassName="space-y-6"
+          >
             <PasswordChange />
-          </SettingsSection>
+          </ContentBlock>
         </div>
 
         {/* Sidebar */}
         <div className="space-y-8">
           <ApiKeysSettings />
-          <SettingsSection icon={Download} title={t('settings.dataManagement', 'Data Management')}>
+          <ContentBlock
+            icon={<Download className="h-5 w-5" />}
+            title={t('settings.dataManagement', 'Data Management')}
+            contentClassName="space-y-6"
+          >
             <DataExport />
-          </SettingsSection>
+          </ContentBlock>
         </div>
       </div>
 
