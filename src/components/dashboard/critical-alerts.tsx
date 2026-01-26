@@ -112,10 +112,8 @@ export function CriticalAlerts() {
   }
 
   // Filter and categorize alerts
-  const urgentItems = events.filter(
-    (e) => e.daysUntil >= 0 && e.daysUntil <= 1 && e.urgency === 'danger'
-  );
-  const warningItems = events.filter((e) => e.daysUntil > 1 && e.daysUntil <= 7);
+  const urgentItems = events.filter((e) => e.urgency === 'danger' && e.daysUntil >= 0);
+  const warningItems = events.filter((e) => e.urgency === 'warning' && e.daysUntil >= 0);
   const overdueItems = events.filter((e) => e.daysUntil < 0);
 
   const alerts: AlertCardProps[] = [];

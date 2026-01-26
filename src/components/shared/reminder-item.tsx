@@ -11,8 +11,9 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
-import { format, isPast, isToday } from 'date-fns';
+import { format, differenceInDays, startOfDay } from 'date-fns';
 import { useLocale } from '@/providers/locale-provider';
+import { UrgencyRules } from '@/lib/urgency';
 
 interface ReminderItemProps {
   reminder: Reminder;
@@ -29,11 +30,18 @@ const PRIORITY_BADGE_VARIANTS = {
 
 export function ReminderItem({ reminder, onToggle, onEdit, onDelete }: ReminderItemProps) {
   const { t } = useLocale();
-  const isOverdue =
-    isPast(new Date(reminder.dueDate)) &&
-    !isToday(new Date(reminder.dueDate)) &&
-    !reminder.isCompleted;
-  const isDueToday = isToday(new Date(reminder.dueDate)) && !reminder.isCompleted;
+  const daysUntil = differenceInDays(
+    startOfDay(new Date(reminder.dueDate)),
+    startOfDay(new Date())
+  );
+  const urgency = UrgencyRules.reminder(daysUntil);
+
+  const urgencyColorClass =
+    urgency === 'expired' || urgency === 'urgent'
+      ? 'text-destructive font-medium'
+      : urgency === 'warning'
+        ? 'text-yellow-600 font-medium'
+        : '';
 
   return (
     <div
@@ -67,8 +75,7 @@ export function ReminderItem({ reminder, onToggle, onEdit, onDelete }: ReminderI
             <div
               className={cn(
                 'flex items-center gap-1.5',
-                isOverdue && 'text-destructive font-medium',
-                isDueToday && 'text-warning font-medium'
+                !reminder.isCompleted && urgencyColorClass
               )}
             >
               <Calendar size={12} />

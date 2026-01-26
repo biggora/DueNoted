@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
+import { getUrgencyColorClass, UrgencyRules } from '@/lib/urgency';
 import {
   Calendar,
   FileText,
@@ -148,7 +149,7 @@ export default function DocumentDetailsPage() {
               <span className="capitalize px-2 py-0.5 rounded-full bg-muted text-xs font-semibold">
                 {document.type === 'custom' ? document.customType : document.type.replace('_', ' ')}
               </span>
-              <StatusBadge daysUntil={daysUntil} label={statusLabel} />
+              <StatusBadge daysUntil={daysUntil} label={statusLabel} type="document" />
             </div>
           </div>
         </div>
@@ -236,12 +237,8 @@ export default function DocumentDetailsPage() {
                 <span className="text-sm">Days Remaining</span>
                 <span
                   className={cn(
-                    'font-bold text-xl',
-                    daysUntil < 0
-                      ? 'text-red-600'
-                      : daysUntil < 30
-                        ? 'text-orange-500'
-                        : 'text-green-600'
+                    'font-bold text-xl px-3 py-1 rounded-full text-white',
+                    getUrgencyColorClass(UrgencyRules.document(daysUntil))
                   )}
                 >
                   {daysUntil < 0 ? 'Expired' : daysUntil}

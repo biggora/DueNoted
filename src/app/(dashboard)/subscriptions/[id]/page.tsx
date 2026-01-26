@@ -66,7 +66,13 @@ export default function SubscriptionDetails() {
           </Link>
         </Button>
         <h1 className="text-3xl font-bold tracking-tight">{subscription.name}</h1>
-        <StatusBadge daysUntil={daysUntil} label={statusLabel} className="ml-2" />
+        <StatusBadge
+          daysUntil={daysUntil}
+          label={statusLabel}
+          className="ml-2"
+          type="subscription"
+          billingCycle={subscription.billingCycle}
+        />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

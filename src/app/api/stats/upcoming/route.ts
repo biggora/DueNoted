@@ -6,6 +6,7 @@ import { apiHandler } from '@/lib/api-wrapper';
 import { headers } from 'next/headers';
 import { AuthError } from '@/lib/errors';
 import { differenceInDays } from 'date-fns';
+import { UrgencyRules } from '@/lib/urgency';
 
 interface UpcomingEvent {
   id: string;
@@ -21,6 +22,7 @@ interface UpcomingEvent {
     name: string;
     color: string;
   };
+  billingCycle?: string;
 }
 
 /**
@@ -102,11 +104,12 @@ export const GET = apiHandler(async () => {
   // Process subscriptions
   subscriptions.forEach((sub) => {
     const daysUntil = differenceInDays(sub.nextBillingDate, new Date());
+    const level = UrgencyRules.subscription(daysUntil, sub.billingCycle);
     let urgency: 'danger' | 'warning' | 'success';
 
-    if (daysUntil < 0 || daysUntil <= 7) {
+    if (level === 'expired' || level === 'urgent') {
       urgency = 'danger';
-    } else if (daysUntil <= 30) {
+    } else if (level === 'warning') {
       urgency = 'warning';
     } else {
       urgency = 'success';
@@ -128,17 +131,19 @@ export const GET = apiHandler(async () => {
             color: sub.category.color,
           }
         : undefined,
+      billingCycle: sub.billingCycle,
     });
   });
 
   // Process documents
   documents.forEach((doc) => {
     const daysUntil = differenceInDays(doc.expiryDate, new Date());
+    const level = UrgencyRules.document(daysUntil);
     let urgency: 'danger' | 'warning' | 'success';
 
-    if (daysUntil < 0 || daysUntil <= 7) {
+    if (level === 'expired' || level === 'urgent') {
       urgency = 'danger';
-    } else if (daysUntil <= 30) {
+    } else if (level === 'warning') {
       urgency = 'warning';
     } else {
       urgency = 'success';

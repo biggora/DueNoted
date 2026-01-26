@@ -145,7 +145,12 @@ export function SubscriptionCard({
               {format(nextDate, 'MMM d, yyyy')}
             </div>
           </div>
-          <StatusBadge daysUntil={daysUntil} label={statusLabel} />
+          <StatusBadge
+            daysUntil={daysUntil}
+            label={statusLabel}
+            type="subscription"
+            billingCycle={subscription.billingCycle}
+          />
         </div>
       </CardContent>
     </Card>

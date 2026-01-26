@@ -138,7 +138,7 @@ export function DocumentCard({ document, onEdit, onDelete, onClick: _onClick }: 
               {format(new Date(document.expiryDate), 'MMM d, yyyy')}
             </div>
           </div>
-          <StatusBadge daysUntil={daysUntil} label={statusLabel} />
+          <StatusBadge daysUntil={daysUntil} label={statusLabel} type="document" />
         </div>
       </CardContent>
     </Card>
