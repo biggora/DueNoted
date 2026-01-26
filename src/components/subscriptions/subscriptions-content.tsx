@@ -43,6 +43,7 @@ export function SubscriptionsContent() {
     totalPages,
     total,
     refresh,
+    fetchStats,
     createSubscription,
     updateSubscription,
     deleteSubscription,
@@ -80,6 +81,12 @@ export function SubscriptionsContent() {
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  // Fetch stats on mount
+  useEffect(() => {
+    fetchStats();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleOpenCreate = () => {
     setEditingSubscription(null);

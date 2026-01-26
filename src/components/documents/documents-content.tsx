@@ -38,6 +38,7 @@ export function DocumentsContent() {
     totalPages,
     total,
     refresh,
+    fetchStats,
     createDocument,
     updateDocument,
     deleteDocument,
@@ -68,6 +69,12 @@ export function DocumentsContent() {
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  // Fetch stats on mount
+  useEffect(() => {
+    fetchStats();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleOpenCreate = () => {
     setEditingDocument(null);

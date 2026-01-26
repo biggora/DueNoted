@@ -164,6 +164,14 @@ export function SubscriptionForm({
     await onSubmit(values);
   };
 
+  const handleAmountChange = (
+    e: React.ChangeEvent<HTMLInputElement>,
+    onChange: (value: string) => void
+  ) => {
+    const value = e.target.value.replace(/,/g, '.');
+    onChange(value);
+  };
+
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-4">
@@ -229,7 +237,13 @@ export function SubscriptionForm({
               <FormItem>
                 <FormLabel>{t('subscriptions.amount')}</FormLabel>
                 <FormControl>
-                  <Input type="number" step="0.01" placeholder="0.00" {...field} />
+                  <Input
+                    type="text"
+                    inputMode="decimal"
+                    placeholder="0.00"
+                    {...field}
+                    onChange={(e) => handleAmountChange(e, field.onChange)}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>

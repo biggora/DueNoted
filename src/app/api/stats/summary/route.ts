@@ -2,8 +2,7 @@ import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
 import { SubscriptionEntity } from '@/entities/Subscription.entity';
 import { apiHandler } from '@/lib/api-wrapper';
-import { headers } from 'next/headers';
-import { AuthError } from '@/lib/errors';
+import { getAuthenticatedUser } from '@/lib/auth-helpers';
 import { addDays } from 'date-fns';
 import { logger } from '@/lib/logger';
 
@@ -44,39 +43,18 @@ import { DocumentEntity } from '@/entities/Document.entity';
  *         description: Unauthorized
  */
 export const GET = apiHandler(async () => {
-  const headersList = await headers();
-  const userId = headersList.get('x-user-id');
-
-  if (!userId) {
-    throw new AuthError();
-  }
+  const user = await getAuthenticatedUser();
+  const userId = user.id;
 
   const em = await getEM();
 
-  // Get all active, non-archived subscriptions for the user
+  // Get ALL subscriptions for the user to calculate totals
+  // Filtering only by user to ensure we don't miss anything that should be in the totals
+  // But usually we only want active ones for the dashboard stats
   const subscriptions = await em.find(SubscriptionEntity, {
     user: userId,
-    isActive: true,
+    isActive: true, // Only active for monthly/yearly totals
     isArchived: false,
-  });
-
-  logger.debug(
-    {
-      userId,
-      found: subscriptions.length,
-      firstStatus: subscriptions[0]?.isActive,
-      filter: { isActive: true, isArchived: false },
-    },
-    'Stats Debug'
-  );
-
-  const now = new Date();
-  const sevenDaysFromNow = addDays(now, 7);
-  const thirtyDaysFromNow = addDays(now, 30);
-  const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-
-  const documentCount = await em.count(DocumentEntity, {
-    user: userId,
   });
 
   const inactiveCount = await em.count(SubscriptionEntity, {
@@ -85,7 +63,16 @@ export const GET = apiHandler(async () => {
     isArchived: false,
   });
 
-  // Urgency Counts (Subscriptions + Documents)
+  const documentCount = await em.count(DocumentEntity, {
+    user: userId,
+  });
+
+  const now = new Date();
+  const sevenDaysFromNow = addDays(now, 7);
+  const thirtyDaysFromNow = addDays(now, 30);
+  const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+
+  // Urgency Counts
   const upcomingSubscriptions = await em.count(SubscriptionEntity, {
     user: userId,
     isActive: true,
@@ -110,17 +97,6 @@ export const GET = apiHandler(async () => {
     expiryDate: { $gt: sevenDaysFromNow, $lte: thirtyDaysFromNow },
   });
 
-  // "Upcoming" (< 7 days)
-  const upcomingCount = upcomingSubscriptions + upcomingDocuments;
-
-  // "Action Needed" (7-30 days) - typically "Action Needed" covers the whole 30 days range,
-  // but if we want distinct buckets, we can do 7-30.
-  // However, specs usually imply "Action Needed" is the wider bucket or the "Warning" bucket.
-  // The spec says: "Upcoming" (< 7 days, Red), "Action Needed" (< 30 days, Yellow).
-  // Usually this means < 30 days *excluding* the < 7 days if they are distinct widgets.
-  // Let's assume distinct buckets for the visual cards to avoid double counting if displayed side-by-side.
-  const actionNeededCount = actionNeededSubscriptions + actionNeededDocuments;
-
   const expiringDocumentCount = await em.count(DocumentEntity, {
     user: userId,
     expiryDate: { $gte: now, $lte: thirtyDaysFromNow },
@@ -140,40 +116,55 @@ export const GET = apiHandler(async () => {
   let yearlyTotal = 0;
   let prevMonthlyTotal = 0;
 
-  subscriptions.forEach((sub) => {
+  for (const sub of subscriptions) {
     let monthly = 0;
+    const amount = Number(sub.amount) || 0;
+    const cycle = (sub.billingCycle || 'monthly').toLowerCase();
 
-    switch (sub.billingCycle) {
+    switch (cycle) {
       case 'daily':
-        monthly = sub.amount * 30.44;
+        monthly = amount * 30.44;
         break;
       case 'weekly':
-        monthly = (sub.amount * 52) / 12;
+        monthly = (amount * 52) / 12;
         break;
       case 'monthly':
-        monthly = sub.amount;
+        monthly = amount;
         break;
       case 'quarterly':
-        monthly = sub.amount / 3;
+        monthly = amount / 3;
         break;
       case 'yearly':
-        monthly = sub.amount / 12;
+        monthly = amount / 12;
         break;
+      default:
+        // Default to monthly if unknown
+        monthly = amount;
+        logger.warn({ subId: sub.id, billingCycle: sub.billingCycle }, 'Unknown billing cycle');
     }
 
     monthlyTotal += monthly;
     yearlyTotal += monthly * 12;
 
-    // Estimate what was active 30 days ago
-    // If it was created more than 30 days ago, it was likely active then
-    if (sub.createdAt < thirtyDaysAgo) {
+    const createdAt = sub.createdAt instanceof Date ? sub.createdAt : new Date(sub.createdAt);
+    if (createdAt < thirtyDaysAgo) {
       prevMonthlyTotal += monthly;
     }
-  });
+  }
 
   const monthlyChange =
     prevMonthlyTotal > 0 ? ((monthlyTotal - prevMonthlyTotal) / prevMonthlyTotal) * 100 : 0;
-  const yearlyChange = monthlyChange; // Since yearly is just monthly * 12 in our calc
+  const yearlyChange = monthlyChange;
+
+  logger.debug(
+    {
+      userId,
+      activeCount: subscriptions.length,
+      monthlyTotal,
+      yearlyTotal,
+    },
+    'Stats Summary Completed'
+  );
 
   return NextResponse.json({
     success: true,
@@ -185,8 +176,8 @@ export const GET = apiHandler(async () => {
       activeCount: subscriptions.length,
       inactiveCount,
       documentCount,
-      upcomingCount,
-      actionNeededCount,
+      upcomingCount: upcomingSubscriptions + upcomingDocuments,
+      actionNeededCount: actionNeededSubscriptions + actionNeededDocuments,
       expiringDocumentCount,
       expiredDocumentCount,
       validDocumentCount,

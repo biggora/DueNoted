@@ -7,5 +7,9 @@ export const SystemCategories = [
   { name: 'education', color: '#F59E0B', icon: '📚' },
   { name: 'transport', color: '#6366F1', icon: '🚗' },
   { name: 'communication', color: '#EC4899', icon: '📱' },
+  { name: 'work', color: '#2563EB', icon: '💼' },
+  { name: 'ai-tools', color: '#A855F7', icon: '🤖' },
+  { name: 'hosting', color: '#0891B2', icon: '🖥️' },
+  { name: 'domain-names', color: '#EA580C', icon: '🌐' },
   { name: 'other', color: '#6B7280', icon: '📦' },
 ];

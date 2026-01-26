@@ -241,6 +241,10 @@
       "education": "Education",
       "transport": "Transport",
       "communication": "Communication",
+      "work": "Work",
+      "ai-tools": "AI Tools",
+      "hosting": "Hosting",
+      "domain-names": "Domain Names",
       "other": "Other",
       "uncategorized": "Uncategorized"
     }

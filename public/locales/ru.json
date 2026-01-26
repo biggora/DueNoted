@@ -241,6 +241,10 @@
       "education": "Образование",
       "transport": "Транспорт",
       "communication": "Связь",
+      "work": "Работа",
+      "ai-tools": "AI инструменты",
+      "hosting": "Хостинг",
+      "domain-names": "Доменные имена",
       "other": "Другое",
       "uncategorized": "Без категории"
     }
