@@ -49,6 +49,7 @@ export function SubscriptionsContent() {
     deleteSubscription,
     archiveSubscription,
     restoreSubscription,
+    markAsPaid,
   } = useSubscriptions();
 
   const { categories } = useCategories();
@@ -141,6 +142,10 @@ export function SubscriptionsContent() {
       await restoreSubscription(restoringId);
       setRestoringId(null);
     }
+  };
+
+  const handleMarkAsPaid = async (id: string) => {
+    await markAsPaid(id);
   };
 
   // Keyboard shortcuts
@@ -290,6 +295,7 @@ export function SubscriptionsContent() {
               onDelete={() => setDeletingId(sub.id)}
               onArchive={() => setArchivingId(sub.id)}
               onRestore={() => setRestoringId(sub.id)}
+              onMarkAsPaid={handleMarkAsPaid}
             />
           ))}
         </div>

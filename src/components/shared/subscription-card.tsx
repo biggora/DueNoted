@@ -2,11 +2,19 @@
 
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { UrgencyRules } from '@/lib/urgency';
 import { Subscription } from '@/hooks/use-subscriptions';
 import { CurrencyDisplay } from './currency-display';
 import { StatusBadge } from './status-badge';
 import { format, differenceInDays, startOfDay } from 'date-fns';
-import { ArchiveRestore, ExternalLink, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import {
+  ArchiveRestore,
+  ExternalLink,
+  MoreHorizontal,
+  Pencil,
+  Trash2,
+  CheckCircle,
+} from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,6 +29,7 @@ interface SubscriptionCardProps {
   onDelete: (id: string) => void;
   onArchive?: (id: string) => void;
   onRestore?: (id: string) => void;
+  onMarkAsPaid?: (id: string) => void;
 }
 
 export function SubscriptionCard({
@@ -29,6 +38,7 @@ export function SubscriptionCard({
   onDelete,
   onArchive,
   onRestore,
+  onMarkAsPaid,
 }: SubscriptionCardProps) {
   const { t } = useLocale();
   const nextDate = new Date(subscription.nextBillingDate);
@@ -61,6 +71,25 @@ export function SubscriptionCard({
                   {t('subscriptions.status.archived', 'Archived')}
                 </span>
               )}
+              {/*Paid Button Integration - Visible only when NOT normal status*/}
+              {!subscription.isArchived &&
+                onMarkAsPaid &&
+                UrgencyRules.subscription(daysUntil, subscription.billingCycle) !== 'normal' && (
+                  <div>
+                    <Button
+                      variant="ghost"
+                      className="text-primary hover:text-primary"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        onMarkAsPaid(subscription.id);
+                      }}
+                    >
+                      <CheckCircle className="w-4 h-4 mr-2 group-hover/paid:scale-110 transition-transform" />
+                      {t('subscriptions.markAsPaid', 'Mark as Paid')}
+                    </Button>
+                  </div>
+                )}
             </h3>
           </div>
           <DropdownMenu>

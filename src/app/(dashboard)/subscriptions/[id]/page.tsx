@@ -13,6 +13,7 @@ import {
   Trash2,
   Pencil,
   ExternalLink,
+  CheckCircle,
 } from 'lucide-react';
 import { format, differenceInDays, startOfDay } from 'date-fns';
 import { CurrencyDisplay } from '@/components/shared/currency-display';
@@ -20,10 +21,12 @@ import { StatusBadge } from '@/components/shared/status-badge';
 import Link from 'next/link';
 import { LoadingSpinner } from '@/components/shared/loading-spinner';
 import { useLocale } from '@/providers/locale-provider';
+import { cn } from '@/lib/utils';
+import { UrgencyRules } from '@/lib/urgency';
 
 export default function SubscriptionDetails() {
   const { id } = useParams();
-  const { subscriptions, isLoading } = useSubscriptions();
+  const { subscriptions, isLoading, markAsPaid } = useSubscriptions();
   const { t } = useLocale();
 
   const subscription = subscriptions.find((s) => s.id === id);
@@ -172,12 +175,34 @@ export default function SubscriptionDetails() {
                 {t('subscriptions.quickActions', 'Quick Actions')}
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-2 p-4 pt-0">
-              <Button variant="ghost" className="w-full justify-start" disabled>
+            <CardContent className="space-y-4 p-4 pt-0">
+              {UrgencyRules.subscription(daysUntil, subscription.billingCycle) !== 'normal' && (
+                <Button
+                  className={cn(
+                    'w-full font-bold shadow-sm transition-all duration-300 active:scale-95 group/paid',
+                    UrgencyRules.subscription(daysUntil, subscription.billingCycle) === 'warning'
+                      ? 'bg-yellow-400 hover:bg-yellow-500 text-yellow-950 border-yellow-500/50 shadow-yellow-400/20'
+                      : 'bg-teal-600 hover:bg-teal-700 text-white shadow-teal-500/20'
+                  )}
+                  onClick={() => markAsPaid(subscription.id)}
+                >
+                  <CheckCircle className="w-4 h-4 mr-2 group-hover/paid:scale-110 transition-transform" />
+                  {t('subscriptions.markAsPaid', 'Mark as Paid')}
+                </Button>
+              )}
+              <Button
+                variant="ghost"
+                className="w-full justify-start text-muted-foreground"
+                disabled
+              >
                 <History className="w-4 h-4 mr-2" />
                 {t('subscriptions.viewHistory', 'View History')}
               </Button>
-              <Button variant="ghost" className="w-full justify-start" disabled>
+              <Button
+                variant="ghost"
+                className="w-full justify-start text-muted-foreground"
+                disabled
+              >
                 <Bell className="w-4 h-4 mr-2" />
                 {t('subscriptions.manageAlerts', 'Manage Alerts')}
               </Button>

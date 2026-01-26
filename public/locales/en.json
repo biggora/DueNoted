@@ -137,7 +137,8 @@
       "archived": "Archived"
     },
     "archiveConfirm": "Are you sure you want to archive this subscription? It will be moved to the archive and reminders will be disabled.",
-    "restoreConfirm": "Are you sure you want to restore this subscription? It will be moved back to the active list and reminders will be re-enabled."
+    "restoreConfirm": "Are you sure you want to restore this subscription? It will be moved back to the active list and reminders will be re-enabled.",
+    "markAsPaid": "Mark as Paid"
   },
   "documents": {
     "title": "Documents",

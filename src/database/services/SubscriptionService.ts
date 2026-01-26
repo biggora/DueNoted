@@ -4,7 +4,7 @@ import { NotifyVia, ReminderEntity, ReminderPriority } from '@/entities/Reminder
 import { BaseService } from '@/database/services/BaseService';
 import { PaginationParams } from '@/database';
 import { calculateNextBillingDate } from '@/lib/billing';
-import { subDays } from 'date-fns';
+import { subDays, addDays } from 'date-fns';
 
 /**
  * Subscription business logic
@@ -184,5 +184,47 @@ export class SubscriptionService extends BaseService {
   async getMonthlySpending(userId: string): Promise<number> {
     const repos = await this.getRepositories();
     return repos.subscription.getMonthlySpending(userId);
+  }
+
+  /**
+   * Mark subscription as paid and schedule next billing date
+   */
+  async markAsPaid(id: string, userId: string): Promise<SubscriptionEntity> {
+    return this.transaction(async (repos) => {
+      const subscription = await this.getSubscriptionById(id, userId);
+
+      // Calculate next billing date based on current nextBillingDate
+      // We start from nextBillingDate + 1 day to ensure we get the next one in the cycle
+      const nextBillingDate = calculateNextBillingDate(
+        subscription.nextBillingDate,
+        subscription.billingCycle,
+        addDays(subscription.nextBillingDate, 1)
+      );
+
+      // Update subscription
+      const updatedSubscription = await repos.subscription.update(subscription, {
+        nextBillingDate,
+        lastReminderSentAt: undefined, // Reset reminder flag for new cycle
+      } as Partial<SubscriptionEntity>);
+
+      // Update associated reminders if any
+      const reminders = await repos.reminder.find({
+        entityType: 'subscription',
+        entityId: id,
+        user: userId,
+      });
+
+      for (const reminder of reminders) {
+        if (subscription.reminderLeadTime) {
+          const dueDate = subDays(nextBillingDate, subscription.reminderLeadTime);
+          await repos.reminder.update(reminder, {
+            dueDate,
+            isCompleted: false, // Ensure it's ready for the new cycle
+          } as Partial<ReminderEntity>);
+        }
+      }
+
+      return updatedSubscription;
+    });
   }
 }

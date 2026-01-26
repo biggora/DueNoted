@@ -33,6 +33,7 @@ interface SubscriptionState {
   fetchStats: () => Promise<void>;
   createSubscription: (payload: Partial<Subscription>) => Promise<Subscription | null>;
   updateSubscription: (id: string, payload: Partial<Subscription>) => Promise<Subscription | null>;
+  markAsPaid: (id: string) => Promise<boolean>;
   deleteSubscription: (id: string) => Promise<boolean>;
   archiveSubscription: (id: string) => Promise<boolean>;
   restoreSubscription: (id: string) => Promise<boolean>;
@@ -174,6 +175,32 @@ export const useSubscriptionStore = create<SubscriptionState>((set, get) => ({
       toast.error('An error occurred');
       clientLogger.error('Failed to update subscription', { context: 'useSubscriptionStore', err });
       return null;
+    }
+  },
+
+  markAsPaid: async (id) => {
+    try {
+      const response = await fetch(`/api/subscriptions/${id}/paid`, {
+        method: 'PATCH',
+      });
+      const data = await response.json();
+
+      if (data.success) {
+        toast.success('Subscription marked as paid');
+        // Refresh data
+        await Promise.all([get().fetchSubscriptions(), get().fetchStats()]);
+        return true;
+      } else {
+        toast.error(data.message || 'Failed to mark as paid');
+        return false;
+      }
+    } catch (err) {
+      toast.error('An error occurred');
+      clientLogger.error('Failed to mark subscription as paid', {
+        context: 'useSubscriptionStore',
+        err,
+      });
+      return false;
     }
   },
 

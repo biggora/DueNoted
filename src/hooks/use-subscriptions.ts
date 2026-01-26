@@ -17,6 +17,7 @@ export function useSubscriptions() {
   const deleteSubscription = useSubscriptionStore((state) => state.deleteSubscription);
   const archiveSubscription = useSubscriptionStore((state) => state.archiveSubscription);
   const restoreSubscription = useSubscriptionStore((state) => state.restoreSubscription);
+  const markAsPaid = useSubscriptionStore((state) => state.markAsPaid);
 
   const refresh = useCallback(
     async (params?: Parameters<typeof fetchSubscriptions>[0]) => await fetchSubscriptions(params),
@@ -37,5 +38,6 @@ export function useSubscriptions() {
     deleteSubscription,
     archiveSubscription,
     restoreSubscription,
+    markAsPaid,
   };
 }
