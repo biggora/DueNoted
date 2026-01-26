@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
 import { SubscriptionEntity } from '@/entities/Subscription.entity';
+import { CategoryEntity } from '@/entities/Category.entity';
 import { ReminderEntity, ReminderPriority, NotifyVia } from '@/entities/Reminder.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { createSubscriptionSchema } from '@/lib/validation';
@@ -199,13 +200,21 @@ export const POST = apiHandler(async (req: Request) => {
     validatedData.billingCycle
   );
 
+  const { categoryId, ...rest } = validatedData;
+
   const subscription = em.create(SubscriptionEntity, {
-    ...validatedData,
+    ...rest,
     user: userId,
     nextBillingDate,
     createdAt: new Date(),
     updatedAt: new Date(),
   } as unknown as SubscriptionEntity);
+
+  if (categoryId) {
+    subscription.category = em.getReference(CategoryEntity, categoryId);
+  } else if (categoryId === null) {
+    subscription.category = undefined;
+  }
 
   await em.persist(subscription).flush();
 

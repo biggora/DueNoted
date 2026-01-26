@@ -72,7 +72,7 @@ export const SubscriptionSchema = new EntitySchema<SubscriptionEntity>({
     category: { kind: 'm:1', entity: 'CategoryEntity', nullable: true },
     name: { type: 'string' },
     description: { type: 'string', nullable: true },
-    amount: { type: 'decimal', precision: 10, scale: 2 },
+    amount: { type: 'double' },
     currency: { type: 'string' },
     billingCycle: { type: 'string' },
     startDate: { type: 'datetime' },

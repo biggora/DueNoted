@@ -120,9 +120,29 @@ export function SubscriptionForm({
     },
   });
 
-  // Update form defaults when reminder defaults are loaded
+  // Reset form when initialValues changes (e.g. switching between different subscriptions to edit)
   useEffect(() => {
-    if (reminderDefaults && !initialValues?.id) {
+    if (initialValues) {
+      form.reset({
+        name: initialValues.name || '',
+        description: initialValues.description || '',
+        categoryId: initialValues.category?.id || initialValues.categoryId || null,
+        amount: initialValues.amount?.toString() || '',
+        currency: initialValues.currency || user?.currency || DEFAULT_CURRENCY,
+        billingCycle: initialValues.billingCycle || BillingCycles.MONTHLY,
+        startDate: initialValues.startDate
+          ? new Date(initialValues.startDate)
+          : initialValues.nextBillingDate
+            ? new Date(initialValues.nextBillingDate)
+            : new Date(),
+        isActive: initialValues.isActive ?? true,
+        url: initialValues.url || '',
+        notes: initialValues.notes || '',
+        reminderLeadTime: initialValues.reminderLeadTime ?? null,
+        reminderRepeat: initialValues.reminderRepeat ?? SubscriptionReminderRepeats.NONE,
+      });
+    } else {
+      // For new subscriptions, using defaults
       form.reset({
         name: '',
         description: '',
@@ -134,11 +154,11 @@ export function SubscriptionForm({
         isActive: true,
         url: '',
         notes: '',
-        reminderLeadTime: reminderDefaults.subscription.leadTime,
-        reminderRepeat: reminderDefaults.subscription.repeat,
+        reminderLeadTime: reminderDefaults?.subscription?.leadTime ?? null,
+        reminderRepeat: reminderDefaults?.subscription?.repeat ?? SubscriptionReminderRepeats.NONE,
       });
     }
-  }, [reminderDefaults, initialValues?.id, form, user?.currency]);
+  }, [initialValues, reminderDefaults, form, user?.currency]);
 
   const handleFormSubmit = async (values: SubscriptionFormValues) => {
     await onSubmit(values);
@@ -170,7 +190,7 @@ export function SubscriptionForm({
                 <FormLabel>{t('subscriptions.category')}</FormLabel>
                 <Select
                   onValueChange={(val) => field.onChange(val === 'none' ? null : val)}
-                  defaultValue={field.value || undefined}
+                  value={field.value || 'none'}
                 >
                   <FormControl>
                     <SelectTrigger>

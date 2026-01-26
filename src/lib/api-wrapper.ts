@@ -26,6 +26,17 @@ export function apiHandler(handler: ApiHandler): ApiHandler {
         );
       }
 
+      if (error instanceof Error && error.name === 'ValidationError') {
+        logger.warn({ msg: 'ORM Validation Error', url, method, error: error.message });
+        return NextResponse.json(
+          {
+            success: false,
+            message: error.message,
+          },
+          { status: 400 }
+        );
+      }
+
       if (error instanceof AppError) {
         if (error.statusCode >= 500) {
           logger.error({ msg: 'App Error', url, method, error });

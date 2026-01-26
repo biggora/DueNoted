@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
 import { SubscriptionEntity } from '@/entities/Subscription.entity';
+import { CategoryEntity } from '@/entities/Category.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { updateSubscriptionSchema } from '@/lib/validation';
 import { calculateNextBillingDate } from '@/lib/billing';
@@ -157,7 +158,19 @@ export const PATCH = apiHandler(
       subscription.nextBillingDate = calculateNextBillingDate(startDate, billingCycle);
     }
 
-    Object.assign(subscription, validatedData);
+    const { categoryId, ...rest } = validatedData;
+
+    // Explicitly handle category update
+    if (categoryId !== undefined) {
+      if (categoryId === null) {
+        subscription.category = undefined;
+      } else {
+        subscription.category = em.getReference(CategoryEntity, categoryId);
+      }
+    }
+
+    // Update other fields
+    Object.assign(subscription, rest);
     subscription.updatedAt = new Date();
 
     await em.flush();
