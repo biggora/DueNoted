@@ -17,13 +17,16 @@ import {
   startOfWeek,
   endOfWeek,
   isToday,
+  addDays,
 } from 'date-fns';
+import { ru, enUS } from 'date-fns/locale';
 import { useDashboard } from '@/hooks/use-dashboard';
 
 export function ExpirationCalendar() {
   const { upcomingEvents: events, isLoadingUpcoming: isLoading, refreshUpcoming } = useDashboard();
   const [currentMonth, setCurrentMonth] = useState(new Date());
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
+  const dateFnsLocale = locale === 'ru' ? ru : enUS;
 
   useEffect(() => {
     refreshUpcoming(20);
@@ -58,7 +61,12 @@ export function ExpirationCalendar() {
     return eachDayOfInterval({ start: calStart, end: calEnd });
   }, [currentMonth]);
 
-  const weekDays = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+  const weekDays = useMemo(() => {
+    const baseDate = startOfWeek(new Date(), { locale: dateFnsLocale });
+    return Array.from({ length: 7 }).map((_, i) =>
+      format(addDays(baseDate, i), 'eeeeee', { locale: dateFnsLocale })
+    );
+  }, [dateFnsLocale]);
 
   const goToPreviousMonth = () => setCurrentMonth(subMonths(currentMonth, 1));
   const goToNextMonth = () => setCurrentMonth(addMonths(currentMonth, 1));
@@ -91,8 +99,8 @@ export function ExpirationCalendar() {
           >
             <ChevronLeft className="w-4 h-4 text-muted-foreground" />
           </button>
-          <span className="text-sm font-semibold text-foreground">
-            {format(currentMonth, 'MMM yyyy')}
+          <span className="text-sm font-semibold text-foreground capitalize">
+            {format(currentMonth, 'MMMM yyyy', { locale: dateFnsLocale })}
           </span>
           <button
             onClick={goToNextMonth}

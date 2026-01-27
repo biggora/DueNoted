@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { ChevronLeft, ChevronRight, Clock, CheckCircle2, AlertCircle } from 'lucide-react';
 import { format, isSameDay, isToday, isBefore, startOfDay } from 'date-fns';
+import { ru, enUS } from 'date-fns/locale';
 import { useLocale } from '@/providers/locale-provider';
 import { cn } from '@/lib/utils';
 import type { Reminder } from '@/hooks/use-reminders';
@@ -26,6 +27,7 @@ const PRIORITY_BADGE_VARIANTS = {
 
 export function ReminderCalendar({ reminders, onToggle, onEdit }: ReminderCalendarProps) {
   const { t, locale } = useLocale();
+  const dateFnsLocale = locale === 'ru' ? ru : enUS;
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
   const [currentMonth, setCurrentMonth] = useState<Date>(new Date());
 
@@ -89,7 +91,7 @@ export function ReminderCalendar({ reminders, onToggle, onEdit }: ReminderCalend
 
   const formatDate = (date: Date) => {
     return format(date, 'PPP', {
-      locale: locale === 'ru' ? undefined : undefined,
+      locale: dateFnsLocale,
     });
   };
 
@@ -99,7 +101,7 @@ export function ReminderCalendar({ reminders, onToggle, onEdit }: ReminderCalend
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-semibold">
             {format(currentMonth, 'MMMM yyyy', {
-              locale: locale === 'ru' ? undefined : undefined,
+              locale: dateFnsLocale,
             })}
           </h3>
           <div className="flex items-center gap-1">

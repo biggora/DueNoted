@@ -2,15 +2,7 @@
 
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import {
-  Pencil,
-  Trash2,
-  FileText,
-  AlertCircle,
-  MoreHorizontal,
-  ExternalLink,
-  LucideIcon,
-} from 'lucide-react';
+import { Pencil, Trash2, MoreHorizontal, ExternalLink } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,6 +14,7 @@ import { format, differenceInDays, startOfDay } from 'date-fns';
 import { StatusBadge } from './status-badge';
 import { useLocale } from '@/providers/locale-provider';
 import { cn } from '@/lib/utils';
+import { getDocumentUIConfig } from '@/config';
 
 interface DocumentCardProps {
   document: Document;
@@ -30,32 +23,13 @@ interface DocumentCardProps {
   onClick?: (id: string) => void;
 }
 
-const TYPE_ICONS: Record<string, LucideIcon> = {
-  passport: FileText,
-  visa: ExternalLink,
-  driver_license: FileText,
-  insurance: AlertCircle,
-  certificate: FileText,
-  custom: FileText,
-};
-
-const TYPE_COLORS: Record<string, string> = {
-  passport: 'bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400',
-  visa: 'bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400',
-  driver_license: 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400',
-  insurance: 'bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400',
-  certificate: 'bg-rose-100 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400',
-  custom: 'bg-slate-100 dark:bg-slate-900/30 text-slate-600 dark:text-slate-400',
-};
-
 export function DocumentCard({ document, onEdit, onDelete, onClick: _onClick }: DocumentCardProps) {
-  const { t } = useLocale();
+  const { t, dateFnsLocale } = useLocale();
   const daysUntil = differenceInDays(
     startOfDay(new Date(document.expiryDate)),
     startOfDay(new Date())
   );
-  const Icon = TYPE_ICONS[document.type] || FileText;
-  const iconColor = TYPE_COLORS[document.type] || TYPE_COLORS.custom;
+  const { icon: Icon, colorClass: iconColor } = getDocumentUIConfig(document.type);
 
   let statusLabel = '';
   if (daysUntil < 0) {
@@ -135,7 +109,7 @@ export function DocumentCard({ document, onEdit, onDelete, onClick: _onClick }: 
               {t('documents.expires', 'Expires')}
             </div>
             <div className="text-sm font-medium text-foreground">
-              {format(new Date(document.expiryDate), 'MMM d, yyyy')}
+              {format(new Date(document.expiryDate), 'MMM d, yyyy', { locale: dateFnsLocale })}
             </div>
           </div>
           <StatusBadge daysUntil={daysUntil} label={statusLabel} type="document" />

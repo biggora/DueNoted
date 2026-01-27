@@ -1,6 +1,7 @@
 'use client';
 
-import { useParams } from 'next/navigation';
+import { useState } from 'react';
+import { useRouter, useParams } from 'next/navigation';
 import { useSubscriptions } from '@/hooks/use-subscriptions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -23,13 +24,25 @@ import { LoadingSpinner } from '@/components/shared/loading-spinner';
 import { useLocale } from '@/providers/locale-provider';
 import { cn } from '@/lib/utils';
 import { UrgencyRules } from '@/lib/urgency';
+import { ConfirmationDialog } from '@/components/shared/confirmation-dialog';
 
 export default function SubscriptionDetails() {
+  const router = useRouter();
   const { id } = useParams();
-  const { subscriptions, isLoading, markAsPaid } = useSubscriptions();
-  const { t } = useLocale();
+  const { subscriptions, isLoading, markAsPaid, deleteSubscription } = useSubscriptions();
+  const { t, dateFnsLocale } = useLocale();
+
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const subscription = subscriptions.find((s) => s.id === id);
+
+  const handleDelete = async () => {
+    if (!subscription) return;
+    const success = await deleteSubscription(subscription.id);
+    if (success) {
+      router.push('/subscriptions');
+    }
+  };
 
   if (isLoading) {
     return <LoadingSpinner />;
@@ -38,11 +51,9 @@ export default function SubscriptionDetails() {
   if (!subscription) {
     return (
       <div className="p-6 text-center">
-        <h2 className="text-2xl font-bold">
-          {t('subscriptions.notFound', 'Subscription not found')}
-        </h2>
+        <h2 className="text-2xl font-bold">{t('subscriptions.notFound')}</h2>
         <Button asChild variant="link">
-          <Link href="/subscriptions">{t('subscriptions.backToList', 'Back to list')}</Link>
+          <Link href="/subscriptions">{t('subscriptions.backToList')}</Link>
         </Button>
       </div>
     );
@@ -81,19 +92,20 @@ export default function SubscriptionDetails() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Card className="md:col-span-2 border-2">
           <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle>{t('subscriptions.details', 'Details')}</CardTitle>
+            <CardTitle>{t('subscriptions.details')}</CardTitle>
             <div className="flex gap-2">
               <Button variant="outline" size="sm">
                 <Pencil className="w-4 h-4 mr-2" />
-                {t('actions.edit', 'Edit')}
+                {t('actions.edit')}
               </Button>
               <Button
                 variant="outline"
                 size="sm"
                 className="text-destructive border-destructive/20 hover:bg-destructive/10"
+                onClick={() => setIsDeleting(true)}
               >
                 <Trash2 className="w-4 h-4 mr-2" />
-                {t('actions.delete', 'Delete')}
+                {t('actions.delete')}
               </Button>
             </div>
           </CardHeader>
@@ -101,15 +113,15 @@ export default function SubscriptionDetails() {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
                 <p className="text-sm text-muted-foreground uppercase font-semibold tracking-wider">
-                  {t('subscriptions.amount', 'Amount')}
+                  {t('subscriptions.amount')}
                 </p>
-                <p className="text-2xl font-bold">
+                <div className="text-2xl font-bold">
                   <CurrencyDisplay amount={subscription.amount} currency={subscription.currency} />
-                </p>
+                </div>
               </div>
               <div className="space-y-1">
                 <p className="text-sm text-muted-foreground uppercase font-semibold tracking-wider">
-                  {t('subscriptions.billingCycle', 'Billing Cycle')}
+                  {t('subscriptions.billingCycle')}
                 </p>
                 <p className="text-xl font-semibold capitalize">
                   {t(`subscriptions.${subscription.billingCycle}`, subscription.billingCycle)}
@@ -120,22 +132,28 @@ export default function SubscriptionDetails() {
             <div className="grid grid-cols-2 gap-4 pt-4 border-t">
               <div className="space-y-1">
                 <p className="text-sm text-muted-foreground uppercase font-semibold tracking-wider">
-                  {t('subscriptions.nextPayment', 'Next Billing Date')}
+                  {t('subscriptions.nextPayment')}
                 </p>
                 <div className="flex items-center gap-2">
                   <Calendar className="w-4 h-4 text-primary" />
-                  <p className="font-medium">
-                    {format(new Date(subscription.nextBillingDate), 'MMMM d, yyyy')}
-                  </p>
+                  <div className="text-sm font-semibold text-foreground">
+                    {format(new Date(subscription.nextBillingDate), 'MMM d, yyyy', {
+                      locale: dateFnsLocale,
+                    })}
+                  </div>
                 </div>
               </div>
               <div className="space-y-1">
                 <p className="text-sm text-muted-foreground uppercase font-semibold tracking-wider">
-                  {t('subscriptions.startDateLabel', 'Started On')}
+                  {t('subscriptions.startDateLabel')}
                 </p>
                 <div className="flex items-center gap-2 text-muted-foreground">
                   <Calendar className="w-4 h-4" />
-                  <p>{format(new Date(subscription.startDate), 'MMMM d, yyyy')}</p>
+                  <p>
+                    {format(new Date(subscription.startDate), 'MMMM d, yyyy', {
+                      locale: dateFnsLocale,
+                    })}
+                  </p>
                 </div>
               </div>
             </div>
@@ -143,7 +161,7 @@ export default function SubscriptionDetails() {
             {subscription.url && (
               <div className="pt-4 border-t">
                 <p className="text-sm text-muted-foreground uppercase font-semibold tracking-wider mb-2">
-                  {t('subscriptions.website', 'Website')}
+                  {t('subscriptions.website')}
                 </p>
                 <Button variant="outline" asChild className="w-full justify-start">
                   <a href={subscription.url} target="_blank" rel="noopener noreferrer">
@@ -158,7 +176,7 @@ export default function SubscriptionDetails() {
             {subscription.notes && (
               <div className="pt-4 border-t">
                 <p className="text-sm text-muted-foreground uppercase font-semibold tracking-wider mb-2">
-                  {t('subscriptions.notes', 'Notes')}
+                  {t('subscriptions.notes')}
                 </p>
                 <div className="bg-muted/50 p-4 rounded-xl text-sm italic">
                   &quot;{subscription.notes}&quot;
@@ -172,7 +190,7 @@ export default function SubscriptionDetails() {
           <Card className="border-2 border-primary/20 bg-primary/5">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-bold uppercase tracking-widest text-primary/70">
-                {t('subscriptions.quickActions', 'Quick Actions')}
+                {t('subscriptions.quickActions')}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4 p-4 pt-0">
@@ -187,7 +205,7 @@ export default function SubscriptionDetails() {
                   onClick={() => markAsPaid(subscription.id)}
                 >
                   <CheckCircle className="w-4 h-4 mr-2 group-hover/paid:scale-110 transition-transform" />
-                  {t('subscriptions.markAsPaid', 'Mark as Paid')}
+                  {t('subscriptions.markAsPaid')}
                 </Button>
               )}
               <Button
@@ -196,7 +214,7 @@ export default function SubscriptionDetails() {
                 disabled
               >
                 <History className="w-4 h-4 mr-2" />
-                {t('subscriptions.viewHistory', 'View History')}
+                {t('subscriptions.viewHistory')}
               </Button>
               <Button
                 variant="ghost"
@@ -204,7 +222,7 @@ export default function SubscriptionDetails() {
                 disabled
               >
                 <Bell className="w-4 h-4 mr-2" />
-                {t('subscriptions.manageAlerts', 'Manage Alerts')}
+                {t('subscriptions.manageAlerts')}
               </Button>
             </CardContent>
           </Card>
@@ -212,7 +230,7 @@ export default function SubscriptionDetails() {
           <Card className="border-2">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-bold uppercase tracking-widest text-muted-foreground">
-                {t('subscriptions.category', 'Category')}
+                {t('subscriptions.category')}
               </CardTitle>
             </CardHeader>
             <CardContent className="p-4 pt-0">
@@ -227,7 +245,7 @@ export default function SubscriptionDetails() {
                             subscription.category.name ?? ''
                           )
                         : subscription.category.name
-                      : t('subscriptions.uncategorized', 'Uncategorized')}
+                      : t('subscriptions.uncategorized')}
                   </p>
                   <div
                     className="h-1.5 w-12 rounded-full mt-1"
@@ -239,6 +257,17 @@ export default function SubscriptionDetails() {
           </Card>
         </div>
       </div>
+
+      <ConfirmationDialog
+        open={isDeleting}
+        onOpenChange={setIsDeleting}
+        onConfirm={handleDelete}
+        title={t('subscriptions.delete')}
+        description={t('subscriptions.deleteConfirm')}
+        confirmText={t('actions.delete')}
+        cancelText={t('actions.cancel')}
+        variant="destructive"
+      />
     </div>
   );
 }

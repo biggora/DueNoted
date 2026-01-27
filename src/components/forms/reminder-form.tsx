@@ -23,6 +23,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
+import { ru, enUS } from 'date-fns/locale';
 import { CalendarIcon, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useLocale } from '@/providers/locale-provider';
@@ -41,7 +42,8 @@ interface ReminderFormProps {
 }
 
 export function ReminderForm({ initialValues, onSubmit, onCancel, isLoading }: ReminderFormProps) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
+  const dateFnsLocale = locale === 'ru' ? ru : enUS;
 
   const formSchema = z.object({
     title: z.string().min(1, t('validation.titleRequired', 'Title is required')),
@@ -123,7 +125,7 @@ export function ReminderForm({ initialValues, onSubmit, onCancel, isLoading }: R
                         )}
                       >
                         {field.value ? (
-                          format(field.value, 'PPP')
+                          format(field.value, 'PPP', { locale: dateFnsLocale })
                         ) : (
                           <span>{t('reminders.pickDate', 'Pick a date')}</span>
                         )}
@@ -137,6 +139,10 @@ export function ReminderForm({ initialValues, onSubmit, onCancel, isLoading }: R
                       selected={field.value}
                       onSelect={field.onChange}
                       disabled={(date) => date < new Date('1900-01-01')}
+                      startMonth={new Date('1900-01-01')}
+                      endMonth={new Date(new Date().getFullYear() + 50, 11)}
+                      captionLayout="dropdown"
+                      defaultMonth={field.value || new Date()}
                       autoFocus
                     />
                   </PopoverContent>

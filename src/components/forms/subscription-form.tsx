@@ -26,6 +26,7 @@ import { useCategories } from '@/hooks/use-categories';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
+import { ru, enUS } from 'date-fns/locale';
 import { CalendarIcon, Loader2, ChevronsUpDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useLocale } from '@/providers/locale-provider';
@@ -81,7 +82,8 @@ export function SubscriptionForm({
   isLoading,
 }: SubscriptionFormProps) {
   const { categories } = useCategories();
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
+  const dateFnsLocale = locale === 'ru' ? ru : enUS;
   const { user } = useAuth();
   const { reminderDefaults, fetchReminderDefaults } = useSettings();
   const [isReminderOpen, setIsReminderOpen] = useState(false);
@@ -322,7 +324,7 @@ export function SubscriptionForm({
                       )}
                     >
                       {field.value ? (
-                        format(field.value, 'PPP')
+                        format(field.value, 'PPP', { locale: dateFnsLocale })
                       ) : (
                         <span>{t('subscriptions.pickDate')}</span>
                       )}
@@ -336,6 +338,10 @@ export function SubscriptionForm({
                     selected={field.value}
                     onSelect={field.onChange}
                     disabled={(date) => date < new Date('1900-01-01')}
+                    startMonth={new Date('1900-01-01')}
+                    endMonth={new Date(new Date().getFullYear() + 50, 11)}
+                    captionLayout="dropdown"
+                    defaultMonth={field.value || new Date()}
                     autoFocus
                   />
                 </PopoverContent>

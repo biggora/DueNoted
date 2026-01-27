@@ -107,14 +107,7 @@ export const updateSubscriptionSchema = createSubscriptionSchema.partial();
 
 export const createDocumentSchema = z.object({
   name: z.string().min(1, 'Name is required'),
-  type: z.enum([
-    DocumentTypes.PASSPORT,
-    DocumentTypes.VISA,
-    DocumentTypes.DRIVER_LICENSE,
-    DocumentTypes.INSURANCE,
-    DocumentTypes.CERTIFICATE,
-    DocumentTypes.CUSTOM,
-  ]),
+  type: z.enum(Object.values(DocumentTypes) as [string, ...string[]]),
   customType: z.string().optional(),
   documentNumber: z.string().optional(),
   issueDate: z

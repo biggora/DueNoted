@@ -158,6 +158,12 @@
     "passport": "Passport",
     "visa": "Visa",
     "driverLicense": "Driver's License",
+    "identityCard": "Identity Card",
+    "residencePermit": "Residence Permit",
+    "creditDebitCard": "Credit/Debit Card",
+    "loyaltyCard": "Loyalty Card",
+    "discountCard": "Discount Card",
+    "clubCard": "Club Card",
     "insurance": "Insurance",
     "certificate": "Certificate",
     "custom": "Other",
@@ -193,7 +199,18 @@
       "typeAdded": "Document type added successfully",
       "typeDeleted": "Document type deleted successfully"
     },
-    "typeExplanation": "Document types help categorize your documents and provide specialized validation rules for dates and identifiers."
+    "typeExplanation": "Document types help categorize your documents and provide specialized validation rules for dates and identifiers.",
+    "info": "Document Information",
+    "infoDesc": "Details and identification info",
+    "daysRemaining": "Days Remaining",
+    "validDocTitle": "Valid Document",
+    "validDocDesc": "This information is stored locally and securely in your database.",
+    "expiredStatus": "Document Expired",
+    "expiresSoonStatus": "Expires Soon",
+    "expiredAction": "Please update your document information as soon as possible.",
+    "expiresSoonAction": "Consider renewing your document within the next month.",
+    "deleteConfirmWithName": "Are you sure you want to delete \"{name}\"? This action cannot be undone.",
+    "loadingDetails": "Loading document details..."
   },
   "notifications": {
     "title": "Notifications",

@@ -29,7 +29,7 @@ const PRIORITY_BADGE_VARIANTS = {
 };
 
 export function ReminderItem({ reminder, onToggle, onEdit, onDelete }: ReminderItemProps) {
-  const { t } = useLocale();
+  const { t, dateFnsLocale } = useLocale();
   const daysUntil = differenceInDays(
     startOfDay(new Date(reminder.dueDate)),
     startOfDay(new Date())
@@ -79,7 +79,9 @@ export function ReminderItem({ reminder, onToggle, onEdit, onDelete }: ReminderI
               )}
             >
               <Calendar size={12} />
-              <span>{format(new Date(reminder.dueDate), 'MMM d, yyyy')}</span>
+              <span>
+                {format(new Date(reminder.dueDate), 'MMM d, yyyy', { locale: dateFnsLocale })}
+              </span>
             </div>
 
             <Badge

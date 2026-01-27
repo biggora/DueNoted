@@ -3,7 +3,9 @@ import { EntityManager } from '@mikro-orm/sqlite';
 import { FilterQuery, RequiredEntityData } from '@mikro-orm/core';
 import { CategoryEntity } from '@/entities/Category.entity';
 import { SettingEntity } from '@/entities/Setting.entity';
+import { DocumentTypeEntity } from '@/entities/DocumentType.entity';
 import { SystemCategories } from '@/config/category';
+import { SystemDocumentTypes } from '@/config/document';
 
 /**
  * Default Database Seeder
@@ -27,6 +29,20 @@ export class DatabaseSeeder extends Seeder {
           ...data,
           isSystem: true,
         } as RequiredEntityData<CategoryEntity>);
+      }
+    }
+
+    // Create system document types if they don't exist
+    for (const data of SystemDocumentTypes) {
+      const exists = await em.findOne(DocumentTypeEntity, {
+        name: data.name,
+        isSystem: true,
+      } as FilterQuery<DocumentTypeEntity>);
+      if (!exists) {
+        em.create(DocumentTypeEntity, {
+          ...data,
+          isSystem: true,
+        } as RequiredEntityData<DocumentTypeEntity>);
       }
     }
 

@@ -3,6 +3,8 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { DEFAULT_LOCALE, type LocaleCode } from '@/config';
 import { clientLogger } from '@/lib/client-logger';
+import { ru, enUS } from 'date-fns/locale';
+import type { Locale } from 'date-fns';
 
 interface LocaleContextType {
   locale: LocaleCode;
@@ -12,6 +14,7 @@ interface LocaleContextType {
     params?: Record<string, string | number> | string,
     defaultValue?: string
   ) => string;
+  dateFnsLocale: Locale;
 }
 
 const LocaleContext = createContext<LocaleContextType | undefined>(undefined);
@@ -49,6 +52,8 @@ export function LocaleProvider({
   const [locale, setLocaleState] = useState<LocaleCode>(defaultLocale);
   const [translations, setTranslations] = useState<Record<string, unknown>>({});
   const [isLoaded, setIsLoaded] = useState(false);
+
+  const dateFnsLocale = locale === 'ru' ? ru : enUS;
 
   useEffect(() => {
     const initLocale = async () => {
@@ -114,7 +119,9 @@ export function LocaleProvider({
   }
 
   return (
-    <LocaleContext.Provider value={{ locale, setLocale, t }}>{children}</LocaleContext.Provider>
+    <LocaleContext.Provider value={{ locale, setLocale, t, dateFnsLocale }}>
+      {children}
+    </LocaleContext.Provider>
   );
 }
 

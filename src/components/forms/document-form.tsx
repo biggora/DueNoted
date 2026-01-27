@@ -25,6 +25,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
+import { ru, enUS } from 'date-fns/locale';
 import { CalendarIcon, Loader2, ChevronsUpDown } from 'lucide-react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { cn } from '@/lib/utils';
@@ -65,9 +66,11 @@ interface DocumentFormProps {
 }
 
 export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: DocumentFormProps) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const { reminderDefaults, fetchReminderDefaults, documentTypes, fetchDocumentTypes } =
     useSettings();
+
+  const dateFnsLocale = locale === 'ru' ? ru : enUS;
 
   // Fetch reminder defaults and document types
   useEffect(() => {
@@ -288,7 +291,7 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
                         )}
                       >
                         {field.value ? (
-                          format(field.value, 'PPP')
+                          format(field.value, 'PPP', { locale: dateFnsLocale })
                         ) : (
                           <span>{t('subscriptions.pickDate')}</span>
                         )}
@@ -302,6 +305,10 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
                       selected={field.value}
                       onSelect={field.onChange}
                       disabled={(date) => date > new Date() || date < new Date('1900-01-01')}
+                      startMonth={new Date('1900-01-01')}
+                      endMonth={new Date()}
+                      captionLayout="dropdown"
+                      defaultMonth={field.value || new Date()}
                       autoFocus
                     />
                   </PopoverContent>
@@ -328,7 +335,7 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
                         )}
                       >
                         {field.value ? (
-                          format(field.value, 'PPP')
+                          format(field.value, 'PPP', { locale: dateFnsLocale })
                         ) : (
                           <span>{t('subscriptions.pickDate')}</span>
                         )}
@@ -342,6 +349,10 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
                       selected={field.value}
                       onSelect={field.onChange}
                       disabled={(date) => date < new Date('1900-01-01')}
+                      startMonth={new Date('1900-01-01')}
+                      endMonth={new Date(new Date().getFullYear() + 50, 11)}
+                      captionLayout="dropdown"
+                      defaultMonth={field.value || new Date()}
                       autoFocus
                     />
                   </PopoverContent>

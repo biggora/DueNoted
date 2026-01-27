@@ -40,7 +40,7 @@ export function SubscriptionCard({
   onRestore,
   onMarkAsPaid,
 }: SubscriptionCardProps) {
-  const { t } = useLocale();
+  const { t, dateFnsLocale } = useLocale();
   const nextDate = new Date(subscription.nextBillingDate);
   const daysUntil = differenceInDays(startOfDay(nextDate), startOfDay(new Date()));
 
@@ -171,7 +171,7 @@ export function SubscriptionCard({
               {t('subscriptions.nextPayment', 'Next Payment')}
             </div>
             <div className="text-sm font-medium text-foreground">
-              {format(nextDate, 'MMM d, yyyy')}
+              {format(nextDate, 'MMM d, yyyy', { locale: dateFnsLocale })}
             </div>
           </div>
           <StatusBadge

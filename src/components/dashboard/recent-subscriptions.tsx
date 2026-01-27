@@ -14,7 +14,7 @@ import ContentBlock from '@/components/ui/content-block';
 
 export function RecentSubscriptions() {
   const { subscriptions, refresh: fetchSubscriptions, isLoading } = useSubscriptions();
-  const { t, locale } = useLocale();
+  const { t, locale, dateFnsLocale } = useLocale();
 
   useEffect(() => {
     fetchSubscriptions({
@@ -173,7 +173,9 @@ export function RecentSubscriptions() {
                       {t('dashboard.nextPayment', 'Next Payment')}
                     </div>
                     <div className="text-sm font-semibold text-foreground">
-                      {format(new Date(sub.nextBillingDate), 'MMM d, yyyy')}
+                      {format(new Date(sub.nextBillingDate), 'MMM d, yyyy', {
+                        locale: dateFnsLocale,
+                      })}
                     </div>
                   </div>
                 </div>
