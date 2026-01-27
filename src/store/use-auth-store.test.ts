@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach, vi, Mock } from 'vitest';
 import { useAuthStore } from './use-auth-store';
 import { User } from '@/types';
+import { z } from 'zod';
+import { registerSchema } from '@/lib/validation';
 
 // Mock fetch globally
 global.fetch = vi.fn();
@@ -136,10 +138,117 @@ describe('useAuthStore', () => {
   it('should handle refresh token failure', async () => {
     mockFetch.mockResolvedValueOnce({
       ok: false,
+      status: 401,
     });
 
     const success = await useAuthStore.getState().refreshToken();
 
     expect(success).toBe(false);
+  });
+
+  it('should check auth with data.user instead of data.data', async () => {
+    const mockUser = { id: '1', email: 'test@example.com' } as User;
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ success: true, user: mockUser }),
+    });
+
+    await useAuthStore.getState().checkAuth();
+
+    expect(useAuthStore.getState().user).toEqual(mockUser);
+  });
+
+  it('should handle register successfully', async () => {
+    const mockUser = { id: '1', email: 'test@example.com' } as User;
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ success: true, data: { user: mockUser } }),
+    });
+
+    const result = await useAuthStore
+      .getState()
+      .register({ email: 'test@example.com', password: 'password', name: 'Test' } as z.infer<
+        typeof registerSchema
+      >);
+
+    expect(result).toEqual(mockUser);
+    expect(useAuthStore.getState().user).toEqual(mockUser);
+  });
+
+  it('should handle register failure', async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: false,
+      json: async () => ({ success: false, message: 'Register failed' }),
+    });
+
+    await expect(
+      useAuthStore.getState().register({} as z.infer<typeof registerSchema>)
+    ).rejects.toThrow('Register failed');
+  });
+
+  it('should handle logout failure', async () => {
+    mockFetch.mockRejectedValueOnce(new Error('Logout failed'));
+    await useAuthStore.getState().logout();
+    expect(useAuthStore.getState().user).toBeNull();
+  });
+
+  it('should change password successfully', async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ success: true, message: 'Password changed' }),
+    });
+
+    const result = await useAuthStore.getState().changePassword({ old: '1', new: '2' });
+    expect(result.success).toBe(true);
+  });
+
+  it('should handle change password failure', async () => {
+    mockFetch.mockRejectedValueOnce(new Error('Failed'));
+    const result = await useAuthStore.getState().changePassword({});
+    expect(result.success).toBe(false);
+  });
+
+  it('should handle forgot password successfully', async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ success: true, message: 'Sent' }),
+    });
+
+    const result = await useAuthStore.getState().forgotPassword('test@example.com');
+    expect(result.success).toBe(true);
+  });
+
+  it('should handle forgot password failure', async () => {
+    mockFetch.mockRejectedValueOnce(new Error('Failed'));
+    const result = await useAuthStore.getState().forgotPassword('test@example.com');
+    expect(result.success).toBe(false);
+  });
+
+  it('should handle reset password successfully', async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ success: true }),
+    });
+
+    const result = await useAuthStore.getState().resetPassword({ token: '1', password: '2' });
+    expect(result.success).toBe(true);
+  });
+
+  it('should handle update profile successfully', async () => {
+    const mockUser = { id: '1', name: 'Updated' } as User;
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ success: true, data: mockUser }),
+    });
+
+    const result = await useAuthStore.getState().updateProfile({ name: 'Updated' });
+    expect(result.success).toBe(true);
+    expect(useAuthStore.getState().user).toEqual(mockUser);
+  });
+
+  it('should handle update profile failure', async () => {
+    mockFetch.mockRejectedValueOnce(new Error('Failed'));
+    const result = await useAuthStore.getState().updateProfile({});
+    expect(result.success).toBe(false);
   });
 });

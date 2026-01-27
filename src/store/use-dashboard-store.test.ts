@@ -75,4 +75,22 @@ describe('useDashboardStore', () => {
 
     expect(useDashboardStore.getState().categoryStats).toEqual(mockCategoryStats);
   });
+
+  it('should handle fetch stats error', async () => {
+    mockFetch.mockRejectedValueOnce(new Error('Fetch error'));
+    await useDashboardStore.getState().fetchStats();
+    expect(useDashboardStore.getState().error).toBe('Failed to fetch stats');
+  });
+
+  it('should handle fetch upcoming events error', async () => {
+    mockFetch.mockRejectedValueOnce(new Error('Fetch error'));
+    await useDashboardStore.getState().fetchUpcomingEvents();
+    expect(useDashboardStore.getState().error).toBe('Failed to fetch upcoming events');
+  });
+
+  it('should handle fetch category stats error', async () => {
+    mockFetch.mockRejectedValueOnce(new Error('Fetch error'));
+    await useDashboardStore.getState().fetchCategoryStats();
+    expect(useDashboardStore.getState().error).toBe('Failed to fetch category stats');
+  });
 });

@@ -102,7 +102,7 @@ export function CategoryForm({ initialValues, onSubmit, onCancel, isLoading }: C
           name="icon"
           render={({ field }) => (
             <FormItem className="flex flex-col">
-              <FormLabel>{t('categories.icon')} (Emoji)</FormLabel>
+              <FormLabel>{t('categories.iconEmoji', 'Icon (Emoji)')}</FormLabel>
               <Popover>
                 <PopoverTrigger asChild>
                   <FormControl>

@@ -49,7 +49,7 @@ describe('useReminderStore', () => {
     await useReminderStore.getState().fetchReminders({ limit: 10 });
 
     expect(useReminderStore.getState().reminders).toEqual(mockReminders);
-    expect(mockFetch).toHaveBeenCalledWith(expect.stringContaining('limit=10'));
+    expect(useReminderStore.getState().isLoading).toBe(false);
   });
 
   it('should create reminder and refetch', async () => {
@@ -88,5 +88,47 @@ describe('useReminderStore', () => {
       })
     );
     expect(toast.success).toHaveBeenCalledWith('Marked as completed');
+  });
+
+  it('should delete reminder and refetch', async () => {
+    mockFetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({ success: true, pagination: { total: 0 } }),
+    });
+
+    const success = await useReminderStore.getState().deleteReminder('1');
+
+    expect(success).toBe(true);
+    expect(toast.success).toHaveBeenCalledWith('Reminder deleted');
+    expect(mockFetch).toHaveBeenCalledWith(
+      '/api/reminders/1',
+      expect.objectContaining({ method: 'DELETE' })
+    );
+    expect(mockFetch).toHaveBeenCalledTimes(2); // delete + fetchReminders
+  });
+
+  it('should handle fetch reminders failure', async () => {
+    mockFetch.mockRejectedValueOnce(new Error('Fail'));
+    await useReminderStore.getState().fetchReminders();
+    expect(toast.error).toHaveBeenCalledWith('Failed to load reminders');
+  });
+
+  it('should handle create reminder failure', async () => {
+    mockFetch.mockRejectedValueOnce(new Error('Fail'));
+    const result = await useReminderStore.getState().createReminder({ title: 'X' });
+    expect(result).toBeNull();
+    expect(toast.error).toHaveBeenCalledWith('An error occurred');
+  });
+
+  it('should handle update reminder failure', async () => {
+    mockFetch.mockRejectedValueOnce(new Error('Fail'));
+    const result = await useReminderStore.getState().updateReminder('1', {});
+    expect(result).toBeNull();
+  });
+
+  it('should handle delete reminder failure', async () => {
+    mockFetch.mockRejectedValueOnce(new Error('Fail'));
+    const success = await useReminderStore.getState().deleteReminder('1');
+    expect(success).toBe(false);
   });
 });

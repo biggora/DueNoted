@@ -80,4 +80,42 @@ describe('useApiKeysStore', () => {
     expect(success).toBe(true);
     expect(useApiKeysStore.getState().keys.length).toBe(0);
   });
+
+  it('should handle fetch keys error', async () => {
+    mockFetch.mockRejectedValueOnce(new Error('Fetch failed'));
+    await useApiKeysStore.getState().fetchKeys();
+    expect(useApiKeysStore.getState().error).toBe('Failed to load API keys');
+  });
+
+  it('should handle create key failure', async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ success: false, message: 'Server error' }),
+    });
+    const result = await useApiKeysStore.getState().createKey('Name', 'Perm');
+    expect(result.success).toBe(false);
+    expect(result.message).toBe('Server error');
+  });
+
+  it('should handle create key exception', async () => {
+    mockFetch.mockRejectedValueOnce(new Error('Exception'));
+    const result = await useApiKeysStore.getState().createKey('Name', 'Perm');
+    expect(result.success).toBe(false);
+    expect(result.message).toBe('Failed to create API key');
+  });
+
+  it('should handle delete key failure', async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ success: false }),
+    });
+    const success = await useApiKeysStore.getState().deleteKey('1');
+    expect(success).toBe(false);
+  });
+
+  it('should handle delete key exception', async () => {
+    mockFetch.mockRejectedValueOnce(new Error('Exception'));
+    const success = await useApiKeysStore.getState().deleteKey('1');
+    expect(success).toBe(false);
+  });
 });

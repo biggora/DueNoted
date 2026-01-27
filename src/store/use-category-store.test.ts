@@ -154,4 +154,99 @@ describe('useCategoryStore', () => {
     expect(useCategoryStore.getState().categories[0].id).toBe('1');
     expect(toast.error).toHaveBeenCalledWith('Reorder failed');
   });
+
+  it('should handle reorder exception', async () => {
+    mockFetch.mockRejectedValueOnce(new Error('Network error'));
+    const success = await useCategoryStore.getState().reorderCategories(['2', '1']);
+    expect(success).toBe(false);
+    expect(toast.error).toHaveBeenCalledWith('An error occurred');
+  });
+
+  it('should create system category successfully', async () => {
+    const newCategory = { id: 'sys-1', name: 'System', color: '#000', isSystem: true } as Category;
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ success: true, data: newCategory }),
+    });
+
+    const result = await useCategoryStore
+      .getState()
+      .createSystemCategory({ name: 'System', color: '#000' });
+    expect(result).toEqual(newCategory);
+    expect(toast.success).toHaveBeenCalledWith('System category created');
+  });
+
+  it('should handle create system category failure', async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ success: false, message: 'Failed' }),
+    });
+
+    const result = await useCategoryStore
+      .getState()
+      .createSystemCategory({ name: 'System', color: '#000' });
+    expect(result).toBeNull();
+    expect(toast.error).toHaveBeenCalledWith('Failed');
+  });
+
+  it('should update system category successfully', async () => {
+    const updatedCategory = { id: 'sys-1', name: 'Updated System' } as Category;
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ success: true, data: updatedCategory }),
+    });
+
+    const result = await useCategoryStore
+      .getState()
+      .updateSystemCategory('sys-1', { name: 'Updated System' });
+    expect(result).toEqual(updatedCategory);
+    expect(toast.success).toHaveBeenCalledWith('System category updated');
+  });
+
+  it('should reorder system categories successfully', async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ success: true }),
+    });
+
+    const success = await useCategoryStore
+      .getState()
+      .reorderSystemCategories([{ id: '1', sortOrder: 1 }]);
+    expect(success).toBe(true);
+  });
+
+  it('should handle reorder system categories failure', async () => {
+    mockFetch.mockRejectedValueOnce(new Error('Failed'));
+    const success = await useCategoryStore.getState().reorderSystemCategories([]);
+    expect(success).toBe(false);
+    expect(toast.error).toHaveBeenCalledWith('An error occurred');
+  });
+
+  it('should handle fetch categories exception', async () => {
+    mockFetch.mockRejectedValueOnce(new Error('Failed'));
+    await useCategoryStore.getState().fetchCategories();
+    expect(useCategoryStore.getState().error).toBe('An error occurred while fetching categories');
+  });
+
+  it('should handle create category exception', async () => {
+    mockFetch.mockRejectedValueOnce(new Error('Failed'));
+    const result = await useCategoryStore.getState().createCategory({ name: 'X', color: 'Y' });
+    expect(result).toBeNull();
+    expect(toast.error).toHaveBeenCalledWith('An error occurred');
+  });
+
+  it('should handle update category failure', async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ success: false, message: 'Fail' }),
+    });
+    const result = await useCategoryStore.getState().updateCategory('1', {});
+    expect(result).toBeNull();
+  });
+
+  it('should handle delete category exception', async () => {
+    mockFetch.mockRejectedValueOnce(new Error('Failed'));
+    const success = await useCategoryStore.getState().deleteCategory('1');
+    expect(success).toBe(false);
+  });
 });

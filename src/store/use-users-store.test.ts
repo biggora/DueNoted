@@ -42,19 +42,17 @@ describe('useUsersStore', () => {
   it('should create user and refetch', async () => {
     mockFetch.mockResolvedValue({
       ok: true,
-      json: async () => ({ success: true, data: [] }), // for refetch
+      json: async () => ({ success: true, data: [] }),
     });
 
-    const result = await useUsersStore
-      .getState()
-      .createUser({ name: 'New User', email: 'new@example.com' });
+    const result = await useUsersStore.getState().createUser({ name: 'New User' });
 
     expect(result.success).toBe(true);
     expect(mockFetch).toHaveBeenCalledWith(
       '/api/users',
       expect.objectContaining({ method: 'POST' })
     );
-    expect(mockFetch).toHaveBeenCalledTimes(2); // create + refetch
+    expect(mockFetch).toHaveBeenCalledTimes(2); // create + fetchUsers
   });
 
   it('should update user and refetch', async () => {
@@ -85,5 +83,35 @@ describe('useUsersStore', () => {
       '/api/users/1',
       expect.objectContaining({ method: 'DELETE' })
     );
+  });
+
+  it('should handle fetch users failure', async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ success: false, message: 'Fail' }),
+    });
+    await useUsersStore.getState().fetchUsers();
+    expect(useUsersStore.getState().error).toBe('Fail');
+  });
+
+  it('should handle fetch users exception', async () => {
+    mockFetch.mockRejectedValueOnce(new Error('Fail'));
+    await useUsersStore.getState().fetchUsers();
+    expect(useUsersStore.getState().error).toBe('Failed to load users');
+  });
+
+  it('should handle create user failure', async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: false,
+      json: async () => ({ success: false, message: 'Error' }),
+    });
+    const result = await useUsersStore.getState().createUser({});
+    expect(result.success).toBe(false);
+  });
+
+  it('should handle delete user failure', async () => {
+    mockFetch.mockRejectedValueOnce(new Error('Fail'));
+    const result = await useUsersStore.getState().deleteUser('1');
+    expect(result.success).toBe(false);
   });
 });

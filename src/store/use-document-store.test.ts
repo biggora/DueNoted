@@ -100,4 +100,63 @@ describe('useDocumentStore', () => {
     // 1 call for create, 1 for fetchDocuments, 1 for fetchStats
     expect(mockFetch).toHaveBeenCalledTimes(3);
   });
+
+  it('should update document and refetch data', async () => {
+    mockFetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        success: true,
+        data: { id: '1', name: 'Updated Doc' },
+        pagination: { total: 1, page: 1, pages: 1 },
+      }),
+    });
+
+    const result = await useDocumentStore.getState().updateDocument('1', { name: 'Updated Doc' });
+
+    expect(result?.name).toBe('Updated Doc');
+    expect(toast.success).toHaveBeenCalledWith('Document updated');
+    expect(mockFetch).toHaveBeenCalledWith(
+      '/api/documents/1',
+      expect.objectContaining({ method: 'PATCH' })
+    );
+    expect(mockFetch).toHaveBeenCalledTimes(3);
+  });
+
+  it('should delete document and refetch data', async () => {
+    mockFetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        success: true,
+        pagination: { total: 0, page: 1, pages: 1 },
+      }),
+    });
+
+    const success = await useDocumentStore.getState().deleteDocument('1');
+
+    expect(success).toBe(true);
+    expect(toast.success).toHaveBeenCalledWith('Document deleted');
+    expect(mockFetch).toHaveBeenCalledWith(
+      '/api/documents/1',
+      expect.objectContaining({ method: 'DELETE' })
+    );
+    expect(mockFetch).toHaveBeenCalledTimes(3); // delete + fetchDocuments + fetchStats
+  });
+
+  it('should handle create document failure', async () => {
+    mockFetch.mockRejectedValueOnce(new Error('Network error'));
+    const result = await useDocumentStore.getState().createDocument({ name: 'New Doc' });
+    expect(result).toBeNull();
+  });
+
+  it('should handle update document failure', async () => {
+    mockFetch.mockRejectedValueOnce(new Error('Network error'));
+    const result = await useDocumentStore.getState().updateDocument('1', { name: 'Updated name' });
+    expect(result).toBeNull();
+  });
+
+  it('should handle delete document failure', async () => {
+    mockFetch.mockRejectedValueOnce(new Error('Network error'));
+    const success = await useDocumentStore.getState().deleteDocument('1');
+    expect(success).toBe(false);
+  });
 });

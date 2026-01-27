@@ -86,4 +86,43 @@ describe('useIntegrationsStore', () => {
       expect.objectContaining({ method: 'DELETE' })
     );
   });
+
+  it('should handle fetch providers failure', async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ success: false, message: 'Fetch failed' }),
+    });
+    await useIntegrationsStore.getState().fetchProviders();
+    expect(useIntegrationsStore.getState().error).toBe('Fetch failed');
+  });
+
+  it('should handle fetch providers exception', async () => {
+    mockFetch.mockRejectedValueOnce(new Error('Exception'));
+    await useIntegrationsStore.getState().fetchProviders();
+    expect(useIntegrationsStore.getState().error).toBe('Failed to load integrations');
+  });
+
+  it('should handle create provider failure', async () => {
+    mockFetch.mockResolvedValueOnce({ ok: false });
+    const success = await useIntegrationsStore.getState().createProvider({});
+    expect(success).toBe(false);
+  });
+
+  it('should handle update provider failure', async () => {
+    mockFetch.mockResolvedValueOnce({ ok: false });
+    const success = await useIntegrationsStore.getState().updateProvider({});
+    expect(success).toBe(false);
+  });
+
+  it('should handle delete provider failure', async () => {
+    mockFetch.mockResolvedValueOnce({ ok: false });
+    const success = await useIntegrationsStore.getState().deleteProvider('1');
+    expect(success).toBe(false);
+  });
+
+  it('should handle create provider exception', async () => {
+    mockFetch.mockRejectedValueOnce(new Error('Exception'));
+    const success = await useIntegrationsStore.getState().createProvider({});
+    expect(success).toBe(false);
+  });
 });
