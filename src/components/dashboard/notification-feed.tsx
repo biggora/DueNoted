@@ -164,7 +164,7 @@ export function NotificationFeed() {
   const { t } = useLocale();
 
   useEffect(() => {
-    refreshUpcoming(10);
+    refreshUpcoming(15);
   }, [refreshUpcoming]);
 
   // Memoize event data with computed properties

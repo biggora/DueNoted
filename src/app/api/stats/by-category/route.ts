@@ -71,11 +71,17 @@ export const GET = apiHandler(async () => {
   const em = await getEM();
 
   // Get all active, non-archived subscriptions for the user
-  const subscriptions = await em.find(SubscriptionEntity, {
-    user: userId,
-    isActive: true,
-    isArchived: false,
-  });
+  const subscriptions = await em.find(
+    SubscriptionEntity,
+    {
+      user: userId,
+      isActive: true,
+      isArchived: false,
+    },
+    {
+      populate: ['category'],
+    }
+  );
 
   // Get all categories
   const categories = await em.find(CategoryEntity, {});
@@ -99,22 +105,27 @@ export const GET = apiHandler(async () => {
   // Calculate totals per category
   subscriptions.forEach((sub) => {
     let monthly = 0;
+    const amount = Number(sub.amount) || 0;
+    const cycle = (sub.billingCycle || 'monthly').toLowerCase();
 
-    switch (sub.billingCycle) {
+    switch (cycle) {
       case 'daily':
-        monthly = sub.amount * 30.44; // Average month
+        monthly = amount * 30.44; // Average month
         break;
       case 'weekly':
-        monthly = (sub.amount * 52) / 12;
+        monthly = (amount * 52) / 12;
         break;
       case 'monthly':
-        monthly = sub.amount;
+        monthly = amount;
         break;
       case 'quarterly':
-        monthly = sub.amount / 3;
+        monthly = amount / 3;
         break;
       case 'yearly':
-        monthly = sub.amount / 12;
+        monthly = amount / 12;
+        break;
+      default:
+        monthly = amount;
         break;
     }
 

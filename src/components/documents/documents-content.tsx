@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { Plus, Filter, AlertTriangle, FolderOpen, CheckCircle } from 'lucide-react';
 import { PageHeader } from '@/components/shared/page-header';
 import { StatCard } from '@/components/shared/stat-card';
@@ -44,6 +45,7 @@ export function DocumentsContent() {
     deleteDocument,
   } = useDocuments();
 
+  const router = useRouter();
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebounce(search, 500);
   const [typeFilter, setTypeFilter] = useState<string>('all');
@@ -268,6 +270,7 @@ export function DocumentsContent() {
               document={doc}
               onEdit={() => handleOpenEdit(doc)}
               onDelete={() => setDeletingId(doc.id)}
+              onClick={(id) => router.push(`/documents/${id}`)}
             />
           ))}
         </div>

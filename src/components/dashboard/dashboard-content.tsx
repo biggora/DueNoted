@@ -33,12 +33,12 @@ export function DashboardContent() {
         {/* Left Column - Critical Alerts + Notification Feed */}
         <div className="space-y-6">
           <NotificationFeed />
-          {/* Spending Chart */}
-          <CategoryChart />
         </div>
 
         <div className="space-y-6">
           <SpendingOverview />
+          {/* Spending Chart */}
+          <CategoryChart />
         </div>
 
         {/* Right Column - Sidebar widgets */}

@@ -12,7 +12,7 @@ import { format, differenceInDays, startOfDay } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { StatusBadge } from '@/components/shared/status-badge';
 import { ConfirmationDialog } from '@/components/shared/confirmation-dialog';
-import { getDocumentUIConfig } from '@/config';
+import { getDocumentUIConfig, getDocumentTypeLabelKey } from '@/config';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DocumentForm } from '@/components/forms/document-form';
 import { useLocale } from '@/providers/locale-provider';
@@ -140,8 +140,8 @@ export default function DocumentDetailsPage() {
             <div className="flex items-center gap-2 mt-1">
               <span className="capitalize px-2 py-0.5 rounded-full bg-muted text-xs font-semibold">
                 {document.type === 'custom'
-                  ? document.customType
-                  : t(`documents.${document.type}`, document.type.replace('_', ' '))}
+                  ? document.customType || t('documents.custom')
+                  : t(getDocumentTypeLabelKey(document.type))}
               </span>
               <StatusBadge daysUntil={daysUntil} label={statusLabel} type="document" />
             </div>

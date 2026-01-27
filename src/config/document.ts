@@ -83,6 +83,11 @@ export function getDocumentUIConfig(type: string) {
   return DOCUMENT_UI_CONFIG[type] || DOCUMENT_UI_CONFIG[DocumentTypes.CUSTOM];
 }
 
+export function getDocumentTypeLabelKey(type: string) {
+  const option = DOCUMENT_TYPE_OPTIONS.find((opt) => opt.value === type);
+  return option ? option.labelKey : 'documents.custom';
+}
+
 export const DOCUMENT_TYPE_OPTIONS = [
   { value: DocumentTypes.PASSPORT, labelKey: 'documents.passport' },
   { value: DocumentTypes.VISA, labelKey: 'documents.visa' },

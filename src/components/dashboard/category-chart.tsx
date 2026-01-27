@@ -38,7 +38,7 @@ const CHART_TYPES: { type: ChartType; icon: typeof PieChart; label: string }[] =
 export function CategoryChart() {
   const [hasMounted, setHasMounted] = useState(false);
   const { categoryStats, isLoadingCategoryStats: isLoading, refreshCategoryStats } = useDashboard();
-  const [chartType, setChartType] = useState<ChartType>('bar');
+  const [chartType, setChartType] = useState<ChartType>('pie');
   const { t, locale } = useLocale();
   const { user } = useAuth();
 

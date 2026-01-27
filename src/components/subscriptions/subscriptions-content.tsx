@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { useSubscriptions, Subscription } from '@/hooks/use-subscriptions';
 import { useCategories, Category } from '@/hooks/use-categories';
 import { useDebounce } from '@/hooks/use-debounce';
@@ -32,6 +33,7 @@ import { ITEMS_PER_PAGE } from '@/lib/constants';
 import { useCurrencyFormat } from '@/hooks/use-currency-format';
 
 export function SubscriptionsContent() {
+  const router = useRouter();
   const { t } = useLocale();
   const { formatCurrency } = useCurrencyFormat();
   const { user } = useAuth();
@@ -296,6 +298,7 @@ export function SubscriptionsContent() {
               onArchive={() => setArchivingId(sub.id)}
               onRestore={() => setRestoringId(sub.id)}
               onMarkAsPaid={handleMarkAsPaid}
+              onClick={(id) => router.push(`/subscriptions/${id}`)}
             />
           ))}
         </div>

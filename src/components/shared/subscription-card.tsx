@@ -22,6 +22,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useLocale } from '@/providers/locale-provider';
+import { cn } from '@/lib/utils';
 
 interface SubscriptionCardProps {
   subscription: Subscription;
@@ -30,6 +31,7 @@ interface SubscriptionCardProps {
   onArchive?: (id: string) => void;
   onRestore?: (id: string) => void;
   onMarkAsPaid?: (id: string) => void;
+  onClick?: (id: string) => void;
 }
 
 export function SubscriptionCard({
@@ -39,6 +41,7 @@ export function SubscriptionCard({
   onArchive,
   onRestore,
   onMarkAsPaid,
+  onClick,
 }: SubscriptionCardProps) {
   const { t, dateFnsLocale } = useLocale();
   const nextDate = new Date(subscription.nextBillingDate);
@@ -54,7 +57,13 @@ export function SubscriptionCard({
   }
 
   return (
-    <Card className="premium-card relative group overflow-hidden">
+    <Card
+      className={cn(
+        'premium-card relative group overflow-hidden transition-all hover:shadow-lg',
+        onClick && 'cursor-pointer active:scale-[0.98]'
+      )}
+      onClick={() => onClick?.(subscription.id)}
+    >
       {/* Subtle gradient top accent */}
       <div
         className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-teal-500 via-cyan-500 to-teal-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
@@ -64,7 +73,7 @@ export function SubscriptionCard({
         {/* Header */}
         <div className="flex items-start justify-between mb-3">
           <div className="flex-1">
-            <h3 className="font-bold text-foreground text-lg mb-1 group-hover:text-primary transition-colors">
+            <h3 className="flex flex-row font-bold text-foreground text-lg mb-1 group-hover:text-primary transition-colors">
               {subscription.name}
               {subscription.isArchived && (
                 <span className="ml-2 text-xs font-normal px-2 py-0.5 rounded-full bg-muted text-muted-foreground uppercase tracking-wider">
@@ -75,17 +84,17 @@ export function SubscriptionCard({
               {!subscription.isArchived &&
                 onMarkAsPaid &&
                 UrgencyRules.subscription(daysUntil, subscription.billingCycle) !== 'normal' && (
-                  <div>
+                  <div className="ml-2">
                     <Button
                       variant="ghost"
-                      className="text-primary hover:text-primary"
+                      className="text-primary hover:text-primary h-7 py-1"
                       onClick={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
                         onMarkAsPaid(subscription.id);
                       }}
                     >
-                      <CheckCircle className="w-4 h-4 mr-2 group-hover/paid:scale-110 transition-transform" />
+                      <CheckCircle className="w-4 h-4 pt-0 group-hover/paid:scale-110 transition-transform" />
                       {t('subscriptions.markAsPaid', 'Mark as Paid')}
                     </Button>
                   </div>

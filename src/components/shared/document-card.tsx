@@ -14,7 +14,7 @@ import { format, differenceInDays, startOfDay } from 'date-fns';
 import { StatusBadge } from './status-badge';
 import { useLocale } from '@/providers/locale-provider';
 import { cn } from '@/lib/utils';
-import { getDocumentUIConfig } from '@/config';
+import { getDocumentUIConfig, getDocumentTypeLabelKey } from '@/config';
 
 interface DocumentCardProps {
   document: Document;
@@ -30,6 +30,7 @@ export function DocumentCard({ document, onEdit, onDelete, onClick: _onClick }: 
     startOfDay(new Date())
   );
   const { icon: Icon, colorClass: iconColor } = getDocumentUIConfig(document.type);
+  const typeLabelKey = getDocumentTypeLabelKey(document.type);
 
   let statusLabel = '';
   if (daysUntil < 0) {
@@ -41,12 +42,16 @@ export function DocumentCard({ document, onEdit, onDelete, onClick: _onClick }: 
   }
 
   const displayType =
-    document.type === 'custom'
-      ? document.customType
-      : t(`documents.${document.type}`, document.type.replace('_', ' '));
+    document.type === 'custom' ? document.customType || t('documents.custom') : t(typeLabelKey);
 
   return (
-    <Card className="premium-card relative group overflow-hidden">
+    <Card
+      className={cn(
+        'premium-card relative group overflow-hidden transition-all hover:shadow-lg',
+        _onClick && 'cursor-pointer active:scale-[0.98]'
+      )}
+      onClick={() => _onClick?.(document.id)}
+    >
       {/* Subtle gradient top accent */}
       <div
         className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-teal-500 via-cyan-500 to-teal-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300"

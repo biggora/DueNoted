@@ -32,7 +32,14 @@ interface UpcomingEvent {
  *     tags:
  *       - Stats
  *     summary: Get upcoming events
- *     description: Get top 5 upcoming events (subscriptions and documents) sorted by date
+ *     description: Get upcoming events (subscriptions and documents) sorted by date
+ *     parameters:
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 5
+ *         description: Number of items to return
  *     responses:
  *       200:
  *         description: Upcoming events retrieved successfully
@@ -79,7 +86,10 @@ interface UpcomingEvent {
  *       401:
  *         description: Unauthorized
  */
-export const GET = apiHandler(async () => {
+export const GET = apiHandler(async (req) => {
+  const { searchParams } = new URL(req.url);
+  const limit = parseInt(searchParams.get('limit') || '5', 10);
+
   const headersList = await headers();
   const userId = headersList.get('x-user-id');
 
@@ -162,8 +172,8 @@ export const GET = apiHandler(async () => {
   // Sort by daysUntil (ascending - closest first)
   upcomingEvents.sort((a, b) => a.daysUntil - b.daysUntil);
 
-  // Return top 5
-  const result = upcomingEvents.slice(0, 5);
+  // Return based on limit
+  const result = upcomingEvents.slice(0, limit);
 
   return NextResponse.json({
     success: true,

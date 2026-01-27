@@ -16,8 +16,8 @@ export function SpendingOverview() {
   const monthlyTotal = stats?.monthlyTotal || 0;
 
   const sortedCategories = [...categoryStats]
-    .sort((a, b) => b.monthlyTotal - a.monthlyTotal)
-    .slice(0, 5);
+    .filter((item) => item.monthlyTotal > 0)
+    .sort((a, b) => b.monthlyTotal - a.monthlyTotal);
 
   const getCategoryName = (item: CategoryStats) => {
     return item.isSystem
