@@ -96,6 +96,8 @@ export function DataView({
                 size="icon"
                 className="h-8 w-8 rounded-md"
                 onClick={() => onViewChange('grid')}
+                aria-label={t('common.gridView', 'Grid view')}
+                title={t('common.gridView', 'Grid view')}
               >
                 <LayoutGrid className="w-4 h-4" />
               </Button>
@@ -104,6 +106,8 @@ export function DataView({
                 size="icon"
                 className="h-8 w-8 rounded-md"
                 onClick={() => onViewChange('list')}
+                aria-label={t('common.listView', 'List view')}
+                title={t('common.listView', 'List view')}
               >
                 <ListIcon className="w-4 h-4" />
               </Button>

@@ -192,7 +192,7 @@ export function NotificationFeed() {
 
   const getDateSubLabel = (dateStr: string) => {
     const date = new Date(dateStr);
-    return format(date, 'MMM d');
+    return format(date, 'EEE');
   };
 
   if (isLoading) {

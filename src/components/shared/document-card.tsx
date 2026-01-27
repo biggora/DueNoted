@@ -25,6 +25,7 @@ interface DocumentCardProps {
 
 export function DocumentCard({ document, onEdit, onDelete, onClick: _onClick }: DocumentCardProps) {
   const { t, dateFnsLocale } = useLocale();
+  const moreLabel = t('actions.more', 'More actions');
   const daysUntil = differenceInDays(
     startOfDay(new Date(document.expiryDate)),
     startOfDay(new Date())
@@ -77,6 +78,8 @@ export function DocumentCard({ document, onEdit, onDelete, onClick: _onClick }: 
                 variant="ghost"
                 size="icon"
                 className="h-8 w-8 -mr-2 text-muted-foreground hover:text-foreground"
+                aria-label={moreLabel}
+                title={moreLabel}
               >
                 <MoreHorizontal className="w-5 h-5" />
               </Button>

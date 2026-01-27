@@ -30,6 +30,11 @@ const PRIORITY_BADGE_VARIANTS = {
 
 export function ReminderItem({ reminder, onToggle, onEdit, onDelete }: ReminderItemProps) {
   const { t, dateFnsLocale } = useLocale();
+  const toggleLabel = reminder.isCompleted
+    ? t('reminders.markIncomplete', 'Mark as incomplete')
+    : t('reminders.markComplete', 'Mark as complete');
+  const editLabel = t('actions.edit', 'Edit');
+  const moreLabel = t('actions.more', 'More actions');
   const daysUntil = differenceInDays(
     startOfDay(new Date(reminder.dueDate)),
     startOfDay(new Date())
@@ -54,6 +59,8 @@ export function ReminderItem({ reminder, onToggle, onEdit, onDelete }: ReminderI
         <button
           onClick={() => onToggle(reminder.id, reminder.isCompleted)}
           className="text-muted-foreground hover:text-primary transition-colors duration-200 shrink-0"
+          aria-label={toggleLabel}
+          title={toggleLabel}
         >
           {reminder.isCompleted ? (
             <CheckCircle2 className="text-success" size={24} />
@@ -108,13 +115,26 @@ export function ReminderItem({ reminder, onToggle, onEdit, onDelete }: ReminderI
         </div>
       </div>
 
-      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200 ml-4 shrink-0">
-        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onEdit(reminder)}>
+      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-200 ml-4 shrink-0">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8"
+          onClick={() => onEdit(reminder)}
+          aria-label={editLabel}
+          title={editLabel}
+        >
           <Pencil size={16} />
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-8 w-8">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              aria-label={moreLabel}
+              title={moreLabel}
+            >
               <MoreVertical size={16} />
             </Button>
           </DropdownMenuTrigger>

@@ -44,6 +44,7 @@ export function SubscriptionCard({
   onClick,
 }: SubscriptionCardProps) {
   const { t, dateFnsLocale } = useLocale();
+  const moreLabel = t('actions.more', 'More actions');
   const nextDate = new Date(subscription.nextBillingDate);
   const daysUntil = differenceInDays(startOfDay(nextDate), startOfDay(new Date()));
 
@@ -107,6 +108,8 @@ export function SubscriptionCard({
                 variant="ghost"
                 size="icon"
                 className="h-8 w-8 -mr-2 text-muted-foreground hover:text-foreground"
+                aria-label={moreLabel}
+                title={moreLabel}
               >
                 <MoreHorizontal className="w-5 h-5" />
               </Button>

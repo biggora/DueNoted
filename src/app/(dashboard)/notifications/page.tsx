@@ -333,6 +333,8 @@ export default function NotificationsPage() {
                                     size="icon"
                                     className="h-8 w-8 text-muted-foreground hover:text-destructive"
                                     onClick={() => setDeletingId(notification.id)}
+                                    aria-label={t('notifications.delete', 'Delete notification')}
+                                    title={t('notifications.delete', 'Delete notification')}
                                   >
                                     <Trash2 className="w-4 h-4" />
                                   </Button>

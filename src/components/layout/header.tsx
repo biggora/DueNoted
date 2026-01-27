@@ -75,8 +75,7 @@ export function Header() {
           className="-ml-1"
           aria-label={t('common.toggleSidebar', 'Toggle Sidebar')}
         />
-        <Separator orientation="vertical" className="mr-2 h-4" />
-        <h1 className="text-sm font-semibold capitalize">{routeTitle}</h1>
+        <span className="sr-only">{routeTitle}</span>
       </div>
       <div className="flex items-center gap-4">
         <CronStatus />
