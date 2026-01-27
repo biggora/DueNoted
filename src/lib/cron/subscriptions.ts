@@ -5,6 +5,7 @@ import { CronStreamStats } from './types';
 import { subDays, isAfter, differenceInDays, format } from 'date-fns';
 import { sendEmail, isEmailConfiguredAsync } from '@/lib/email';
 import { getReminderEmailTemplate } from '@/app/email-templates/reminder';
+import { sendAppriseNotification } from '@/lib/apprise';
 
 const DEFAULT_LEAD_TIME = 7;
 
@@ -87,6 +88,17 @@ export async function processSubscriptions(em: EntityManager): Promise<CronStrea
             text: emailTemplate.text,
           });
         }
+
+        // Send Apprise
+        await sendAppriseNotification(
+          `Продление подписки: ${sub.name}`,
+          `Подписка ${sub.name} будет продлена ${format(targetDate, 'dd.MM.yyyy')} (${daysUntil} дн.)`,
+          type === NotificationType.DANGER
+            ? 'failure'
+            : type === NotificationType.WARNING
+              ? 'warning'
+              : 'info'
+        );
 
         // Update State
         sub.lastReminderSentAt = now;

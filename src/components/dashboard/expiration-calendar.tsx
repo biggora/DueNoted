@@ -5,7 +5,8 @@ import { ChevronLeft, ChevronRight, Calendar } from 'lucide-react';
 import ContentBlock from '@/components/ui/content-block';
 import { useLocale } from '@/providers/locale-provider';
 import { Skeleton } from '@/components/ui/skeleton';
-import { cn } from '@/lib/utils';
+import { cn, capitalize } from '@/lib/utils';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import {
   format,
   startOfMonth,
@@ -34,18 +35,26 @@ export function ExpirationCalendar() {
 
   // Create a map of dates with events
   const eventDates = useMemo(() => {
-    const map = new Map<string, { count: number; urgency: 'danger' | 'warning' | 'success' }>();
+    const map = new Map<
+      string,
+      {
+        count: number;
+        urgency: 'danger' | 'warning' | 'success';
+        titles: string[];
+      }
+    >();
     events.forEach((event) => {
       const dateKey = format(new Date(event.targetDate), 'yyyy-MM-dd');
       const existing = map.get(dateKey);
       if (existing) {
         existing.count++;
+        existing.titles.push(event.name);
         // Keep the most urgent status
         if (event.urgency === 'danger' || existing.urgency !== 'danger') {
           existing.urgency = event.urgency;
         }
       } else {
-        map.set(dateKey, { count: 1, urgency: event.urgency });
+        map.set(dateKey, { count: 1, urgency: event.urgency, titles: [event.name] });
       }
     });
     return map;
@@ -64,7 +73,9 @@ export function ExpirationCalendar() {
   const weekDays = useMemo(() => {
     const baseDate = startOfWeek(new Date(), { locale: dateFnsLocale });
     return Array.from({ length: 7 }).map((_, i) =>
-      format(addDays(baseDate, i), 'eeeeee', { locale: dateFnsLocale })
+      capitalize(
+        format(addDays(baseDate, i), 'eeeeee', { locale: dateFnsLocale }).replace(/\.$/g, '')
+      )
     );
   }, [dateFnsLocale]);
 
@@ -95,17 +106,17 @@ export function ExpirationCalendar() {
           <button
             onClick={goToPreviousMonth}
             className="p-1.5 rounded-lg hover:bg-muted transition-colors"
-            aria-label="Previous month"
+            aria-label={t('common.prevMonth', 'Previous month')}
           >
             <ChevronLeft className="w-4 h-4 text-muted-foreground" />
           </button>
           <span className="text-sm font-semibold text-foreground capitalize">
-            {format(currentMonth, 'MMMM yyyy', { locale: dateFnsLocale })}
+            {capitalize(format(currentMonth, 'MMMM yyyy', { locale: dateFnsLocale }))}
           </span>
           <button
             onClick={goToNextMonth}
             className="p-1.5 rounded-lg hover:bg-muted transition-colors"
-            aria-label="Next month"
+            aria-label={t('common.nextMonth', 'Next month')}
           >
             <ChevronRight className="w-4 h-4 text-muted-foreground" />
           </button>
@@ -148,11 +159,10 @@ export function ExpirationCalendar() {
             textClass = 'text-white';
           }
 
-          return (
+          const dayCell = (
             <div
-              key={index}
               className={cn(
-                'relative w-8 h-8 flex items-center justify-center text-sm rounded-full transition-colors',
+                'relative w-8 h-8 flex items-center justify-center text-sm rounded-full transition-colors cursor-default',
                 bgClass,
                 !bgClass && 'hover:bg-muted',
                 textClass
@@ -160,6 +170,40 @@ export function ExpirationCalendar() {
             >
               {format(day, 'd')}
             </div>
+          );
+
+          if (!eventData) {
+            return <div key={index}>{dayCell}</div>;
+          }
+
+          return (
+            <Tooltip key={index}>
+              <TooltipTrigger asChild>{dayCell}</TooltipTrigger>
+              <TooltipContent className="flex flex-col gap-1 p-2 min-w-[120px]">
+                <p className="font-bold border-b border-border/20 pb-1 mb-1">
+                  {isCurrentDay
+                    ? t('dashboard.today', 'Today')
+                    : capitalize(format(day, 'PPP', { locale: dateFnsLocale }).replace(/\.$/g, ''))}
+                </p>
+                <ul className="text-xs space-y-1">
+                  {eventData.titles.map((title, i) => (
+                    <li key={i} className="flex items-center gap-2">
+                      <div
+                        className={cn(
+                          'w-1.5 h-1.5 rounded-full shrink-0',
+                          eventData.urgency === 'danger'
+                            ? 'bg-red-500'
+                            : eventData.urgency === 'warning'
+                              ? 'bg-yellow-500'
+                              : 'bg-blue-500'
+                        )}
+                      />
+                      <span className="truncate">{title}</span>
+                    </li>
+                  ))}
+                </ul>
+              </TooltipContent>
+            </Tooltip>
           );
         })}
       </div>

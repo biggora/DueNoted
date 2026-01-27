@@ -9,7 +9,6 @@ import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import { useDashboard } from '@/hooks/use-dashboard';
 import ContentBlock from '@/components/ui/content-block';
-import { EmptyState } from '@/components/shared/empty-state';
 
 type AlertType = 'urgent' | 'warning' | 'overdue';
 
@@ -189,23 +188,7 @@ export function CriticalAlerts() {
   }
 
   if (alerts.length === 0) {
-    return (
-      <ContentBlock
-        title={t('dashboard.criticalAlerts', 'Critical Alerts')}
-        icon={<AlertTriangle className="h-5 w-5" />}
-      >
-        <EmptyState
-          title={t('dashboard.noCriticalAlerts', 'No critical alerts')}
-          description={t(
-            'dashboard.noCriticalAlertsDesc',
-            'Everything looks good. No renewals or expirations need immediate attention.'
-          )}
-          icon={AlertTriangle}
-          compact
-          className="border-none shadow-none"
-        />
-      </ContentBlock>
-    );
+    return null;
   }
 
   return (

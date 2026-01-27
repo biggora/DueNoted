@@ -3,11 +3,12 @@
 import { useEffect } from 'react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Download, Loader2, Mail, Webhook, Bell, RotateCw } from 'lucide-react';
+import { Download, Loader2, Mail, Webhook, Bell, RotateCw, MessageSquare } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { SmtpConfigForm } from '@/components/forms/smtp-config-form';
 import { WebhookConfigForm } from '@/components/forms/webhook-config-form';
 import { ReminderDefaultsForm } from '@/components/forms/reminder-defaults-form';
+import { AppriseConfigForm } from '@/components/forms/apprise-config-form';
 import { ImportDataForm } from '@/components/settings/import-data-form';
 import ContentBlock from '@/components/ui/content-block';
 import { useLocale } from '@/providers/locale-provider';
@@ -17,6 +18,7 @@ import { PageHeader } from '@/components/shared/page-header';
 import { useSettings } from '@/hooks/use-settings';
 import { SmtpConfigFormProps } from '@/components/forms/smtp-config-form';
 import { WebhookConfigFormProps } from '@/components/forms/webhook-config-form';
+import { AppriseConfigFormProps } from '@/components/forms/apprise-config-form';
 
 export default function AdminSettingsPage() {
   const { t } = useLocale();
@@ -60,6 +62,10 @@ export default function AdminSettingsPage() {
               <Webhook className="h-4 w-4 mr-2" />
               {t('admin.webhook.title', 'Webhook')}
             </TabsTrigger>
+            <TabsTrigger value="apprise">
+              <MessageSquare className="h-4 w-4 mr-2" />
+              {t('admin.apprise.title', 'Apprise')}
+            </TabsTrigger>
             <TabsTrigger value="reminder-defaults">
               <Bell className="h-4 w-4 mr-2" />
               {t('admin.reminderDefaults.title', 'Reminders')}
@@ -95,6 +101,24 @@ export default function AdminSettingsPage() {
               <WebhookConfigForm
                 initialData={
                   adminSettings.webhook as unknown as WebhookConfigFormProps['initialData']
+                }
+                onSave={fetchAdminSettings}
+              />
+            </ContentBlock>
+          </TabsContent>
+
+          <TabsContent value="apprise">
+            <ContentBlock
+              icon={<MessageSquare className="h-5 w-5" />}
+              title={t('admin.apprise.title', 'Apprise Configuration')}
+              description={t(
+                'admin.apprise.desc',
+                'Apprise API configuration for sending multi-platform notifications.'
+              )}
+            >
+              <AppriseConfigForm
+                initialData={
+                  adminSettings.apprise as unknown as AppriseConfigFormProps['initialData']
                 }
                 onSave={fetchAdminSettings}
               />

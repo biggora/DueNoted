@@ -7,6 +7,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Document } from '@/hooks/use-documents';
@@ -95,7 +96,11 @@ export function DocumentCard({ document, onEdit, onDelete, onClick: _onClick }: 
                 <Pencil className="w-4 h-4 mr-2" />
                 {t('actions.edit', 'Edit')}
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => onDelete(document.id)} className="text-destructive">
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onClick={() => onDelete(document.id)}
+                className="text-destructive focus:text-destructive"
+              >
                 <Trash2 className="w-4 h-4 mr-2" />
                 {t('actions.delete', 'Delete')}
               </DropdownMenuItem>

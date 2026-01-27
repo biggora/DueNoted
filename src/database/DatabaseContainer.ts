@@ -14,6 +14,7 @@ import { logger } from '@/lib/logger';
  */
 export class DatabaseContainer {
   private static instance: DatabaseContainer | null = null;
+  private static initializationPromise: Promise<DatabaseContainer> | null = null;
 
   private orm: MikroORM;
   private config: ConnectionConfig;
@@ -29,49 +30,73 @@ export class DatabaseContainer {
    * Initialize database container
    */
   static async initialize(config?: ConnectionConfig): Promise<DatabaseContainer> {
-    if (DatabaseContainer.instance) {
+    const globalForDb = globalThis as unknown as {
+      databaseContainerInstance: DatabaseContainer | null;
+    };
+
+    if (globalForDb.databaseContainerInstance) {
+      DatabaseContainer.instance = globalForDb.databaseContainerInstance;
       return DatabaseContainer.instance;
     }
 
-    const connectionConfig = config || parseConnectionConfig();
-    const mikroOrmConfig = await DatabaseFactory.createConfig(connectionConfig);
+    if (DatabaseContainer.initializationPromise) {
+      return DatabaseContainer.initializationPromise;
+    }
 
-    const orm = await MikroORM.init(mikroOrmConfig);
+    DatabaseContainer.initializationPromise = (async () => {
+      try {
+        const connectionConfig = config || parseConnectionConfig();
+        const mikroOrmConfig = await DatabaseFactory.createConfig(connectionConfig);
 
-    // Run migrations automatically
-    try {
-      const migrator = orm.getMigrator();
-      const pending = await migrator.getPendingMigrations();
-      if (pending.length > 0) {
-        logger.info(`Running ${pending.length} pending migrations...`);
-        await migrator.up();
-        logger.info('Migrations completed successfully');
+        const orm = await MikroORM.init(mikroOrmConfig);
+
+        // Run migrations automatically
+        try {
+          const migrator = orm.getMigrator();
+          const pending = await migrator.getPendingMigrations();
+          if (pending.length > 0) {
+            logger.info(`Running ${pending.length} pending migrations...`);
+            await migrator.up();
+            logger.info('Migrations completed successfully');
+          }
+        } catch (error) {
+          logger.error({ error }, 'Migration error');
+        }
+
+        // Run default seeder after initialization
+        try {
+          const seeder = orm.getSeeder();
+          await seeder.seed(DatabaseSeeder);
+          logger.info('Default seeder completed successfully');
+        } catch (error) {
+          logger.error({ error }, 'Seeder error');
+        }
+
+        const instance = new DatabaseContainer(orm, connectionConfig);
+        DatabaseContainer.instance = instance;
+        globalForDb.databaseContainerInstance = instance;
+
+        return instance;
+      } finally {
+        DatabaseContainer.initializationPromise = null;
       }
-    } catch (error) {
-      logger.error({ error }, 'Migration error');
-      // Don't throw - allow app to start even if migrations fail
-      // Admin can run migrations manually
-    }
+    })();
 
-    // Run default seeder after initialization
-    try {
-      const seeder = orm.getSeeder();
-      await seeder.seed(DatabaseSeeder);
-      logger.info('Default seeder completed successfully');
-    } catch (error) {
-      logger.error({ error }, 'Seeder error');
-      // Don't throw - allow app to start even if seeder fails
-    }
-
-    DatabaseContainer.instance = new DatabaseContainer(orm, connectionConfig);
-
-    return DatabaseContainer.instance;
+    return DatabaseContainer.initializationPromise;
   }
 
   /**
    * Get singleton instance
    */
   static getInstance(): DatabaseContainer {
+    const globalForDb = globalThis as unknown as {
+      databaseContainerInstance: DatabaseContainer | null;
+    };
+
+    if (globalForDb.databaseContainerInstance) {
+      DatabaseContainer.instance = globalForDb.databaseContainerInstance;
+    }
+
     if (!DatabaseContainer.instance) {
       throw new Error('DatabaseContainer not initialized. Call initialize() first.');
     }

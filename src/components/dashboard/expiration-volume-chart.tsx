@@ -38,7 +38,7 @@ export function ExpirationVolumeChart() {
       }).length;
 
       weeks.push({
-        label: `Week ${i + 1}`,
+        label: t('dashboard.weekNum', { num: i + 1 }, `Week ${i + 1}`),
         count,
         maxCount: 0,
       });
@@ -49,7 +49,7 @@ export function ExpirationVolumeChart() {
     weeks.forEach((w) => (w.maxCount = maxCount));
 
     return weeks;
-  }, [events]);
+  }, [events, t]);
 
   if (isLoading) {
     return (

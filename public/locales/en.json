@@ -17,7 +17,9 @@
     "subscription": "Subscription",
     "document": "Document",
     "appSlogan": "manage your life",
-    "loading": "Loading..."
+    "loading": "Loading...",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month"
   },
   "currencies": {
     "RUB": "RUB - Russian Ruble",
@@ -48,10 +50,14 @@
   },
   "dashboard": {
     "welcome": "Welcome to DueNoted.",
+    "welcomeToDueNoted": "Welcome to DueNoted.",
     "upcoming": "Upcoming Events",
     "spending": "Total Spending",
     "monthly": "Month",
     "yearly": "Year",
+    "month": "Month",
+    "year": "Year",
+    "allValid": "All documents valid",
     "quickAdd": "Quick Add",
     "addNewItem": "Add New Item",
     "trackRecurring": "Track recurring payments",
@@ -78,7 +84,24 @@
     "viewNotifications": "View Notifications",
     "upcomingDeadlines": "Upcoming Deadlines",
     "nextItems": "Next Items",
-    "spendingTrend": "Spending Trend"
+    "spendingTrend": "Spending Trend",
+    "spendingSavings": "Spending & Savings",
+    "totalMonthlySpending": "Total Monthly Spending",
+    "trend": "Trend",
+    "savingsOpportunity": "Savings Opportunity",
+    "potentialSavings": "Potential Savings",
+    "reviewUnused": "Review unused subscriptions and negotiate renewals.",
+    "expirationVolume": "30-Day Expiration Volume",
+    "weekNum": "Week {num}",
+    "expirationOutlook": "Expiration Outlook",
+    "notificationFeed": "Notification Feed",
+    "urgent": "Urgent",
+    "warning": "Warning",
+    "info": "Info",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "noUpcomingEventsDesc": "You have no upcoming payments or expirations in the next 30 days.",
+    "noEvents": "No events"
   },
   "subscriptions": {
     "title": "Subscriptions",
@@ -529,6 +552,22 @@
       "testFailed": "Failed: {error}",
       "saveSuccess": "Webhook settings saved successfully",
       "saveFailed": "Failed to save webhook settings"
+    },
+    "apprise": {
+      "title": "Apprise",
+      "desc": "Apprise API configuration for sending multi-platform notifications.",
+      "apiUrl": "Apprise API URL",
+      "serviceUrls": "Apprise Service URLs",
+      "saveSuccess": "Apprise settings saved successfully",
+      "saveFailed": "Failed to save Apprise settings",
+      "testSuccess": "Test notification sent successfully (HTTP {statusCode})",
+      "testFailed": "Failed: {error}",
+      "active": "Active",
+      "enableApprise": "Enable Apprise Notifications",
+      "urlHint": "The notify endpoint of your Apprise API instance",
+      "urlsHint": "Comma-separated list of Apprise service URLs",
+      "testing": "Testing...",
+      "sendTest": "Send Test"
     },
     "integrations": {
       "title": "Integrations",

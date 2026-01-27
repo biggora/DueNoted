@@ -22,6 +22,10 @@ vi.mock('@/lib/email', () => ({
   isEmailConfiguredAsync: vi.fn(() => Promise.resolve(true)),
 }));
 
+vi.mock('@/lib/apprise', () => ({
+  sendAppriseNotification: vi.fn(() => Promise.resolve({ success: true })),
+}));
+
 describe('processSubscriptions', () => {
   beforeEach(() => {
     vi.resetAllMocks();
@@ -54,6 +58,7 @@ describe('processSubscriptions', () => {
       id: 'sub-1',
       name: 'Netflix',
       isActive: true,
+      isArchived: false,
       nextBillingDate: nextBilling,
       reminderLeadTime: 7, // Default
       lastReminderSentAt: null, // Never sent
@@ -96,6 +101,7 @@ describe('processSubscriptions', () => {
       id: 'sub-idempotent',
       name: 'Spotify',
       isActive: true,
+      isArchived: false,
       nextBillingDate: nextBilling,
       reminderLeadTime: 7,
       lastReminderSentAt: lastSent, // Already sent inside window
@@ -131,6 +137,7 @@ describe('processSubscriptions', () => {
       id: 'sub-early',
       name: 'Spotify',
       isActive: true,
+      isArchived: false,
       nextBillingDate: nextBilling,
       reminderLeadTime: 7,
       lastReminderSentAt: null,
@@ -167,6 +174,7 @@ describe('processSubscriptions', () => {
       id: 'sub-recur',
       name: 'Monthly Sub',
       isActive: true,
+      isArchived: false,
       nextBillingDate: nextBilling,
       reminderLeadTime: 7,
       lastReminderSentAt: lastSent, // Sent long ago (valid for checking again)

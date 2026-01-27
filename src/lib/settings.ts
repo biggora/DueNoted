@@ -13,6 +13,12 @@ export interface SmtpConfig extends EmailConfig {
   enabled: boolean;
 }
 
+export interface AppriseConfig {
+  enabled: boolean;
+  url: string;
+  urls: string;
+}
+
 export interface ReminderDefaults {
   subscription: {
     leadTime: number;
@@ -168,6 +174,33 @@ export async function getWebhookConfig(): Promise<WebhookConfig | null> {
 }
 
 /**
+ * Get apprise configuration from database
+ */
+export async function getAppriseConfig(): Promise<AppriseConfig | null> {
+  const settings = await getSettingsByPrefix('apprise_');
+
+  const enabled = settings.enabled === 'true';
+
+  if (!enabled) {
+    return null;
+  }
+
+  const url = settings.url || '';
+  const urls = settings.urls || '';
+
+  // Validate required fields
+  if (!url) {
+    return null;
+  }
+
+  return {
+    enabled,
+    url,
+    urls,
+  };
+}
+
+/**
  * Check if SMTP is configured in database
  */
 export async function isSmtpConfiguredInDb(): Promise<boolean> {
@@ -180,6 +213,14 @@ export async function isSmtpConfiguredInDb(): Promise<boolean> {
  */
 export async function isWebhookConfigured(): Promise<boolean> {
   const config = await getWebhookConfig();
+  return config !== null && config.enabled;
+}
+
+/**
+ * Check if apprise is configured
+ */
+export async function isAppriseConfigured(): Promise<boolean> {
+  const config = await getAppriseConfig();
   return config !== null && config.enabled;
 }
 

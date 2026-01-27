@@ -26,6 +26,8 @@ export function useSettings() {
   const testSmtpConfig = useSettingsStore((state) => state.testSmtpConfig);
   const updateWebhookConfig = useSettingsStore((state) => state.updateWebhookConfig);
   const testWebhookConfig = useSettingsStore((state) => state.testWebhookConfig);
+  const updateAppriseConfig = useSettingsStore((state) => state.updateAppriseConfig);
+  const testAppriseConfig = useSettingsStore((state) => state.testAppriseConfig);
   const updateIntegration = useSettingsStore((state) => state.updateIntegration);
   const checkCronStatus = useSettingsStore((state) => state.checkCronStatus);
   const fetchAdminSettings = useSettingsStore((state) => state.fetchAdminSettings);
@@ -51,6 +53,8 @@ export function useSettings() {
     testSmtpConfig,
     updateWebhookConfig,
     testWebhookConfig,
+    updateAppriseConfig,
+    testAppriseConfig,
     updateIntegration,
     cronStatus,
     checkCronStatus,

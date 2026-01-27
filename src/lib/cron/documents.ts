@@ -6,6 +6,7 @@ import { subDays, isAfter, differenceInDays, format } from 'date-fns';
 import { sendEmail, isEmailConfiguredAsync } from '@/lib/email';
 import { getReminderEmailTemplate } from '@/app/email-templates/reminder';
 import { getDocumentLeadTimeDays, DocumentReminderLeadTime } from '@/config/reminder';
+import { sendAppriseNotification } from '@/lib/apprise';
 import { t } from '@/lib/i18n';
 
 const DEFAULT_LEAD_TIME_DAYS = 7;
@@ -95,6 +96,33 @@ export async function processDocuments(em: EntityManager): Promise<CronStreamSta
             text: emailTemplate.text,
           });
         }
+
+        // Send Apprise
+        const appriseTitle = t(
+          'notifications.cron.documentExpiringTitle',
+          doc.user.locale as 'en' | 'ru',
+          {
+            name: doc.name,
+          }
+        );
+        const appriseMessage = t(
+          'notifications.cron.documentExpiringMessage',
+          doc.user.locale as 'en' | 'ru',
+          {
+            name: doc.name,
+            date: formattedDate,
+            days: daysUntil,
+          }
+        );
+        await sendAppriseNotification(
+          appriseTitle,
+          appriseMessage,
+          type === NotificationType.DANGER
+            ? 'failure'
+            : type === NotificationType.WARNING
+              ? 'warning'
+              : 'info'
+        );
 
         // Update State
         doc.lastReminderSentAt = now;

@@ -98,17 +98,17 @@ export function ReminderCalendar({ reminders, onToggle, onEdit }: ReminderCalend
   return (
     <div className="grid lg:grid-cols-[1fr_350px] gap-6">
       <div className="glass-card p-5">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+          <h3 className="text-2xl font-bold tracking-tight text-foreground">
             {format(currentMonth, 'MMMM yyyy', {
               locale: dateFnsLocale,
             })}
           </h3>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-2 bg-muted/50 p-1 rounded-xl">
             <Button
-              variant="outline"
-              size="icon"
-              className="h-8 w-8"
+              variant="ghost"
+              size="icon-sm"
+              className="rounded-lg h-8 w-8"
               onClick={() => {
                 const prev = new Date(currentMonth);
                 prev.setMonth(prev.getMonth() - 1);
@@ -118,9 +118,9 @@ export function ReminderCalendar({ reminders, onToggle, onEdit }: ReminderCalend
               <ChevronLeft className="h-4 w-4" />
             </Button>
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
-              className="h-8"
+              className="h-8 px-4 font-semibold text-xs"
               onClick={() => {
                 setCurrentMonth(new Date());
                 setSelectedDate(new Date());
@@ -129,9 +129,9 @@ export function ReminderCalendar({ reminders, onToggle, onEdit }: ReminderCalend
               {t('reminders.calendar.today', 'Today')}
             </Button>
             <Button
-              variant="outline"
-              size="icon"
-              className="h-8 w-8"
+              variant="ghost"
+              size="icon-sm"
+              className="rounded-lg h-8 w-8"
               onClick={() => {
                 const next = new Date(currentMonth);
                 next.setMonth(next.getMonth() + 1);
@@ -150,16 +150,19 @@ export function ReminderCalendar({ reminders, onToggle, onEdit }: ReminderCalend
           month={currentMonth}
           onMonthChange={setCurrentMonth}
           modifiers={modifiers}
+          hideNavigation
           className="w-full"
           classNames={{
+            root: 'w-full',
             months: 'w-full',
             month: 'w-full',
-            table: 'w-full',
-            head_row: 'flex w-full',
-            head_cell: 'flex-1 text-center text-muted-foreground font-normal text-sm',
-            row: 'flex w-full mt-1',
-            cell: 'flex-1 aspect-square relative p-0',
-            day: 'h-full w-full p-0 font-normal aria-selected:opacity-100 rounded-md hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground transition-colors duration-200',
+            month_caption: 'hidden',
+            month_grid: 'w-full border-collapse',
+            weekdays: 'flex w-full mb-6',
+            weekday:
+              'flex-1 text-center text-muted-foreground font-bold text-xs uppercase tracking-widest',
+            week: 'flex w-full gap-2 mt-2',
+            day: 'flex-1 aspect-square relative p-0',
           }}
           components={{
             DayButton: ({ day, modifiers: dayModifiers, ...props }) => {
@@ -171,7 +174,7 @@ export function ReminderCalendar({ reminders, onToggle, onEdit }: ReminderCalend
                 <button
                   {...props}
                   className={cn(
-                    'h-full w-full flex flex-col items-center justify-start p-1 rounded-md transition-colors duration-200',
+                    'h-full w-full flex flex-col items-center justify-center p-1 rounded-md transition-colors duration-200',
                     'hover:bg-accent hover:text-accent-foreground',
                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                     isSelected &&
@@ -180,17 +183,17 @@ export function ReminderCalendar({ reminders, onToggle, onEdit }: ReminderCalend
                     dayModifiers.outside && 'text-muted-foreground opacity-50'
                   )}
                 >
-                  <span className="text-sm">{format(day.date, 'd')}</span>
+                  <span className="text-lg font-semibold">{format(day.date, 'd')}</span>
                   {status && status.total > 0 && (
-                    <div className="flex gap-0.5 mt-1 flex-wrap justify-center">
+                    <div className="flex gap-1 mt-1 flex-wrap justify-center">
                       {status.overdue > 0 && (
-                        <div className="w-1.5 h-1.5 rounded-full bg-destructive" />
+                        <div className="w-2 h-2 rounded-full bg-destructive shadow-sm" />
                       )}
                       {status.pending - status.overdue > 0 && (
-                        <div className="w-1.5 h-1.5 rounded-full bg-warning" />
+                        <div className="w-2 h-2 rounded-full bg-warning shadow-sm" />
                       )}
                       {status.completed > 0 && (
-                        <div className="w-1.5 h-1.5 rounded-full bg-success" />
+                        <div className="w-2 h-2 rounded-full bg-success shadow-sm" />
                       )}
                     </div>
                   )}

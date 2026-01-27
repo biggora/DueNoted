@@ -1,7 +1,7 @@
 import { NotFoundError } from '@/lib/errors';
 import { DocumentEntity } from '@/entities/Document.entity';
 import { BaseService } from '@/database/services/BaseService';
-import { PaginationParams } from '@/database/repositories/BaseRepository';
+import { PaginationParams, RepositoryFactory } from '@/database';
 
 /**
  * Document business logic
@@ -10,10 +10,14 @@ export class DocumentService extends BaseService {
   /**
    * Get document by ID
    */
-  async getDocumentById(id: string, userId: string): Promise<DocumentEntity> {
-    const repos = await this.getRepositories();
+  async getDocumentById(
+    id: string,
+    userId: string,
+    repos?: RepositoryFactory
+  ): Promise<DocumentEntity> {
+    const activeRepos = repos || (await this.getRepositories());
     // @ts-expect-error - populate type compatibility with MikroORM
-    const document = await repos.document.findById(id, { populate: ['user'] });
+    const document = await activeRepos.document.findById(id, { populate: ['user'] });
 
     if (!document) {
       throw new NotFoundError('Document not found');

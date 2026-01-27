@@ -8,6 +8,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
@@ -116,22 +117,12 @@ export function ReminderItem({ reminder, onToggle, onEdit, onDelete }: ReminderI
       </div>
 
       <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-200 ml-4 shrink-0">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-8 w-8"
-          onClick={() => onEdit(reminder)}
-          aria-label={editLabel}
-          title={editLabel}
-        >
-          <Pencil size={16} />
-        </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8"
+              className="h-8 w-8 text-muted-foreground hover:text-foreground"
               aria-label={moreLabel}
               title={moreLabel}
             >
@@ -139,6 +130,11 @@ export function ReminderItem({ reminder, onToggle, onEdit, onDelete }: ReminderI
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={() => onEdit(reminder)}>
+              <Pencil size={14} className="mr-2" /> {editLabel}
+            </DropdownMenuItem>
+
+            <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={() => onDelete(reminder.id)}
               className="text-destructive focus:text-destructive"

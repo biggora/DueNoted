@@ -7,6 +7,7 @@ import { sendEmail, isEmailConfiguredAsync } from '@/lib/email';
 import { getReminderEmailTemplate } from '@/app/email-templates/reminder';
 import { ReminderRepeats } from '@/config';
 import { sendWebhook, createReminderWebhookPayload, isEventEnabled } from '@/lib/webhook';
+import { sendAppriseNotification } from '@/lib/apprise';
 import { logger } from '@/lib/logger';
 
 /**
@@ -182,13 +183,9 @@ export async function processReminders(em: EntityManager): Promise<CronStreamSta
             entityName: reminder.title,
           };
 
-          // Logic from reminder-checker.ts
           const isReminderEventEnabled = await isEventEnabled('reminder');
           if (isReminderEventEnabled) {
-            // Only if enabled globally?
-            // reminder-checker also checks per-reminder webhookUrl
             if (reminder.webhookUrl) {
-              // Direct code copy from checker for direct webhook
               const payload = {
                 ...webhookData,
                 content: `**${title}**\n${message}\nDate: ${format(targetDate, 'dd.MM.yyyy')}`,
@@ -203,6 +200,17 @@ export async function processReminders(em: EntityManager): Promise<CronStreamSta
             }
           }
         }
+
+        // 4. Apprise
+        await sendAppriseNotification(
+          title,
+          message,
+          type === NotificationType.DANGER
+            ? 'failure'
+            : type === NotificationType.WARNING
+              ? 'warning'
+              : 'info'
+        );
 
         // Update State
         reminder.lastReminderSentAt = new Date();

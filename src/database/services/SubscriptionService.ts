@@ -2,7 +2,7 @@ import { ForbiddenError, NotFoundError } from '@/lib/errors';
 import { SubscriptionEntity } from '@/entities/Subscription.entity';
 import { NotifyVia, ReminderEntity, ReminderPriority } from '@/entities/Reminder.entity';
 import { BaseService } from '@/database/services/BaseService';
-import { PaginationParams } from '@/database';
+import { PaginationParams, RepositoryFactory } from '@/database';
 import { calculateNextBillingDate } from '@/lib/billing';
 import { subDays, addDays } from 'date-fns';
 
@@ -13,10 +13,15 @@ export class SubscriptionService extends BaseService {
   /**
    * Get subscription by ID
    */
-  async getSubscriptionById(id: string, userId: string): Promise<SubscriptionEntity> {
-    const repos = await this.getRepositories();
-    // @ts-expect-error - populate type compatibility with MikroORM
-    const subscription = await repos.subscription.findById(id, { populate: ['user'] });
+  async getSubscriptionById(
+    id: string,
+    userId: string,
+    repos?: RepositoryFactory
+  ): Promise<SubscriptionEntity> {
+    const activeRepos = repos || (await this.getRepositories());
+    const subscription = await activeRepos.subscription.findById(id, {
+      populate: ['user'] as never,
+    });
 
     if (!subscription) {
       throw new NotFoundError('Subscription not found');
@@ -191,7 +196,7 @@ export class SubscriptionService extends BaseService {
    */
   async markAsPaid(id: string, userId: string): Promise<SubscriptionEntity> {
     return this.transaction(async (repos) => {
-      const subscription = await this.getSubscriptionById(id, userId);
+      const subscription = await this.getSubscriptionById(id, userId, repos);
 
       // Calculate next billing date based on current nextBillingDate
       // We start from nextBillingDate + 1 day to ensure we get the next one in the cycle

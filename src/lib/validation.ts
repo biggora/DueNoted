@@ -293,11 +293,19 @@ export const webhookConfigSchema = z.object({
   events: z.array(z.enum(['reminder', 'subscription', 'document'])),
 });
 
+export const appriseConfigSchema = z.object({
+  enabled: z.boolean(),
+  url: z.string().optional(),
+  urls: z.string().optional(),
+});
+
 export const adminSettingsSchema = z.object({
   smtp: smtpConfigSchema.optional(),
   webhook: webhookConfigSchema.optional(),
+  apprise: appriseConfigSchema.optional(),
 });
 
 export type SmtpConfigInput = z.infer<typeof smtpConfigSchema>;
 export type WebhookConfigInput = z.infer<typeof webhookConfigSchema>;
+export type AppriseConfigInput = z.infer<typeof appriseConfigSchema>;
 export type AdminSettingsInput = z.infer<typeof adminSettingsSchema>;

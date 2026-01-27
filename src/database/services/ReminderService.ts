@@ -1,7 +1,7 @@
 import { NotFoundError } from '@/lib/errors';
 import { ReminderEntity } from '@/entities/Reminder.entity';
 import { BaseService } from '@/database/services/BaseService';
-import { PaginationParams } from '@/database/repositories/BaseRepository';
+import { PaginationParams, RepositoryFactory } from '@/database';
 
 /**
  * Reminder business logic
@@ -10,10 +10,14 @@ export class ReminderService extends BaseService {
   /**
    * Get reminder by ID
    */
-  async getReminderById(id: string, userId: string): Promise<ReminderEntity> {
-    const repos = await this.getRepositories();
+  async getReminderById(
+    id: string,
+    userId: string,
+    repos?: RepositoryFactory
+  ): Promise<ReminderEntity> {
+    const activeRepos = repos || (await this.getRepositories());
     // @ts-expect-error - populate type compatibility with MikroORM
-    const reminder = await repos.reminder.findById(id, { populate: ['user'] });
+    const reminder = await activeRepos.reminder.findById(id, { populate: ['user'] });
 
     if (!reminder) {
       throw new NotFoundError('Reminder not found');

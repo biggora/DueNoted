@@ -92,14 +92,22 @@ export default function RemindersPage() {
               onValueChange={(v) => setActiveTab(v as 'pending' | 'completed' | 'all')}
               className="w-full sm:w-auto"
             >
-              <TabsList className="grid w-full grid-cols-3 sm:w-[300px]">
-                <TabsTrigger value="pending" className="flex items-center gap-2">
+              <TabsList className="flex flex-wrap h-auto min-h-10 w-full sm:w-auto gap-1 p-1">
+                <TabsTrigger
+                  value="pending"
+                  className="flex-1 sm:flex-initial flex items-center gap-2 px-4"
+                >
                   <Clock className="h-4 w-4" /> {t('reminders.activeTab', 'Active')}
                 </TabsTrigger>
-                <TabsTrigger value="completed" className="flex items-center gap-2">
+                <TabsTrigger
+                  value="completed"
+                  className="flex-1 sm:flex-initial flex items-center gap-2 px-4"
+                >
                   <CheckCircle2 className="h-4 w-4" /> {t('reminders.doneTab', 'Done')}
                 </TabsTrigger>
-                <TabsTrigger value="all">{t('reminders.allTab', 'All')}</TabsTrigger>
+                <TabsTrigger value="all" className="flex-1 sm:flex-initial px-4">
+                  {t('reminders.allTab', 'All')}
+                </TabsTrigger>
               </TabsList>
             </Tabs>
 

@@ -4,7 +4,7 @@ import { useEffect, useMemo } from 'react';
 import { CreditCard, FileText, Globe, Shield, Bell, type LucideIcon } from 'lucide-react';
 import { useLocale } from '@/providers/locale-provider';
 import { Skeleton } from '@/components/ui/skeleton';
-import { cn } from '@/lib/utils';
+import { cn, capitalize } from '@/lib/utils';
 import { format, isToday, isTomorrow } from 'date-fns';
 import Link from 'next/link';
 import { EmptyState } from '@/components/shared/empty-state';
@@ -83,7 +83,7 @@ function getIconColor(event: UpcomingEvent): string {
 }
 
 function FeedItem({ event, showDate, dateLabel, dateSubLabel, Icon, iconColor }: FeedItemProps) {
-  const { t } = useLocale();
+  const { t, dateFnsLocale } = useLocale();
   const badgeType = getBadgeType(event);
   const badgeConfig = getBadgeConfig(badgeType);
 
@@ -141,7 +141,11 @@ function FeedItem({ event, showDate, dateLabel, dateSubLabel, Icon, iconColor }:
             <p className="text-xs text-muted-foreground">
               {isOverdue
                 ? t('dashboard.overdue', 'Overdue')
-                : format(new Date(event.targetDate), 'EEEE, MMM d')}
+                : capitalize(
+                    format(new Date(event.targetDate), 'EEEE, MMM d', {
+                      locale: dateFnsLocale,
+                    }).replace(/\.$/g, '')
+                  )}
             </p>
           </div>
           <span
@@ -161,7 +165,7 @@ function FeedItem({ event, showDate, dateLabel, dateSubLabel, Icon, iconColor }:
 
 export function NotificationFeed() {
   const { upcomingEvents: events, isLoadingUpcoming: isLoading, refreshUpcoming } = useDashboard();
-  const { t } = useLocale();
+  const { t, dateFnsLocale } = useLocale();
 
   useEffect(() => {
     refreshUpcoming(15);
@@ -187,12 +191,12 @@ export function NotificationFeed() {
     if (isTomorrow(date)) {
       return t('dashboard.tomorrow', 'Tomorrow');
     }
-    return format(date, 'MMM d');
+    return capitalize(format(date, 'MMM d', { locale: dateFnsLocale }).replace(/\.$/g, ''));
   };
 
   const getDateSubLabel = (dateStr: string) => {
     const date = new Date(dateStr);
-    return format(date, 'EEE');
+    return capitalize(format(date, 'EEE', { locale: dateFnsLocale }).replace(/\.$/g, ''));
   };
 
   if (isLoading) {

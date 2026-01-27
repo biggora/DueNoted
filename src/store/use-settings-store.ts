@@ -23,6 +23,7 @@ interface SettingsState {
   adminSettings: {
     smtp: Record<string, unknown>;
     webhook: Record<string, unknown>;
+    apprise: Record<string, unknown>;
     reminderDefaults: ReminderDefaults;
   } | null;
   isLoadingAdminSettings: boolean;
@@ -39,6 +40,8 @@ interface SettingsActions {
   testSmtpConfig: (email: string) => Promise<boolean>;
   updateWebhookConfig: (config: Record<string, unknown>) => Promise<boolean>;
   testWebhookConfig: () => Promise<{ success: boolean; statusCode?: number; error?: string }>;
+  updateAppriseConfig: (config: Record<string, unknown>) => Promise<boolean>;
+  testAppriseConfig: () => Promise<{ success: boolean; statusCode?: number; error?: string }>;
   updateIntegration: (provider: string, config: Record<string, unknown>) => Promise<boolean>;
   checkCronStatus: () => Promise<void>;
   fetchAdminSettings: () => Promise<void>;
@@ -261,6 +264,41 @@ export const useSettingsStore = create<SettingsState & SettingsActions>((set, ge
     } catch (err) {
       clientLogger.error('Failed to test webhook config', { context: 'useSettingsStore', err });
       return { success: false, error: 'Failed to send test webhook' };
+    }
+  },
+
+  updateAppriseConfig: async (config: Record<string, unknown>) => {
+    try {
+      const res = await fetch('/api/admin/settings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ apprise: config }),
+      });
+      return res.ok;
+    } catch (err) {
+      clientLogger.error('Failed to update apprise config', { context: 'useSettingsStore', err });
+      return false;
+    }
+  },
+
+  testAppriseConfig: async () => {
+    try {
+      const res = await fetch('/api/admin/apprise/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      const data = await res.json();
+      if (data.success && data.data) {
+        return {
+          success: data.data.success,
+          statusCode: data.data.statusCode,
+          error: data.data.error,
+        };
+      }
+      return { success: false, error: data.message || 'Failed to send test apprise notification' };
+    } catch (err) {
+      clientLogger.error('Failed to test apprise config', { context: 'useSettingsStore', err });
+      return { success: false, error: 'Failed to send test apprise notification' };
     }
   },
 

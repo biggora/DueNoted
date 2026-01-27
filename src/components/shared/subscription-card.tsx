@@ -19,6 +19,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useLocale } from '@/providers/locale-provider';
@@ -115,16 +116,17 @@ export function SubscriptionCard({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              {subscription.url && (
+                <DropdownMenuItem asChild>
+                  <a href={subscription.url} target="_blank" rel="noopener noreferrer">
+                    <ExternalLink className="w-4 h-4 mr-2" />
+                    {t('subscriptions.visitSite')}
+                  </a>
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem onClick={() => onEdit(subscription)}>
                 <Pencil className="w-4 h-4 mr-2" />
                 {t('actions.edit')}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => onDelete(subscription.id)}
-                className="text-destructive"
-              >
-                <Trash2 className="w-4 h-4 mr-2" />
-                {t('actions.delete')}
               </DropdownMenuItem>
 
               {subscription.isArchived ? (
@@ -138,14 +140,15 @@ export function SubscriptionCard({
                   {t('actions.archive', 'Archive')}
                 </DropdownMenuItem>
               )}
-              {subscription.url && (
-                <DropdownMenuItem asChild>
-                  <a href={subscription.url} target="_blank" rel="noopener noreferrer">
-                    <ExternalLink className="w-4 h-4 mr-2" />
-                    {t('subscriptions.visitSite')}
-                  </a>
-                </DropdownMenuItem>
-              )}
+
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onClick={() => onDelete(subscription.id)}
+                className="text-destructive focus:text-destructive"
+              >
+                <Trash2 className="w-4 h-4 mr-2" />
+                {t('actions.delete')}
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

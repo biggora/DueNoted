@@ -33,6 +33,13 @@ const updateSettingsSchema = z.object({
       events: z.array(z.string()).optional(),
     })
     .optional(),
+  apprise: z
+    .object({
+      enabled: z.boolean().optional(),
+      url: z.string().url().or(z.literal('')).optional(),
+      urls: z.string().optional(),
+    })
+    .optional(),
   reminderDefaults: z
     .object({
       subscription: z.object({
@@ -74,6 +81,7 @@ export const GET = apiHandler(async () => {
   // Get SMTP settings
   const smtpSettings = await getSettingsByPrefix('smtp_');
   const webhookSettings = await getSettingsByPrefix('webhook_');
+  const appriseSettings = await getSettingsByPrefix('apprise_');
   const emailSource = await getEmailConfigSource();
   const reminderDefaults = await getReminderDefaults();
 
@@ -101,6 +109,11 @@ export const GET = apiHandler(async () => {
         events: (webhookSettings.events || 'reminder,subscription,document')
           .split(',')
           .map((e) => e.trim()),
+      },
+      apprise: {
+        enabled: appriseSettings.enabled === 'true',
+        url: appriseSettings.url || '',
+        urls: appriseSettings.urls || '',
       },
       reminderDefaults,
     },
@@ -196,6 +209,20 @@ export const PATCH = apiHandler(async (req: Request) => {
       settingsToUpdate['webhook_events'] = data.webhook.events.join(',');
     }
     updatedCategories.push('Webhook');
+  }
+
+  // Process Apprise settings
+  if (data.apprise) {
+    if (data.apprise.enabled !== undefined) {
+      settingsToUpdate['apprise_enabled'] = String(data.apprise.enabled);
+    }
+    if (data.apprise.url !== undefined) {
+      settingsToUpdate['apprise_url'] = data.apprise.url;
+    }
+    if (data.apprise.urls !== undefined) {
+      settingsToUpdate['apprise_urls'] = data.apprise.urls;
+    }
+    updatedCategories.push('Apprise');
   }
 
   // Process Reminder Defaults settings

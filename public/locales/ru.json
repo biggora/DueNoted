@@ -17,7 +17,9 @@
     "subscription": "Подписка",
     "document": "Документ",
     "appSlogan": "управляй своей жизнью",
-    "loading": "Загрузка..."
+    "loading": "Загрузка...",
+    "prevMonth": "Предыдущий месяц",
+    "nextMonth": "Следующий месяц"
   },
   "currencies": {
     "RUB": "RUB - Российский рубль",
@@ -48,10 +50,14 @@
   },
   "dashboard": {
     "welcome": "Добро пожаловать в DueNoted.",
+    "welcomeToDueNoted": "Добро пожаловать в DueNoted.",
     "upcoming": "Ближайшие события",
     "spending": "Общие расходы",
     "monthly": "Месяц",
     "yearly": "Год",
+    "month": "Месяц",
+    "year": "Год",
+    "allValid": "Все документы действительны",
     "quickAdd": "Быстрое добавление",
     "addNewItem": "Добавить новый элемент",
     "trackRecurring": "Отслеживание регулярных платежей",
@@ -78,7 +84,24 @@
     "viewNotifications": "Просмотреть уведомления",
     "upcomingDeadlines": "Предстоящие сроки",
     "nextItems": "Следующие элементы",
-    "spendingTrend": "Тенденция расходов"
+    "spendingTrend": "Тенденция расходов",
+    "spendingSavings": "Расходы и Сбережения",
+    "totalMonthlySpending": "Общие ежемесячные расходы",
+    "trend": "Тенденция",
+    "savingsOpportunity": "Возможность экономии",
+    "potentialSavings": "Потенциальная экономия",
+    "reviewUnused": "Просмотрите неиспользуемые подписки и договоритесь о продлении.",
+    "expirationVolume": "Объем истечений за 30 дней",
+    "weekNum": "Неделя {num}",
+    "expirationOutlook": "Прогноз истечений",
+    "notificationFeed": "Лента уведомлений",
+    "urgent": "Срочно",
+    "warning": "Предупреждение",
+    "info": "Инфо",
+    "today": "Сегодня",
+    "tomorrow": "Завтра",
+    "noUpcomingEventsDesc": "У вас нет предстоящих платежей или истечений в ближайшие 30 дней.",
+    "noEvents": "Событий нет"
   },
   "subscriptions": {
     "title": "Подписки",
@@ -529,6 +552,22 @@
       "testFailed": "Ошибка: {error}",
       "saveSuccess": "Настройки вебхука успешно сохранены",
       "saveFailed": "Не удалось сохранить настройки вебхука"
+    },
+    "apprise": {
+      "title": "Apprise",
+      "desc": "Настройка Apprise API для отправки уведомлений на несколько платформ.",
+      "apiUrl": "URL Apprise API",
+      "serviceUrls": "URL сервисов Apprise",
+      "saveSuccess": "Настройки Apprise успешно сохранены",
+      "saveFailed": "Не удалось сохранить настройки Apprise",
+      "testSuccess": "Тестовое уведомление успешно отправлено (HTTP {statusCode})",
+      "testFailed": "Ошибка: {error}",
+      "active": "Активно",
+      "enableApprise": "Включить уведомления Apprise",
+      "urlHint": "Конечная точка (endpoint) вашего экземпляра Apprise API",
+      "urlsHint": "Список URL сервисов Apprise через запятую",
+      "testing": "Тестирование...",
+      "sendTest": "Проверить"
     }
   },
   "urgency": {
