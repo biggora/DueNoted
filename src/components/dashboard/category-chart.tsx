@@ -19,13 +19,14 @@ import {
 } from 'recharts';
 import { useLocale } from '@/providers/locale-provider';
 import { useAuth } from '@/hooks/use-auth';
-import { DEFAULT_CURRENCY } from '@/lib/constants';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Plus } from 'lucide-react';
 import { useDashboard, CategoryStats } from '@/hooks/use-dashboard';
+import { useCurrencyFormat } from '@/hooks/use-currency-format';
+import { DEFAULT_CURRENCY } from '@/lib/constants';
 
 type ChartType = 'pie' | 'bar' | 'area';
 
@@ -39,8 +40,9 @@ export function CategoryChart() {
   const [hasMounted, setHasMounted] = useState(false);
   const { categoryStats, isLoadingCategoryStats: isLoading, refreshCategoryStats } = useDashboard();
   const [chartType, setChartType] = useState<ChartType>('pie');
-  const { t, locale } = useLocale();
+  const { t } = useLocale();
   const { user } = useAuth();
+  const { formatCurrency: formatCurrencyBase } = useCurrencyFormat();
 
   const data = useMemo(() => {
     return categoryStats.filter((item) => item.monthlyTotal > 0);
@@ -52,18 +54,18 @@ export function CategoryChart() {
     });
   }, [refreshCategoryStats]);
 
-  const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat(locale === 'ru' ? 'ru-RU' : 'en-US', {
-      style: 'currency',
-      currency: user?.currency || DEFAULT_CURRENCY,
+  const formatCurrency = (value: number) =>
+    formatCurrencyBase(value, {
+      currency: user?.currency,
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
-    }).format(value);
-  };
+    });
 
   const formatShortCurrency = (value: number) => {
     if (value >= 1000) {
-      return new Intl.NumberFormat(locale === 'ru' ? 'ru-RU' : 'en-US', {
+      // For compact notation, we need direct Intl.NumberFormat since the hook doesn't support notation
+      const locale = user?.currency === 'RUB' ? 'ru-RU' : 'en-US';
+      return new Intl.NumberFormat(locale, {
         style: 'currency',
         currency: user?.currency || DEFAULT_CURRENCY,
         minimumFractionDigits: 0,

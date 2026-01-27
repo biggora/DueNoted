@@ -3,30 +3,25 @@
 import { useEffect } from 'react';
 import { TrendingUp, BarChart3 } from 'lucide-react';
 import { useLocale } from '@/providers/locale-provider';
-import { DEFAULT_CURRENCY } from '@/lib/constants';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { useDashboard } from '@/hooks/use-dashboard';
 import { useAuth } from '@/hooks/use-auth';
+import { useCurrencyFormat } from '@/hooks/use-currency-format';
 import ContentBlock from '@/components/ui/content-block';
 
 export function SpendingSavings() {
   const { stats, isLoadingStats: isLoading, refreshStats } = useDashboard();
-  const { t, locale } = useLocale();
+  const { t } = useLocale();
   const { user } = useAuth();
+  const { formatCurrency: formatCurrencyBase } = useCurrencyFormat();
 
   useEffect(() => {
     refreshStats();
   }, [refreshStats]);
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat(locale === 'ru' ? 'ru-RU' : 'en-US', {
-      style: 'currency',
-      currency: user?.currency || DEFAULT_CURRENCY,
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(amount);
-  };
+  const formatCurrency = (amount: number) =>
+    formatCurrencyBase(amount, { currency: user?.currency });
 
   if (isLoading) {
     return (

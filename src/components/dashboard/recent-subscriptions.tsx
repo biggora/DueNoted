@@ -3,18 +3,20 @@
 import { useEffect } from 'react';
 import { useLocale } from '@/providers/locale-provider';
 import { Skeleton } from '@/components/ui/skeleton';
-import { DEFAULT_CURRENCY } from '@/lib/constants';
 import Link from 'next/link';
 import { ArrowRight, Search } from 'lucide-react';
 import { format } from 'date-fns';
 import { EmptyState } from '@/components/shared/empty-state';
 import { cn } from '@/lib/utils';
 import { useSubscriptions } from '@/hooks/use-subscriptions';
+import { useCurrencyFormat } from '@/hooks/use-currency-format';
+import { getDaysUntil } from '@/lib/urgency';
 import ContentBlock from '@/components/ui/content-block';
 
 export function RecentSubscriptions() {
   const { subscriptions, refresh: fetchSubscriptions, isLoading } = useSubscriptions();
-  const { t, locale, dateFnsLocale } = useLocale();
+  const { t, dateFnsLocale } = useLocale();
+  const { formatCurrency: formatCurrencyBase } = useCurrencyFormat();
 
   useEffect(() => {
     fetchSubscriptions({
@@ -25,19 +27,11 @@ export function RecentSubscriptions() {
     });
   }, [fetchSubscriptions]);
 
-  const formatCurrency = (amount: number, currency: string) => {
-    return new Intl.NumberFormat(locale === 'ru' ? 'ru-RU' : 'en-US', {
-      style: 'currency',
-      currency: currency || DEFAULT_CURRENCY,
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(amount);
-  };
+  const formatCurrency = (amount: number, currency: string) =>
+    formatCurrencyBase(amount, { currency });
 
   const getStatusColor = (dateString: string) => {
-    const days = Math.ceil(
-      (new Date(dateString).getTime() - new Date().getTime()) / (1000 * 3600 * 24)
-    );
+    const days = getDaysUntil(dateString);
     if (days <= 3)
       return 'bg-red-100 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800';
     if (days <= 7)
@@ -46,9 +40,7 @@ export function RecentSubscriptions() {
   };
 
   const getStatusText = (dateString: string) => {
-    const days = Math.ceil(
-      (new Date(dateString).getTime() - new Date().getTime()) / (1000 * 3600 * 24)
-    );
+    const days = getDaysUntil(dateString);
     if (days <= 3) return t('dashboard.urgent', 'Urgent');
     if (days <= 7) return t('dashboard.upcoming', 'Upcoming');
     return t('dashboard.safe', 'On Track');
