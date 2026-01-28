@@ -90,6 +90,12 @@ describe('urgency', () => {
         expect(UrgencyRules.subscription(11, 'quarterly')).toBe('normal');
       });
 
+      it('should handle semiannual billing cycle', () => {
+        expect(UrgencyRules.subscription(5, 'semiannual')).toBe('urgent');
+        expect(UrgencyRules.subscription(11, 'semiannual')).toBe('warning');
+        expect(UrgencyRules.subscription(13, 'semiannual')).toBe('normal');
+      });
+
       it('should handle yearly billing cycle', () => {
         expect(UrgencyRules.subscription(6, 'yearly')).toBe('urgent');
         expect(UrgencyRules.subscription(13, 'yearly')).toBe('warning');

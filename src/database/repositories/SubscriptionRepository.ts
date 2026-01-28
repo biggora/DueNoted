@@ -131,6 +131,8 @@ export class SubscriptionRepository extends BaseRepository<SubscriptionEntity> {
         return amount;
       case 'quarterly':
         return amount / 3;
+      case 'semiannual':
+        return amount / 6;
       case 'yearly':
         return amount / 12;
       default:

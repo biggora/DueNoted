@@ -100,7 +100,7 @@ export const GET = apiHandler(
  *                 type: string
  *               billingCycle:
  *                 type: string
- *                 enum: [daily, weekly, monthly, quarterly, yearly]
+ *                 enum: [daily, weekly, monthly, quarterly, semiannual, yearly]
  *               startDate:
  *                 type: string
  *                 format: date-time

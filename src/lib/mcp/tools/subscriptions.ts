@@ -162,7 +162,7 @@ export function registerSubscriptionTools(server: McpServer): void {
         amount: z.number().positive().describe('Billing amount per cycle'),
         currency: z.string().default('USD').describe('Currency code (e.g., USD, EUR)'),
         billingCycle: z
-          .enum(['daily', 'weekly', 'monthly', 'quarterly', 'yearly'])
+          .enum(['daily', 'weekly', 'monthly', 'quarterly', 'semiannual', 'yearly'])
           .describe('Billing frequency'),
         startDate: z.string().datetime().describe('Start date (ISO 8601)'),
         categoryId: z.string().uuid().optional().describe('Optional category ID'),
@@ -286,7 +286,7 @@ export function registerSubscriptionTools(server: McpServer): void {
         name: z.string().min(1).optional().describe('New name'),
         amount: z.number().positive().optional().describe('New amount'),
         billingCycle: z
-          .enum(['daily', 'weekly', 'monthly', 'quarterly', 'yearly'])
+          .enum(['daily', 'weekly', 'monthly', 'quarterly', 'semiannual', 'yearly'])
           .optional()
           .describe('New billing cycle'),
         startDate: z.string().datetime().optional().describe('New start date (ISO 8601)'),

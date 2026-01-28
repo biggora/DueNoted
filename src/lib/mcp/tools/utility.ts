@@ -101,6 +101,9 @@ export function registerUtilityTools(server: McpServer): void {
           case 'quarterly':
             monthlyAmount = sub.amount / 3;
             break;
+          case 'semiannual':
+            monthlyAmount = sub.amount / 6;
+            break;
           case 'yearly':
             monthlyAmount = sub.amount / 12;
             break;

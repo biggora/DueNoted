@@ -30,7 +30,7 @@ export class SubscriptionEntity extends BaseEntity {
   currency!: string;
 
   /** How often the subscription renews */
-  billingCycle!: 'daily' | 'weekly' | 'monthly' | 'quarterly' | 'yearly';
+  billingCycle!: 'daily' | 'weekly' | 'monthly' | 'quarterly' | 'semiannual' | 'yearly';
 
   /** When the subscription first started */
   startDate!: Date;

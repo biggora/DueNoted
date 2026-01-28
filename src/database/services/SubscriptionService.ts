@@ -44,7 +44,7 @@ export class SubscriptionService extends BaseService {
       name: string;
       amount: number;
       currency: string;
-      billingCycle: 'daily' | 'weekly' | 'monthly' | 'quarterly' | 'yearly';
+      billingCycle: 'daily' | 'weekly' | 'monthly' | 'quarterly' | 'semiannual' | 'yearly';
       startDate: Date;
       categoryId?: string;
       description?: string;

@@ -122,6 +122,7 @@
     "weekly": "Weekly",
     "monthly": "Monthly",
     "quarterly": "Quarterly",
+    "semiannual": "Half-year",
     "yearly": "Yearly",
     "active": "Active",
     "archived": "Archived",

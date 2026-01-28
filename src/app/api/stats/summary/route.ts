@@ -134,6 +134,9 @@ export const GET = apiHandler(async () => {
       case 'quarterly':
         monthly = amount / 3;
         break;
+      case 'semiannual':
+        monthly = amount / 6;
+        break;
       case 'yearly':
         monthly = amount / 12;
         break;

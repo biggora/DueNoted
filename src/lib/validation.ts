@@ -83,6 +83,7 @@ export const createSubscriptionSchema = z.object({
     BillingCycles.WEEKLY,
     BillingCycles.MONTHLY,
     BillingCycles.QUARTERLY,
+    BillingCycles.SEMIANNUAL,
     BillingCycles.YEARLY,
   ]),
   startDate: z.preprocess((arg) => {

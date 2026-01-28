@@ -44,6 +44,10 @@ export const UrgencyRules = {
         if (days < 5) return 'urgent';
         if (days < 10) return 'warning';
         break;
+      case 'semiannual':
+        if (days < 6) return 'urgent';
+        if (days < 12) return 'warning';
+        break;
       case 'yearly':
         if (days < 7) return 'urgent';
         if (days < 14) return 'warning';

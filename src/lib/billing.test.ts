@@ -42,6 +42,12 @@ describe('billing', () => {
       expect(nextDate).toEqual(today);
     });
 
+    it('should calculate next semiannual billing date if start date is in past', () => {
+      const startDate = addMonths(today, -6);
+      const nextDate = calculateNextBillingDate(startDate, 'semiannual', today);
+      expect(nextDate).toEqual(today);
+    });
+
     it('should calculate next yearly billing date if start date is in past', () => {
       const startDate = addYears(today, -1);
       const nextDate = calculateNextBillingDate(startDate, 'yearly', today);

@@ -3,6 +3,7 @@ export const BillingCycles = {
   WEEKLY: 'weekly',
   MONTHLY: 'monthly',
   QUARTERLY: 'quarterly',
+  SEMIANNUAL: 'semiannual',
   YEARLY: 'yearly',
 } as const;
 
@@ -13,5 +14,6 @@ export const BILLING_CYCLE_OPTIONS = [
   { value: BillingCycles.WEEKLY, labelKey: 'subscriptions.weekly' },
   { value: BillingCycles.MONTHLY, labelKey: 'subscriptions.monthly' },
   { value: BillingCycles.QUARTERLY, labelKey: 'subscriptions.quarterly' },
+  { value: BillingCycles.SEMIANNUAL, labelKey: 'subscriptions.semiannual' },
   { value: BillingCycles.YEARLY, labelKey: 'subscriptions.yearly' },
 ];

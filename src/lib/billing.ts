@@ -1,6 +1,6 @@
 import { addDays, addWeeks, addMonths, addYears, startOfDay, isBefore } from 'date-fns';
 
-export type BillingCycle = 'daily' | 'weekly' | 'monthly' | 'quarterly' | 'yearly';
+export type BillingCycle = 'daily' | 'weekly' | 'monthly' | 'quarterly' | 'semiannual' | 'yearly';
 
 /**
  * Calculates the next billing date based on start date and cycle.
@@ -33,6 +33,9 @@ export function calculateNextBillingDate(
         break;
       case 'quarterly':
         nextDate = addMonths(nextDate, 3);
+        break;
+      case 'semiannual':
+        nextDate = addMonths(nextDate, 6);
         break;
       case 'yearly':
         nextDate = addYears(nextDate, 1);
