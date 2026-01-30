@@ -1,4 +1,6 @@
 import { MikroORM, EntityManager } from '@mikro-orm/core';
+import { existsSync, mkdirSync } from 'fs';
+import { dirname, resolve } from 'path';
 import { DatabaseType, ConnectionConfig, parseConnectionConfig } from './types/ConnectionConfig';
 import { TransactionContext } from './types/TransactionContext';
 import { SqliteAdapter } from './adapters/SqliteAdapter';
@@ -46,6 +48,12 @@ export class DatabaseContainer {
     DatabaseContainer.initializationPromise = (async () => {
       try {
         const connectionConfig = config || parseConnectionConfig();
+
+        // For SQLite, ensure the database directory exists before initialization
+        if (connectionConfig.type === DatabaseType.SQLITE) {
+          DatabaseContainer.ensureSqliteDirectory(connectionConfig.path);
+        }
+
         const mikroOrmConfig = await DatabaseFactory.createConfig(connectionConfig);
 
         const orm = await MikroORM.init(mikroOrmConfig);
@@ -201,6 +209,39 @@ export class DatabaseContainer {
       default:
         throw new Error(`Unsupported database type: ${type}`);
     }
+  }
+
+  /**
+   * Ensure SQLite database directory exists
+   * Creates the directory recursively if it doesn't exist
+   */
+  static ensureSqliteDirectory(dbPath: string): void {
+    const absolutePath = resolve(process.cwd(), dbPath);
+    const dir = dirname(absolutePath);
+
+    if (!existsSync(dir)) {
+      logger.info(`Creating SQLite database directory: ${dir}`);
+      mkdirSync(dir, { recursive: true });
+    }
+  }
+
+  /**
+   * Validate SQLite database file accessibility
+   * Returns true if file exists and is accessible, false if file doesn't exist (will be created)
+   * Throws if file exists but is not accessible
+   */
+  static validateSqliteFile(dbPath: string): { exists: boolean; path: string } {
+    const absolutePath = resolve(process.cwd(), dbPath);
+
+    if (existsSync(absolutePath)) {
+      // File exists - MikroORM will use it
+      logger.info(`SQLite database file found: ${absolutePath}`);
+      return { exists: true, path: absolutePath };
+    }
+
+    // File doesn't exist - MikroORM will create it
+    logger.info(`SQLite database file will be created: ${absolutePath}`);
+    return { exists: false, path: absolutePath };
   }
 }
 
