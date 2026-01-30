@@ -111,19 +111,22 @@ services:
         condition: service_healthy
     env_file:
       - .env
+    environment:
+      - CRON_SCHEDULE=${CRON_SCHEDULE:-600}
     entrypoint: >
       /bin/sh -c "
+      INTERVAL=$${CRON_SCHEDULE:-600};
       echo 'Starting cron job looper...';
-      echo 'Cron schedule: ${CRON_SCHEDULE}';
+      echo \"Cron interval: $${INTERVAL} seconds\";
       while true; do
-        echo '[$(date)] Triggering reminder check...';
+        echo \"[$$(date)] Triggering reminder check...\";
         curl -fsS -X POST http://app:3000/api/cron/check-reminders -H \"x-cron-secret: $$CRON_SECRET\" && echo ' ✓ Success' || echo ' ✗ Failed';
-        echo '[$(date)] Triggering subscription billing check...';
+        echo \"[$$(date)] Triggering subscription billing check...\";
         curl -fsS -X POST http://app:3000/api/cron/check-subscription-billing -H \"x-cron-secret: $$CRON_SECRET\" && echo ' ✓ Success' || echo ' ✗ Failed';
-        echo '[$(date)] Triggering document expiry check...';
+        echo \"[$$(date)] Triggering document expiry check...\";
         curl -fsS -X POST http://app:3000/api/cron/check-document-expiry -H \"x-cron-secret: $$CRON_SECRET\" && echo ' ✓ Success' || echo ' ✗ Failed';
-        echo 'Sleeping for 600 seconds...';
-        sleep 600;
+        echo \"Sleeping for $${INTERVAL} seconds...\";
+        sleep $$INTERVAL;
       done
       "
 
