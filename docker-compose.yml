@@ -50,10 +50,6 @@ services:
       while true; do
         echo \"[$$(date)] Triggering reminder check...\";
         curl -fsS -X POST http://duenoted:3000/api/cron/check-reminders -H \"x-cron-secret: $$CRON_SECRET\" && echo ' ✓ Success' || echo ' ✗ Failed';
-        echo \"[$$(date)] Triggering subscription billing check...\";
-        curl -fsS -X POST http://duenoted:3000/api/cron/check-subscription-billing -H \"x-cron-secret: $$CRON_SECRET\" && echo ' ✓ Success' || echo ' ✗ Failed';
-        echo \"[$$(date)] Triggering document expiry check...\";
-        curl -fsS -X POST http://duenoted:3000/api/cron/check-document-expiry -H \"x-cron-secret: $$CRON_SECRET\" && echo ' ✓ Success' || echo ' ✗ Failed';
         echo \"Sleeping for $${INTERVAL} seconds...\";
         sleep $$INTERVAL;
       done
