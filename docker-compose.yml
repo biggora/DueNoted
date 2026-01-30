@@ -14,11 +14,13 @@ services:
     env_file:
       - .env
     environment:
+      - TZ=Europe/Riga
       - JWT_SECRET=${JWT_SECRET}
       - JWT_ISSUER=${JWT_ISSUER:-duenoted}
       - JWT_AUDIENCE=${JWT_AUDIENCE:-duenoted-api}
       - DB_TYPE=${DB_TYPE:-sqlite}
       - DATABASE_URL=${DATABASE_URL}
+      - CRON_SECRET=${CRON_SECRET:-X@46155d80C}
     healthcheck:
       test:
         [
@@ -41,6 +43,8 @@ services:
     env_file:
       - .env
     environment:
+      - TZ=Europe/Riga
+      - CRON_SECRET=${CRON_SECRET:-X@46155d80C}
       - CRON_SCHEDULE=${CRON_SCHEDULE:-600}
     entrypoint: >
       /bin/sh -c "
