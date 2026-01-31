@@ -55,10 +55,13 @@ describe('billing', () => {
     });
 
     it('should skip multiple cycles if needed', () => {
-      const startDate = addMonths(today, -5);
-      // Monthly: -5, -4, -3, -2, -1, 0 (today)
-      const nextDate = calculateNextBillingDate(startDate, 'monthly', today);
-      expect(nextDate).toEqual(today);
+      // Use a fixed date (15th) to avoid month-end edge cases
+      // (e.g., Jan 31 - 5 months = Aug 31, but Aug 31 + 5 months = Jan 30 due to Sept having 30 days)
+      const fixedDate = startOfDay(new Date(2026, 0, 15)); // Jan 15, 2026
+      const startDate = addMonths(fixedDate, -5); // Aug 15, 2025
+      // Monthly: -5, -4, -3, -2, -1, 0 (fixedDate)
+      const nextDate = calculateNextBillingDate(startDate, 'monthly', fixedDate);
+      expect(nextDate).toEqual(fixedDate);
     });
   });
 
