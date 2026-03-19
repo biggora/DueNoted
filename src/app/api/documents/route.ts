@@ -1,12 +1,9 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
 import { DocumentEntity } from '@/entities/Document.entity';
-import { ReminderEntity, ReminderPriority, NotifyVia } from '@/entities/Reminder.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { createDocumentSchema, paginationSchema, validateQuery } from '@/lib/validation';
 import { FilterQuery, QueryOrder } from '@mikro-orm/core';
-import { subDays } from 'date-fns';
-import { getDocumentLeadTimeDays } from '@/config';
 
 import { getAuthenticatedUser } from '@/lib/auth-helpers';
 import { ApiKeyPermission } from '@/entities/ApiKey.entity';
@@ -170,37 +167,9 @@ export const POST = apiHandler(async (req: Request) => {
 
   await em.persist(document).flush();
 
-  // Create reminder if reminderLeadTime is set
-  if (validatedData.reminderLeadTime) {
-    const expiryDate = new Date(validatedData.expiryDate);
-    const daysBefore = getDocumentLeadTimeDays(validatedData.reminderLeadTime);
-    const dueDate = subDays(expiryDate, daysBefore);
-
-    // Only create reminder if due date is in the future
-    if (dueDate > new Date()) {
-      const reminder = em.create(ReminderEntity, {
-        user: userId,
-        title: `${document.name} - reminder before expiry`,
-        dueDate,
-        priority:
-          daysBefore <= 7
-            ? ReminderPriority.HIGH
-            : daysBefore <= 30
-              ? ReminderPriority.MEDIUM
-              : ReminderPriority.LOW,
-        entityType: 'document',
-        entityId: document.id,
-        notifyVia: NotifyVia.APP,
-        isActive: true,
-        reminderLeadTime: daysBefore,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      } as unknown as ReminderEntity);
-
-      em.persist(reminder);
-      await em.flush();
-    }
-  }
+  // Note: Reminders are NOT auto-created. Documents have their own notification
+  // configuration (reminderLeadTime, reminderRepeat) and are processed independently
+  // by the cron job (processDocuments). See docs/CRON_SPECS.md for details.
 
   return NextResponse.json({ success: true, data: document }, { status: 201 });
 });

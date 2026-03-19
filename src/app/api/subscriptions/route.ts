@@ -2,12 +2,10 @@ import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
 import { SubscriptionEntity } from '@/entities/Subscription.entity';
 import { CategoryEntity } from '@/entities/Category.entity';
-import { ReminderEntity, ReminderPriority, NotifyVia } from '@/entities/Reminder.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { createSubscriptionSchema } from '@/lib/validation';
 import { calculateNextBillingDate } from '@/lib/billing';
 import { QueryOrder, FilterQuery } from '@mikro-orm/core';
-import { subDays } from 'date-fns';
 import { NEXT_BILLING_DATE, ITEMS_PER_PAGE } from '@/lib/constants';
 
 import { getAuthenticatedUser } from '@/lib/auth-helpers';
@@ -218,36 +216,9 @@ export const POST = apiHandler(async (req: Request) => {
 
   await em.persist(subscription).flush();
 
-  // Create reminder if reminderLeadTime is set
-  if (validatedData.reminderLeadTime) {
-    const daysBefore = validatedData.reminderLeadTime;
-    const dueDate = subDays(nextBillingDate, daysBefore);
-
-    // Only create reminder if due date is in the future
-    if (dueDate > new Date()) {
-      const reminder = em.create(ReminderEntity, {
-        user: userId,
-        title: `${subscription.name} - reminder before billing`,
-        dueDate,
-        priority:
-          daysBefore <= 3
-            ? ReminderPriority.HIGH
-            : daysBefore <= 7
-              ? ReminderPriority.MEDIUM
-              : ReminderPriority.LOW,
-        entityType: 'subscription',
-        entityId: subscription.id,
-        notifyVia: NotifyVia.APP,
-        isActive: true,
-        reminderLeadTime: daysBefore,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      } as unknown as ReminderEntity);
-
-      em.persist(reminder);
-      await em.flush();
-    }
-  }
+  // Note: Reminders are NOT auto-created. Subscriptions have their own notification
+  // configuration (reminderLeadTime, reminderRepeat) and are processed independently
+  // by the cron job (processSubscriptions). See docs/CRON_SPECS.md for details.
 
   return NextResponse.json(
     {

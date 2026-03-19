@@ -1,6 +1,6 @@
 import { ForbiddenError, NotFoundError } from '@/lib/errors';
 import { SubscriptionEntity } from '@/entities/Subscription.entity';
-import { NotifyVia, ReminderEntity, ReminderPriority } from '@/entities/Reminder.entity';
+import { ReminderEntity } from '@/entities/Reminder.entity';
 import { BaseService } from '@/database/services/BaseService';
 import { PaginationParams, RepositoryFactory } from '@/database';
 import { calculateNextBillingDate } from '@/lib/billing';
@@ -70,33 +70,9 @@ export class SubscriptionService extends BaseService {
 
       await repos.subscription.save(subscription);
 
-      // Create reminder if specified
-      if (data.reminderLeadTime) {
-        const daysBefore = data.reminderLeadTime;
-        const dueDate = subDays(nextBillingDate, daysBefore);
-
-        if (dueDate > new Date()) {
-          const reminder = repos.reminder.create({
-            user: userId,
-            title: `${data.name} - reminder before billing`,
-            dueDate,
-            priority:
-              daysBefore <= 3
-                ? ReminderPriority.HIGH
-                : daysBefore <= 7
-                  ? ReminderPriority.MEDIUM
-                  : ReminderPriority.LOW,
-            entityType: 'subscription',
-            entityId: subscription.id,
-            notifyVia: NotifyVia.APP,
-            isActive: true,
-            reminderLeadTime: daysBefore,
-            reminderRepeat: data.reminderRepeat,
-          } as unknown as Partial<ReminderEntity>);
-
-          await repos.reminder.save(reminder);
-        }
-      }
+      // Note: Reminders are NOT auto-created. Subscriptions have their own notification
+      // configuration (reminderLeadTime, reminderRepeat) and are processed independently
+      // by the cron job (processSubscriptions). See docs/CRON_SPECS.md for details.
 
       return subscription;
     });

@@ -24,8 +24,7 @@ export function useAuth() {
   const login = useCallback(
     async (data: z.infer<typeof loginSchema>) => {
       await loginAction(data);
-      router.push('/');
-      router.refresh();
+      router.replace('/');
     },
     [loginAction, router]
   );
@@ -33,16 +32,14 @@ export function useAuth() {
   const register = useCallback(
     async (data: z.infer<typeof registerSchema>) => {
       await registerAction(data);
-      router.push('/');
-      router.refresh();
+      router.replace('/');
     },
     [registerAction, router]
   );
 
   const logout = useCallback(async () => {
     await logoutAction();
-    router.push('/login');
-    router.refresh();
+    router.replace('/login');
   }, [logoutAction, router]);
 
   return {
