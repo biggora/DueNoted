@@ -2,7 +2,9 @@ import { create } from 'zustand';
 import { User } from '@/types';
 import { z } from 'zod';
 import { loginSchema, registerSchema } from '@/lib/validation';
-import { logger } from '@/lib/logger';
+import { clientLogger } from '@/lib/client-logger';
+
+export type RefreshTokenStatus = 'success' | 'unauthorized' | 'retryable';
 
 interface AuthState {
   user: User | null;
@@ -13,11 +15,12 @@ interface AuthState {
 
 interface AuthActions {
   setUser: (user: User | null) => void;
+  clearSession: () => Promise<void>;
   checkAuth: () => Promise<void>;
   login: (data: z.infer<typeof loginSchema>) => Promise<User>;
   register: (data: z.infer<typeof registerSchema>) => Promise<User>;
   logout: () => Promise<void>;
-  refreshToken: () => Promise<boolean>;
+  refreshToken: () => Promise<RefreshTokenStatus>;
   changePassword: (data: Record<string, string>) => Promise<{ success: boolean; message?: string }>;
   fetchAuthProviders: () => Promise<void>;
   forgotPassword: (email: string) => Promise<{ success: boolean; message?: string }>;
@@ -25,13 +28,23 @@ interface AuthActions {
   updateProfile: (data: Record<string, unknown>) => Promise<{ success: boolean; message?: string }>;
 }
 
-export const useAuthStore = create<AuthState & AuthActions>((set, _get) => ({
+export const useAuthStore = create<AuthState & AuthActions>((set, get) => ({
   user: null,
   isLoading: true,
   isAuthenticated: false,
   providers: [],
 
   setUser: (user) => set({ user, isAuthenticated: !!user, isLoading: false }),
+
+  clearSession: async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } catch (error) {
+      clientLogger.error('Session cleanup failed', { error });
+    } finally {
+      set({ user: null, isAuthenticated: false, isLoading: false });
+    }
+  },
 
   fetchAuthProviders: async () => {
     try {
@@ -41,23 +54,43 @@ export const useAuthStore = create<AuthState & AuthActions>((set, _get) => ({
         set({ providers: data.data });
       }
     } catch (error) {
-      logger.error({ msg: 'Failed to fetch auth providers', error });
+      clientLogger.error('Failed to fetch auth providers', { error });
     }
   },
 
   checkAuth: async () => {
     set({ isLoading: true });
     try {
-      const res = await fetch('/api/auth/me');
+      let res = await fetch('/api/auth/me');
+      let refreshStatus: RefreshTokenStatus | null = null;
+
+      if (res.status === 401) {
+        refreshStatus = await get().refreshToken();
+        if (refreshStatus === 'success') {
+          res = await fetch('/api/auth/me');
+        }
+      }
+
       if (res.ok) {
         const data = await res.json();
         const user = data.data || data.user;
         set({ user, isAuthenticated: !!user });
-      } else {
-        set({ user: null, isAuthenticated: false });
+        return;
       }
+
+      if (res.status === 401) {
+        if (refreshStatus === 'unauthorized') {
+          await get().clearSession();
+          return;
+        }
+
+        set({ user: null, isAuthenticated: false });
+        return;
+      }
+
+      set({ user: null, isAuthenticated: false });
     } catch (error) {
-      logger.error({ msg: 'Failed to check auth', error });
+      clientLogger.error('Failed to check auth', { error });
       set({ user: null, isAuthenticated: false });
     } finally {
       set({ isLoading: false });
@@ -111,26 +144,20 @@ export const useAuthStore = create<AuthState & AuthActions>((set, _get) => ({
   },
 
   logout: async () => {
-    try {
-      await fetch('/api/auth/logout', { method: 'POST' });
-    } catch (error) {
-      logger.error({ msg: 'Logout failed', error });
-    } finally {
-      set({ user: null, isAuthenticated: false });
-    }
+    await get().clearSession();
   },
 
   refreshToken: async () => {
     try {
       const res = await fetch('/api/auth/refresh', { method: 'POST' });
       if (!res.ok) {
-        logger.warn({ msg: 'Silent refresh failed', status: res.status });
-        return false;
+        clientLogger.warn('Silent refresh failed', { status: res.status });
+        return res.status === 401 ? 'unauthorized' : 'retryable';
       }
-      return true;
+      return 'success';
     } catch (error) {
-      logger.error({ msg: 'Silent refresh failed', error });
-      return false;
+      clientLogger.error('Silent refresh failed', { error });
+      return 'retryable';
     }
   },
   changePassword: async (data: Record<string, string>) => {
@@ -146,7 +173,7 @@ export const useAuthStore = create<AuthState & AuthActions>((set, _get) => ({
         message: responseData.message,
       };
     } catch (error) {
-      logger.error({ msg: 'Password change failed', error });
+      clientLogger.error('Password change failed', { error });
       return { success: false, message: 'Failed to change password' };
     }
   },
@@ -164,7 +191,7 @@ export const useAuthStore = create<AuthState & AuthActions>((set, _get) => ({
         message: responseData.message || responseData.error,
       };
     } catch (error) {
-      logger.error({ msg: 'Forgot password failed', error });
+      clientLogger.error('Forgot password failed', { error });
       return { success: false, message: 'Failed to send reset link' };
     }
   },
@@ -182,7 +209,7 @@ export const useAuthStore = create<AuthState & AuthActions>((set, _get) => ({
         message: responseData.message || responseData.error,
       };
     } catch (error) {
-      logger.error({ msg: 'Reset password failed', error });
+      clientLogger.error('Reset password failed', { error });
       return { success: false, message: 'Failed to reset password' };
     }
   },
@@ -205,7 +232,7 @@ export const useAuthStore = create<AuthState & AuthActions>((set, _get) => ({
         message: responseData.message,
       };
     } catch (error) {
-      logger.error({ msg: 'Profile update failed', error });
+      clientLogger.error('Profile update failed', { error });
       return { success: false, message: 'Failed to update profile' };
     }
   },

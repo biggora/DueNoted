@@ -6,6 +6,7 @@ import { RefreshTokenEntity } from '@/entities/RefreshToken.entity';
 import { hashToken } from '@/lib/token';
 import { logAuthAction, AuditAction } from '@/lib/audit-logger';
 import { verifyToken } from '@/lib/jwt';
+import { clearAuthCookies } from '@/lib/auth-cookies';
 
 /**
  * @swagger
@@ -49,9 +50,7 @@ export const POST = apiHandler(async (req: Request) => {
     }
   }
 
-  cookieStore.delete('token');
-  cookieStore.delete('refresh_token');
-  cookieStore.delete('remember_me');
+  clearAuthCookies(cookieStore);
 
   // Log logout if we have user info
   if (userEmail) {

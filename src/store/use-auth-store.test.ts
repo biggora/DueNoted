@@ -74,6 +74,80 @@ describe('useAuthStore', () => {
     expect(useAuthStore.getState().isAuthenticated).toBe(false);
   });
 
+  it('should recover the session when /api/auth/me returns 401 but refresh succeeds', async () => {
+    const mockUser = { id: '1', email: 'test@example.com', name: 'Recovered User' } as User;
+
+    mockFetch
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 401,
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ success: true }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ success: true, data: mockUser }),
+      });
+
+    await useAuthStore.getState().checkAuth();
+
+    expect(mockFetch).toHaveBeenNthCalledWith(1, '/api/auth/me');
+    expect(mockFetch).toHaveBeenNthCalledWith(2, '/api/auth/refresh', { method: 'POST' });
+    expect(mockFetch).toHaveBeenNthCalledWith(3, '/api/auth/me');
+    expect(useAuthStore.getState().user).toEqual(mockUser);
+    expect(useAuthStore.getState().isAuthenticated).toBe(true);
+  });
+
+  it('should clear the session when refresh is unauthorized during auth recovery', async () => {
+    useAuthStore.setState({ user: {} as User, isAuthenticated: true });
+
+    mockFetch
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 401,
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 401,
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ success: true }),
+      });
+
+    await useAuthStore.getState().checkAuth();
+
+    expect(mockFetch).toHaveBeenNthCalledWith(1, '/api/auth/me');
+    expect(mockFetch).toHaveBeenNthCalledWith(2, '/api/auth/refresh', { method: 'POST' });
+    expect(mockFetch).toHaveBeenNthCalledWith(3, '/api/auth/logout', { method: 'POST' });
+    expect(useAuthStore.getState().user).toBeNull();
+    expect(useAuthStore.getState().isAuthenticated).toBe(false);
+  });
+
+  it('should keep cookies intact when refresh fails transiently during auth recovery', async () => {
+    useAuthStore.setState({ user: {} as User, isAuthenticated: true });
+
+    mockFetch
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 401,
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 503,
+      });
+
+    await useAuthStore.getState().checkAuth();
+
+    expect(mockFetch).toHaveBeenNthCalledWith(1, '/api/auth/me');
+    expect(mockFetch).toHaveBeenNthCalledWith(2, '/api/auth/refresh', { method: 'POST' });
+    expect(mockFetch).not.toHaveBeenCalledWith('/api/auth/logout', { method: 'POST' });
+    expect(useAuthStore.getState().user).toBeNull();
+    expect(useAuthStore.getState().isAuthenticated).toBe(false);
+  });
+
   it('should login successfully', async () => {
     const mockUser = { id: '1', email: 'test@example.com', name: 'Test User' } as unknown as User;
     mockFetch.mockResolvedValueOnce({
@@ -123,6 +197,22 @@ describe('useAuthStore', () => {
     expect(mockFetch).toHaveBeenCalledWith('/api/auth/logout', { method: 'POST' });
   });
 
+  it('should clear session correctly', async () => {
+    useAuthStore.setState({ user: {} as unknown as User, isAuthenticated: true });
+
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ success: true }),
+    });
+
+    await useAuthStore.getState().clearSession();
+
+    expect(useAuthStore.getState().user).toBeNull();
+    expect(useAuthStore.getState().isAuthenticated).toBe(false);
+    expect(useAuthStore.getState().isLoading).toBe(false);
+    expect(mockFetch).toHaveBeenCalledWith('/api/auth/logout', { method: 'POST' });
+  });
+
   it('should refresh token', async () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,
@@ -131,11 +221,11 @@ describe('useAuthStore', () => {
 
     const success = await useAuthStore.getState().refreshToken();
 
-    expect(success).toBe(true);
+    expect(success).toBe('success');
     expect(mockFetch).toHaveBeenCalledWith('/api/auth/refresh', { method: 'POST' });
   });
 
-  it('should handle refresh token failure', async () => {
+  it('should return unauthorized for 401 refresh failures', async () => {
     mockFetch.mockResolvedValueOnce({
       ok: false,
       status: 401,
@@ -143,7 +233,18 @@ describe('useAuthStore', () => {
 
     const success = await useAuthStore.getState().refreshToken();
 
-    expect(success).toBe(false);
+    expect(success).toBe('unauthorized');
+  });
+
+  it('should return retryable for transient refresh failures', async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: false,
+      status: 503,
+    });
+
+    const success = await useAuthStore.getState().refreshToken();
+
+    expect(success).toBe('retryable');
   });
 
   it('should check auth with data.user instead of data.data', async () => {

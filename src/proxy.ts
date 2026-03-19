@@ -1,8 +1,12 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { verifyToken } from './lib/jwt';
+import { signAccessToken, verifyToken, type UserPayload } from './lib/jwt';
 import { logger } from './lib/logger';
 import { logSecurityEvent, AuditAction } from './lib/audit-logger';
+import { getEM } from './lib/db';
+import { RefreshTokenEntity } from './entities/RefreshToken.entity';
+import { hashToken } from './lib/token';
+import { getAccessTokenCookieMaxAge } from './lib/auth-cookies';
 
 const PROTECTED_ROUTES = [
   '/dashboard',
@@ -32,6 +36,13 @@ const PROTECTED_API_ROUTES = [
 ];
 
 const rateLimitMap = new Map<string, { count: number; startTime: number }>();
+const STRICT_AUTH_RATE_LIMIT_ROUTES = [
+  '/api/auth/login',
+  '/api/auth/register',
+  '/api/auth/forgot-password',
+  '/api/auth/reset-password',
+];
+const SESSION_AUTH_RATE_LIMIT_ROUTES = ['/api/auth/refresh'];
 
 function checkRateLimit(ip: string, limit: number = 60): boolean {
   const now = Date.now();
@@ -50,17 +61,72 @@ function checkRateLimit(ip: string, limit: number = 60): boolean {
   return record.count > limit;
 }
 
+function getAuthRateLimit(pathname: string) {
+  if (STRICT_AUTH_RATE_LIMIT_ROUTES.some((route) => pathname.startsWith(route))) {
+    return { key: 'auth:strict', limit: 10 };
+  }
+
+  if (SESSION_AUTH_RATE_LIMIT_ROUTES.some((route) => pathname.startsWith(route))) {
+    return { key: 'auth:session', limit: 30 };
+  }
+
+  return null;
+}
+
+export function resetRateLimitMap() {
+  rateLimitMap.clear();
+}
+
+async function authenticateWithRefreshToken(refreshToken?: string): Promise<{
+  payload: UserPayload;
+  accessToken: string;
+} | null> {
+  if (!refreshToken) {
+    return null;
+  }
+
+  try {
+    const payload = await verifyToken(refreshToken);
+    if (!payload) {
+      return null;
+    }
+
+    const em = await getEM();
+    const storedToken = await em.findOne(RefreshTokenEntity, {
+      tokenHash: hashToken(refreshToken),
+      user: payload.userId,
+    });
+
+    if (!storedToken || storedToken.revoked || storedToken.expiresAt < new Date()) {
+      return null;
+    }
+
+    const accessToken = await signAccessToken({
+      userId: payload.userId,
+      email: payload.email,
+      role: payload.role,
+    });
+
+    return { payload, accessToken };
+  } catch (error) {
+    logger.error({ msg: 'Refresh token fallback failed', error });
+    return null;
+  }
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   logger.info({ msg: 'Incoming Request', method: request.method, url: pathname });
 
   // Rate Limiting for Auth Routes
-  if (pathname.startsWith('/api/auth/') && process.env.SKIP_RATE_LIMIT !== 'true') {
+  const rateLimitConfig =
+    process.env.SKIP_RATE_LIMIT !== 'true' ? getAuthRateLimit(pathname) : null;
+
+  if (rateLimitConfig) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const ip = (request as any).ip || request.headers.get('x-forwarded-for') || '127.0.0.1';
 
-    // Use a stricter limit for auth (10 req/min)
-    if (checkRateLimit(`auth:${ip}`, 10)) {
+    if (checkRateLimit(`${rateLimitConfig.key}:${ip}`, rateLimitConfig.limit)) {
       logger.warn({ msg: 'Rate Limit Exceeded', ip, url: pathname });
       // Log rate limit exceeded as a security event
       await logSecurityEvent(
@@ -96,34 +162,60 @@ export async function proxy(request: NextRequest) {
   const token =
     request.cookies.get('token')?.value ||
     request.headers.get('Authorization')?.replace('Bearer ', '');
+  const refreshToken = request.cookies.get('refresh_token')?.value;
+  let refreshedAccessToken: string | null = null;
 
   if (!token) {
-    if (isProtectedApiRoute) {
-      logger.warn({ msg: 'Unauthorized Access Attempt', url: pathname, reason: 'No token' });
-      // Log unauthorized access attempt
-      await logSecurityEvent(
-        null,
-        AuditAction.UNAUTHORIZED_ACCESS,
-        `Unauthorized access attempt to ${pathname}`,
-        request as unknown as Request,
-        {
-          metadata: {
-            reason: 'No token provided',
-            pathname,
-          },
-        }
-      );
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const refreshedSession = await authenticateWithRefreshToken(refreshToken);
+    if (refreshedSession) {
+      refreshedAccessToken = refreshedSession.accessToken;
+    } else {
+      if (isProtectedApiRoute) {
+        logger.warn({ msg: 'Unauthorized Access Attempt', url: pathname, reason: 'No token' });
+        // Log unauthorized access attempt
+        await logSecurityEvent(
+          null,
+          AuditAction.UNAUTHORIZED_ACCESS,
+          `Unauthorized access attempt to ${pathname}`,
+          request as unknown as Request,
+          {
+            metadata: {
+              reason: 'No token provided',
+              pathname,
+            },
+          }
+        );
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      }
+      return NextResponse.redirect(new URL('/login', request.url));
     }
-    return NextResponse.redirect(new URL('/login', request.url));
   }
 
-  const payload = await verifyToken(token);
+  let payload = null;
+
+  if (token) {
+    try {
+      payload = await verifyToken(token);
+    } catch (error) {
+      logger.error({ msg: 'Token verification failed', url: pathname, error });
+    }
+  }
+
+  if (!payload) {
+    const refreshedSession = await authenticateWithRefreshToken(refreshToken);
+    if (refreshedSession) {
+      payload = refreshedSession.payload;
+      refreshedAccessToken = refreshedSession.accessToken;
+    }
+  }
 
   if (!payload) {
     if (isProtectedApiRoute) {
-      logger.warn({ msg: 'Unauthorized Access Attempt', url: pathname, reason: 'Invalid token' });
-      // Log unauthorized access attempt with invalid token
+      logger.warn({
+        msg: 'Unauthorized Access Attempt',
+        url: pathname,
+        reason: token ? 'Invalid token' : 'No token',
+      });
       await logSecurityEvent(
         null,
         AuditAction.UNAUTHORIZED_ACCESS,
@@ -131,7 +223,7 @@ export async function proxy(request: NextRequest) {
         request as unknown as Request,
         {
           metadata: {
-            reason: 'Invalid token',
+            reason: token ? 'Invalid token' : 'No token provided',
             pathname,
           },
         }
@@ -182,11 +274,23 @@ export async function proxy(request: NextRequest) {
   requestHeaders.set('x-user-id', payload.userId);
   requestHeaders.set('x-user-role', payload.role);
 
-  return NextResponse.next({
+  const response = NextResponse.next({
     request: {
       headers: requestHeaders,
     },
   });
+
+  if (refreshedAccessToken) {
+    response.cookies.set('token', refreshedAccessToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: getAccessTokenCookieMaxAge(),
+      path: '/',
+    });
+  }
+
+  return response;
 }
 
 export const config = {

@@ -1,13 +1,28 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { proxy } from './proxy';
-import { verifyToken } from './lib/jwt';
+import { proxy, resetRateLimitMap } from './proxy';
+import { signAccessToken, verifyToken } from './lib/jwt';
 import { logger } from './lib/logger';
 import { AuditAction, logSecurityEvent } from './lib/audit-logger';
 import { NextResponse } from 'next/server';
+import { getEM } from './lib/db';
+import { hashToken } from './lib/token';
+
+const { mockNextCookiesSet } = vi.hoisted(() => ({
+  mockNextCookiesSet: vi.fn(),
+}));
 
 // Mock dependencies
 vi.mock('./lib/jwt', () => ({
   verifyToken: vi.fn(),
+  signAccessToken: vi.fn(),
+}));
+
+vi.mock('./lib/db', () => ({
+  getEM: vi.fn(),
+}));
+
+vi.mock('./lib/token', () => ({
+  hashToken: vi.fn(),
 }));
 
 vi.mock('./lib/logger', () => ({
@@ -44,6 +59,9 @@ vi.mock('next/server', () => ({
       headers.set('x-user-role', 'USER');
       return {
         headers,
+        cookies: {
+          set: mockNextCookiesSet,
+        },
         request: {
           headers,
         },
@@ -57,6 +75,8 @@ describe('proxy middleware', () => {
   let mockRequest: any;
 
   beforeEach(() => {
+    resetRateLimitMap();
+    mockNextCookiesSet.mockReset();
     // Mock request as NextRequest
     mockRequest = {
       url: 'http://localhost:3000/dashboard',
@@ -73,12 +93,26 @@ describe('proxy middleware', () => {
       ip: '192.168.1.100',
     };
 
+    mockRequest.cookies.get.mockImplementation((name: string) => {
+      if (name === 'token') return undefined;
+      if (name === 'refresh_token') return undefined;
+      return undefined;
+    });
+
     // Default: token verification successful with user payload
     vi.mocked(verifyToken).mockResolvedValue({
       userId: 'user-123',
       email: 'user@example.com',
       role: 'user' as const,
     });
+    vi.mocked(signAccessToken).mockResolvedValue('refreshed-access-token');
+    vi.mocked(getEM).mockResolvedValue({
+      findOne: vi.fn().mockResolvedValue({
+        revoked: false,
+        expiresAt: new Date(Date.now() + 100000),
+      }),
+    } as never);
+    vi.mocked(hashToken).mockReturnValue('hashed-refresh-token');
   });
 
   afterEach(() => {
@@ -165,20 +199,56 @@ describe('proxy middleware', () => {
       expect(NextResponse.json).not.toHaveBeenCalledWith(expect.objectContaining({ status: 429 }));
     });
 
+    it('should not strict-rate-limit session inspection endpoints', async () => {
+      mockRequest.nextUrl.pathname = '/api/auth/me';
+      process.env.SKIP_RATE_LIMIT = 'false';
+
+      for (let i = 0; i < 25; i++) {
+        await proxy(mockRequest);
+      }
+
+      expect(NextResponse.json).not.toHaveBeenCalledWith(
+        { error: 'Too many requests' },
+        { status: 429 }
+      );
+    });
+
+    it('should allow more refresh attempts before rate limiting session recovery', async () => {
+      mockRequest.nextUrl.pathname = '/api/auth/refresh';
+      process.env.SKIP_RATE_LIMIT = 'false';
+
+      for (let i = 0; i < 30; i++) {
+        await proxy(mockRequest);
+      }
+
+      expect(NextResponse.json).not.toHaveBeenCalledWith(
+        { error: 'Too many requests' },
+        { status: 429 }
+      );
+
+      await proxy(mockRequest);
+
+      expect(NextResponse.json).toHaveBeenCalledWith(
+        { error: 'Too many requests' },
+        { status: 429 }
+      );
+    });
+
     it('should reset rate limit after time window', async () => {
-      // Skip this test - rateLimitMap is not exported from proxy module
-      // This would require exporting internal state or using integration tests
       mockRequest.nextUrl.pathname = '/api/auth/login';
       process.env.SKIP_RATE_LIMIT = 'false';
 
-      // Make 10 requests to reach limit
       for (let i = 0; i < 10; i++) {
         await proxy(mockRequest);
       }
 
-      // Can't manipulate internal rateLimitMap state in unit tests
-      // This would need E2E or integration test to properly test
-      expect(true).toBe(true); // Placeholder
+      resetRateLimitMap();
+      await proxy(mockRequest);
+
+      expect(NextResponse.json).not.toHaveBeenCalledWith(
+        { error: 'Too many requests' },
+        { status: 429 }
+      );
     });
 
     it('should only rate limit auth endpoints', async () => {
@@ -226,6 +296,28 @@ describe('proxy middleware', () => {
   });
 
   describe('Protected Routes - No Token', () => {
+    it('should recover protected page access with a valid refresh token when access token is missing', async () => {
+      mockRequest.nextUrl.pathname = '/dashboard';
+      mockRequest.cookies.get.mockImplementation((name: string) => {
+        if (name === 'refresh_token') return { value: 'valid_refresh_token' };
+        return undefined;
+      });
+      vi.mocked(verifyToken).mockResolvedValue({
+        userId: 'user-123',
+        email: 'user@example.com',
+        role: 'user' as const,
+      });
+
+      await proxy(mockRequest);
+
+      expect(NextResponse.next).toHaveBeenCalled();
+      expect(mockNextCookiesSet).toHaveBeenCalledWith(
+        'token',
+        'refreshed-access-token',
+        expect.objectContaining({ maxAge: 15 * 60, path: '/' })
+      );
+    });
+
     it('should redirect to login for protected page without token', async () => {
       mockRequest.nextUrl.pathname = '/dashboard';
       vi.mocked(verifyToken).mockResolvedValue(null);
@@ -274,8 +366,34 @@ describe('proxy middleware', () => {
   });
 
   describe('Protected Routes - Invalid Token', () => {
+    it('should recover protected page access with a valid refresh token when access token is invalid', async () => {
+      mockRequest.nextUrl.pathname = '/dashboard';
+      mockRequest.cookies.get.mockImplementation((name: string) => {
+        if (name === 'token') return { value: 'invalid_token' };
+        if (name === 'refresh_token') return { value: 'valid_refresh_token' };
+        return undefined;
+      });
+      vi.mocked(verifyToken)
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({
+          userId: 'user-123',
+          email: 'user@example.com',
+          role: 'user' as const,
+        });
+
+      await proxy(mockRequest);
+
+      expect(NextResponse.next).toHaveBeenCalled();
+      expect(signAccessToken).toHaveBeenCalled();
+      expect(mockNextCookiesSet).toHaveBeenCalled();
+    });
+
     it('should redirect to login for protected page with invalid token', async () => {
       mockRequest.nextUrl.pathname = '/dashboard';
+      mockRequest.cookies.get.mockImplementation((name: string) => {
+        if (name === 'token') return { value: 'invalid_token' };
+        return undefined;
+      });
       vi.mocked(verifyToken).mockResolvedValue(null);
 
       await proxy(mockRequest);
@@ -286,7 +404,10 @@ describe('proxy middleware', () => {
     it('should return 401 for protected API route with invalid token', async () => {
       mockRequest.nextUrl.pathname = '/api/subscriptions';
       // Provide a token, but verifyToken will return null (invalid)
-      mockRequest.cookies.get.mockReturnValue({ value: 'invalid_token' });
+      mockRequest.cookies.get.mockImplementation((name: string) => {
+        if (name === 'token') return { value: 'invalid_token' };
+        return undefined;
+      });
       vi.mocked(verifyToken).mockResolvedValue(null);
 
       await proxy(mockRequest);
@@ -561,7 +682,7 @@ describe('proxy middleware', () => {
   });
 
   describe('Protected Routes List', () => {
-    it('should match all protected routes', () => {
+    it('should match all protected routes', async () => {
       const protectedRoutes = [
         '/dashboard',
         '/subscriptions',
@@ -573,18 +694,18 @@ describe('proxy middleware', () => {
         '/admin',
       ];
 
-      protectedRoutes.forEach((route) => {
+      for (const route of protectedRoutes) {
         mockRequest.nextUrl.pathname = route;
         vi.mocked(verifyToken).mockResolvedValue(null);
 
-        proxy(mockRequest);
+        await proxy(mockRequest);
 
         if (route === '/') {
           expect(NextResponse.redirect).toHaveBeenCalled();
         } else {
           expect(NextResponse.redirect).toHaveBeenCalled();
         }
-      });
+      }
     });
 
     it('should match all protected API routes', async () => {
@@ -654,6 +775,7 @@ describe('proxy middleware', () => {
 
     it('should handle database errors in token verification', async () => {
       mockRequest.nextUrl.pathname = '/dashboard';
+      mockRequest.cookies.get.mockReturnValue({ value: 'broken_token' });
       vi.mocked(verifyToken).mockRejectedValue(new Error('JWT verification failed'));
 
       // Should not throw, should redirect

@@ -10,6 +10,11 @@ import { AuthError } from '@/lib/errors';
 import { hashToken } from '@/lib/token';
 import { cookies } from 'next/headers';
 import { logAuthAction, AuditAction, AuditStatus, logSecurityEvent } from '@/lib/audit-logger';
+import {
+  setAccessTokenCookie,
+  setRefreshTokenCookie,
+  setRememberMeCookie,
+} from '@/lib/auth-cookies';
 
 /**
  * @swagger
@@ -124,30 +129,12 @@ export const POST = apiHandler(async (request: Request) => {
   await em.persist(refreshTokenEntity).flush();
 
   const cookieStore = await cookies();
-  cookieStore.set('token', accessToken, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: remember ? 30 * 24 * 60 * 60 : 15 * 60, // 30 days or 15 mins
-    path: '/',
-  });
+  const refreshCookieMaxAge = remember ? 60 * 24 * 60 * 60 : 7 * 24 * 60 * 60;
 
-  cookieStore.set('refresh_token', refreshToken, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: remember ? 60 * 24 * 60 * 60 : 7 * 24 * 60 * 60, // 60 days or 7 days
-    path: '/',
-  });
-
-  // Store remember state for the client to know if it should auto-refresh
-  cookieStore.set('remember_me', remember ? 'true' : 'false', {
-    httpOnly: false, // accessible by js
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: remember ? 60 * 24 * 60 * 60 : 7 * 24 * 60 * 60,
-    path: '/',
-  });
+  setAccessTokenCookie(cookieStore, accessToken);
+  setRefreshTokenCookie(cookieStore, refreshToken, refreshCookieMaxAge);
+  // Store remember state for the client to know if it should auto-refresh.
+  setRememberMeCookie(cookieStore, !!remember, refreshCookieMaxAge);
 
   // Log successful login
   await logAuthAction(user, AuditAction.LOGIN, `User logged in: ${email}`, request, {

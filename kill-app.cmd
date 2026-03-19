@@ -2,7 +2,7 @@
 setlocal EnableExtensions EnableDelayedExpansion
 
 REM Defaults
-set "PORT=3000"
+set "PORT=3100"
 
 REM -----------------------------
 REM Argument parsing (robust)

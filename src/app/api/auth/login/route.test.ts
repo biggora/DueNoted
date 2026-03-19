@@ -65,6 +65,33 @@ describe('POST /api/auth/login', () => {
     expect(data.data.user.id).toBe('1');
     expect(data.data.accessToken).toBe('access-token');
     expect(mockEM.findOne).toHaveBeenCalledWith(UserEntity, { email: 'test@example.com' });
+    expect(mockCookieStore.set).toHaveBeenCalledWith(
+      'token',
+      'access-token',
+      expect.objectContaining({
+        httpOnly: true,
+        maxAge: 15 * 60,
+        path: '/',
+      })
+    );
+    expect(mockCookieStore.set).toHaveBeenCalledWith(
+      'refresh_token',
+      'refresh-token',
+      expect.objectContaining({
+        httpOnly: true,
+        maxAge: 7 * 24 * 60 * 60,
+        path: '/',
+      })
+    );
+    expect(mockCookieStore.set).toHaveBeenCalledWith(
+      'remember_me',
+      'false',
+      expect.objectContaining({
+        httpOnly: true,
+        maxAge: 7 * 24 * 60 * 60,
+        path: '/',
+      })
+    );
   });
 
   it('should return 401 for invalid email', async () => {
@@ -85,6 +112,54 @@ describe('POST /api/auth/login', () => {
     expect(response.status).toBe(401);
     expect(data.success).toBe(false);
     expect(data.message).toBe('Invalid credentials');
+  });
+
+  it('should keep the access-token cookie short-lived for remembered sessions', async () => {
+    const mockUser = {
+      id: '1',
+      email: 'test@example.com',
+      passwordHash: 'hashed-password',
+      role: 'user',
+    };
+
+    mockEM.findOne.mockResolvedValue(mockUser);
+    (comparePassword as Mock).mockResolvedValue(true);
+    (signAccessToken as Mock).mockResolvedValue('access-token');
+    (signRefreshToken as Mock).mockResolvedValue('refresh-token');
+
+    const request = new Request('http://localhost/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: 'test@example.com',
+        password: 'password123',
+        remember: true,
+      }),
+    });
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await POST(request, { params: Promise.resolve({}) } as any);
+
+    expect(mockCookieStore.set).toHaveBeenCalledWith(
+      'token',
+      'access-token',
+      expect.objectContaining({
+        maxAge: 15 * 60,
+      })
+    );
+    expect(mockCookieStore.set).toHaveBeenCalledWith(
+      'refresh_token',
+      'refresh-token',
+      expect.objectContaining({
+        maxAge: 60 * 24 * 60 * 60,
+      })
+    );
+    expect(mockCookieStore.set).toHaveBeenCalledWith(
+      'remember_me',
+      'true',
+      expect.objectContaining({
+        maxAge: 60 * 24 * 60 * 60,
+      })
+    );
   });
 
   it('should return 401 for invalid password', async () => {

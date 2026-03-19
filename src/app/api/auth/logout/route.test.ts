@@ -9,7 +9,7 @@ vi.mock('@/lib/db');
 describe('POST /api/auth/logout', () => {
   const mockCookieStore = {
     get: vi.fn(),
-    delete: vi.fn(),
+    set: vi.fn(),
   };
 
   const mockEM = {
@@ -35,7 +35,20 @@ describe('POST /api/auth/logout', () => {
     expect(response.status).toBe(200);
     expect(data.success).toBe(true);
     expect(data.message).toBe('Logged out successfully');
-    expect(mockCookieStore.delete).toHaveBeenCalledWith('token');
-    expect(mockCookieStore.delete).toHaveBeenCalledWith('refresh_token');
+    expect(mockCookieStore.set).toHaveBeenCalledWith(
+      'token',
+      '',
+      expect.objectContaining({ maxAge: 0, path: '/' })
+    );
+    expect(mockCookieStore.set).toHaveBeenCalledWith(
+      'refresh_token',
+      '',
+      expect.objectContaining({ maxAge: 0, path: '/' })
+    );
+    expect(mockCookieStore.set).toHaveBeenCalledWith(
+      'remember_me',
+      '',
+      expect.objectContaining({ maxAge: 0, path: '/' })
+    );
   });
 });

@@ -2,12 +2,35 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { verifyToken, signAccessToken, signRefreshToken } from '@/lib/jwt';
 import { apiHandler } from '@/lib/api-wrapper';
-import { AuthError } from '@/lib/errors';
 import { getEM } from '@/lib/db';
 import { RefreshTokenEntity } from '@/entities/RefreshToken.entity';
 import { hashToken } from '@/lib/token';
 import { logAuthAction, logSecurityEvent, AuditAction } from '@/lib/audit-logger';
 import { UserEntity } from '@/entities/User.entity';
+import {
+  clearAuthCookies,
+  setAccessTokenCookie,
+  setRememberMeCookie,
+  setRefreshTokenCookie,
+} from '@/lib/auth-cookies';
+
+const DEFAULT_REFRESH_TOKEN_MAX_AGE = 7 * 24 * 60 * 60;
+const REMEMBERED_REFRESH_TOKEN_MAX_AGE = 60 * 24 * 60 * 60;
+
+function createUnauthorizedResponse(
+  cookieStore: Awaited<ReturnType<typeof cookies>>,
+  message: string
+) {
+  clearAuthCookies(cookieStore);
+  return NextResponse.json(
+    {
+      success: false,
+      message,
+      code: 'AUTH_ERROR',
+    },
+    { status: 401 }
+  );
+}
 
 /**
  * @swagger
@@ -33,16 +56,15 @@ import { UserEntity } from '@/entities/User.entity';
 export const POST = apiHandler(async (req: Request) => {
   const cookieStore = await cookies();
   const refreshToken = cookieStore.get('refresh_token')?.value;
-  const rememberMe = cookieStore.get('remember_me')?.value === 'true';
 
   if (!refreshToken) {
-    throw new AuthError('No refresh token provided');
+    return createUnauthorizedResponse(cookieStore, 'No refresh token provided');
   }
 
   const payload = await verifyToken(refreshToken);
 
   if (!payload) {
-    throw new AuthError('Invalid refresh token');
+    return createUnauthorizedResponse(cookieStore, 'Invalid refresh token');
   }
 
   const em = await getEM();
@@ -63,37 +85,43 @@ export const POST = apiHandler(async (req: Request) => {
         reason: 'Token not found in database',
       },
     });
-    throw new AuthError('Invalid refresh token');
+    return createUnauthorizedResponse(cookieStore, 'Invalid refresh token');
   }
 
   // Reuse Detection
   if (storedToken.revoked) {
-    // If a revoked token is used, it might mean the token was stolen
-    // Revoke all valid tokens for this user family
-    // Note: In a more complex system we might trace the 'replacedByTokenHash' chain
-    // For now, revoke all tokens for this user to force re-login
-    const allUserTokens = await em.find(RefreshTokenEntity, {
-      user: payload.userId,
-      revoked: false,
-    });
-    allUserTokens.forEach((t) => (t.revoked = true));
-    await em.flush();
+    let tokensRevoked = 0;
+
+    if (!storedToken.replacedByTokenHash) {
+      // Tokens revoked without rotation still indicate a suspicious reuse attempt.
+      const allUserTokens = await em.find(RefreshTokenEntity, {
+        user: payload.userId,
+        revoked: false,
+      });
+      allUserTokens.forEach((t) => (t.revoked = true));
+      tokensRevoked = allUserTokens.length;
+      await em.flush();
+    }
 
     await logSecurityEvent(
       user,
       AuditAction.TOKEN_INVALIDATED,
-      'Refresh token reuse detected - all tokens revoked',
+      storedToken.replacedByTokenHash
+        ? 'Rotated refresh token reused'
+        : 'Refresh token reuse detected - all tokens revoked',
       req,
       {
         metadata: {
           email: payload.email,
-          reason: 'Token reuse detected',
-          tokensRevoked: allUserTokens.length,
+          reason: storedToken.replacedByTokenHash
+            ? 'Previously rotated token reused'
+            : 'Token reuse detected',
+          tokensRevoked,
         },
       }
     );
 
-    throw new AuthError('Refresh token reuse detected. Please sign in again.');
+    return createUnauthorizedResponse(cookieStore, 'Refresh token reuse detected. Please sign in again.');
   }
 
   if (storedToken.expiresAt < new Date()) {
@@ -105,7 +133,7 @@ export const POST = apiHandler(async (req: Request) => {
         reason: 'Token expired',
       },
     });
-    throw new AuthError('Refresh token expired');
+    return createUnauthorizedResponse(cookieStore, 'Refresh token expired');
   }
 
   // Issue new access token
@@ -114,6 +142,10 @@ export const POST = apiHandler(async (req: Request) => {
     email: payload.email,
     role: payload.role,
   });
+
+  const refreshTokenLifetimeMs =
+    storedToken.expiresAt.getTime() - (storedToken.createdAt?.getTime() ?? Date.now());
+  const rememberMe = refreshTokenLifetimeMs > DEFAULT_REFRESH_TOKEN_MAX_AGE * 1000;
 
   // Issue new refresh token (Rotation)
   const refreshTokenExpiresIn = rememberMe ? '60d' : '7d';
@@ -164,21 +196,16 @@ export const POST = apiHandler(async (req: Request) => {
   );
 
   // Update cookies
-  cookieStore.set('token', newAccessToken, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: rememberMe ? 30 * 24 * 60 * 60 : 15 * 60,
-    path: '/',
-  });
-
-  cookieStore.set('refresh_token', newRefreshToken, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: rememberMe ? 60 * 24 * 60 * 60 : 7 * 24 * 60 * 60,
-    path: '/',
-  });
+  setAccessTokenCookie(cookieStore, newAccessToken);
+  const refreshCookieMaxAge = rememberMe
+    ? REMEMBERED_REFRESH_TOKEN_MAX_AGE
+    : DEFAULT_REFRESH_TOKEN_MAX_AGE;
+  setRefreshTokenCookie(
+    cookieStore,
+    newRefreshToken,
+    refreshCookieMaxAge
+  );
+  setRememberMeCookie(cookieStore, rememberMe, refreshCookieMaxAge);
 
   return NextResponse.json({
     success: true,
