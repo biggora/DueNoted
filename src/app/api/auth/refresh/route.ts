@@ -121,7 +121,10 @@ export const POST = apiHandler(async (req: Request) => {
       }
     );
 
-    return createUnauthorizedResponse(cookieStore, 'Refresh token reuse detected. Please sign in again.');
+    return createUnauthorizedResponse(
+      cookieStore,
+      'Refresh token reuse detected. Please sign in again.'
+    );
   }
 
   if (storedToken.expiresAt < new Date()) {
@@ -200,11 +203,7 @@ export const POST = apiHandler(async (req: Request) => {
   const refreshCookieMaxAge = rememberMe
     ? REMEMBERED_REFRESH_TOKEN_MAX_AGE
     : DEFAULT_REFRESH_TOKEN_MAX_AGE;
-  setRefreshTokenCookie(
-    cookieStore,
-    newRefreshToken,
-    refreshCookieMaxAge
-  );
+  setRefreshTokenCookie(cookieStore, newRefreshToken, refreshCookieMaxAge);
   setRememberMeCookie(cookieStore, rememberMe, refreshCookieMaxAge);
 
   return NextResponse.json({
