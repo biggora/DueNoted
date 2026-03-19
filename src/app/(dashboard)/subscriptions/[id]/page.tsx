@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { useSubscriptions } from '@/hooks/use-subscriptions';
+import { useSubscriptions, type Subscription } from '@/hooks/use-subscriptions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -15,37 +15,108 @@ import {
   Pencil,
   ExternalLink,
   CheckCircle,
+  Loader2,
 } from 'lucide-react';
 import { format, differenceInDays, startOfDay } from 'date-fns';
 import { CurrencyDisplay } from '@/components/shared/currency-display';
 import { StatusBadge } from '@/components/shared/status-badge';
 import Link from 'next/link';
-import { LoadingSpinner } from '@/components/shared/loading-spinner';
 import { useLocale } from '@/providers/locale-provider';
 import { cn } from '@/lib/utils';
 import { UrgencyRules } from '@/lib/urgency';
 import { ConfirmationDialog } from '@/components/shared/confirmation-dialog';
+import { clientLogger } from '@/lib/client-logger';
+import { FormModal } from '@/components/shared/form-modal';
+import {
+  SubscriptionForm,
+  type SubscriptionFormValues,
+} from '@/components/forms/subscription-form';
 
 export default function SubscriptionDetails() {
   const router = useRouter();
-  const { id } = useParams();
-  const { subscriptions, isLoading, markAsPaid, deleteSubscription } = useSubscriptions();
+  const params = useParams();
+  const { id } = params as { id: string };
+  const { updateSubscription, markAsPaid, deleteSubscription } = useSubscriptions();
   const { t, dateFnsLocale } = useLocale();
 
+  const [subscription, setSubscription] = useState<Subscription | null>(null);
+  const [isPageLoading, setIsPageLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isFormOpen, setIsFormOpen] = useState(false);
 
-  const subscription = subscriptions.find((s) => s.id === id);
+  const fetchSubscription = useCallback(async () => {
+    setIsPageLoading(true);
+
+    try {
+      const response = await fetch(`/api/subscriptions/${id}`);
+      const data = await response.json();
+
+      if (data.success) {
+        setSubscription(data.data);
+      } else {
+        router.push('/subscriptions');
+      }
+    } catch (err) {
+      clientLogger.error('Failed to fetch subscription', {
+        context: 'SubscriptionDetails',
+        err,
+      });
+      router.push('/subscriptions');
+    } finally {
+      setIsPageLoading(false);
+    }
+  }, [id, router]);
+
+  useEffect(() => {
+    void fetchSubscription();
+  }, [fetchSubscription]);
+
+  const handleUpdate = async (values: SubscriptionFormValues) => {
+    setIsSubmitting(true);
+
+    try {
+      const payload: Partial<Subscription> = {
+        ...values,
+        amount: parseFloat(values.amount),
+        startDate: values.startDate.toISOString(),
+      };
+      const updated = await updateSubscription(id, payload);
+
+      if (updated) {
+        await fetchSubscription();
+        setIsFormOpen(false);
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleMarkAsPaid = async () => {
+    const success = await markAsPaid(id);
+
+    if (success) {
+      await fetchSubscription();
+    }
+  };
 
   const handleDelete = async () => {
-    if (!subscription) return;
-    const success = await deleteSubscription(subscription.id);
+    const success = await deleteSubscription(id);
+
     if (success) {
       router.push('/subscriptions');
     }
   };
 
-  if (isLoading) {
-    return <LoadingSpinner />;
+  if (isPageLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center py-24 gap-4">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+        <p className="text-muted-foreground animate-pulse">
+          {t('subscriptions.loadingDetails', 'Loading subscription details...')}
+        </p>
+      </div>
+    );
   }
 
   if (!subscription) {
@@ -94,7 +165,7 @@ export default function SubscriptionDetails() {
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle>{t('subscriptions.details')}</CardTitle>
             <div className="flex gap-2">
-              <Button variant="outline" size="sm">
+              <Button variant="outline" size="sm" onClick={() => setIsFormOpen(true)}>
                 <Pencil className="w-4 h-4 mr-2" />
                 {t('actions.edit')}
               </Button>
@@ -202,7 +273,7 @@ export default function SubscriptionDetails() {
                       ? 'bg-yellow-400 hover:bg-yellow-500 text-yellow-950 border-yellow-500/50 shadow-yellow-400/20'
                       : 'bg-teal-600 hover:bg-teal-700 text-white shadow-teal-500/20'
                   )}
-                  onClick={() => markAsPaid(subscription.id)}
+                  onClick={() => void handleMarkAsPaid()}
                 >
                   <CheckCircle className="w-4 h-4 mr-2 group-hover/paid:scale-110 transition-transform" />
                   {t('subscriptions.markAsPaid')}
@@ -257,6 +328,21 @@ export default function SubscriptionDetails() {
           </Card>
         </div>
       </div>
+
+      <FormModal
+        open={isFormOpen}
+        onOpenChange={setIsFormOpen}
+        title={t('subscriptions.edit', 'Edit Subscription')}
+        description={t('subscriptions.formDescription', 'Enter the details of your subscription.')}
+        maxWidth="lg"
+      >
+        <SubscriptionForm
+          initialValues={subscription}
+          onSubmit={handleUpdate}
+          onCancel={() => setIsFormOpen(false)}
+          isLoading={isSubmitting}
+        />
+      </FormModal>
 
       <ConfirmationDialog
         open={isDeleting}

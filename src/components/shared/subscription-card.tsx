@@ -1,5 +1,6 @@
 'use client';
 
+import type { MouseEvent } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { UrgencyRules } from '@/lib/urgency';
@@ -58,13 +59,27 @@ export function SubscriptionCard({
     statusLabel = `${daysUntil} ${daysUntil === 1 ? t('settings.day') : t('settings.days')} ${t('dashboard.left')}`;
   }
 
+  const handleCardClick = (event: MouseEvent<HTMLDivElement>) => {
+    if (event.defaultPrevented) {
+      return;
+    }
+
+    onClick?.(subscription.id);
+  };
+
+  const handleMenuAction = (action: () => void) => (event: MouseEvent<HTMLElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    action();
+  };
+
   return (
     <Card
       className={cn(
         'premium-card relative group overflow-hidden transition-all hover:shadow-lg',
         onClick && 'cursor-pointer active:scale-[0.98]'
       )}
-      onClick={() => onClick?.(subscription.id)}
+      onClick={handleCardClick}
     >
       {/* Subtle gradient top accent */}
       <div
@@ -111,31 +126,44 @@ export function SubscriptionCard({
                 className="h-8 w-8 -mr-2 text-muted-foreground hover:text-foreground"
                 aria-label={moreLabel}
                 title={moreLabel}
+                onClick={(event) => {
+                  event.stopPropagation();
+                }}
               >
                 <MoreHorizontal className="w-5 h-5" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
+            <DropdownMenuContent
+              align="end"
+              onClick={(event) => {
+                event.stopPropagation();
+              }}
+            >
               {subscription.url && (
                 <DropdownMenuItem asChild>
-                  <a href={subscription.url} target="_blank" rel="noopener noreferrer">
+                  <a
+                    href={subscription.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(event) => event.stopPropagation()}
+                  >
                     <ExternalLink className="w-4 h-4 mr-2" />
                     {t('subscriptions.visitSite')}
                   </a>
                 </DropdownMenuItem>
               )}
-              <DropdownMenuItem onClick={() => onEdit(subscription)}>
+              <DropdownMenuItem onClick={handleMenuAction(() => onEdit(subscription))}>
                 <Pencil className="w-4 h-4 mr-2" />
                 {t('actions.edit')}
               </DropdownMenuItem>
 
               {subscription.isArchived ? (
-                <DropdownMenuItem onClick={() => onRestore?.(subscription.id)}>
+                <DropdownMenuItem onClick={handleMenuAction(() => onRestore?.(subscription.id))}>
                   <ArchiveRestore className="w-4 h-4 mr-2" />
                   {t('actions.restore', 'Restore')}
                 </DropdownMenuItem>
               ) : (
-                <DropdownMenuItem onClick={() => onArchive?.(subscription.id)}>
+                <DropdownMenuItem onClick={handleMenuAction(() => onArchive?.(subscription.id))}>
                   <ArchiveRestore className="w-4 h-4 mr-2" />
                   {t('actions.archive', 'Archive')}
                 </DropdownMenuItem>
@@ -143,7 +171,7 @@ export function SubscriptionCard({
 
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                onClick={() => onDelete(subscription.id)}
+                onClick={handleMenuAction(() => onDelete(subscription.id))}
                 className="text-destructive focus:text-destructive"
               >
                 <Trash2 className="w-4 h-4 mr-2" />
