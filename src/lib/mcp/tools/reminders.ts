@@ -8,15 +8,13 @@ import { z } from 'zod';
 import { getEM } from '@/lib/db';
 import { ReminderEntity, ReminderPriority, NotifyVia } from '@/entities/Reminder.entity';
 import { logger } from '@/lib/logger';
-import { NotFoundError, ValidationError } from '@/lib/errors';
+import { NotFoundError } from '@/lib/errors';
 import { FilterQuery, QueryOrder } from '@mikro-orm/core';
-
-// User context attached to transport
-interface McpContext {
-  userId: string;
-  role: string;
-  permission: string;
-}
+import {
+  createStructuredToolResult,
+  createToolAnnotations,
+  getMcpContext,
+} from './common';
 
 export function registerReminderTools(server: McpServer): void {
   /**
@@ -27,6 +25,7 @@ export function registerReminderTools(server: McpServer): void {
     {
       title: 'List Reminders',
       description: 'List all reminders for the authenticated user with optional filters',
+      annotations: createToolAnnotations({ readOnly: true }),
       inputSchema: {
         search: z.string().optional().describe('Search by title'),
         priority: z.enum(['low', 'medium', 'high']).optional().describe('Filter by priority'),
@@ -52,12 +51,9 @@ export function registerReminderTools(server: McpServer): void {
     },
     async (
       { search, priority, completed, sortBy = 'dueDate', sortOrder = 'asc', limit = 50 },
-      context
+      extra
     ) => {
-      const userId = (context as unknown as McpContext)?.userId;
-      if (!userId) {
-        throw new ValidationError('User context not found');
-      }
+      const { userId } = getMcpContext(extra);
 
       const em = await getEM();
       const filter: FilterQuery<ReminderEntity> = { user: userId, isActive: true };
@@ -81,15 +77,7 @@ export function registerReminderTools(server: McpServer): void {
 
       logger.info({ msg: 'MCP: list_reminders', userId, count: reminders.length });
 
-      return {
-        content: [
-          {
-            type: 'text',
-            text: JSON.stringify({ reminders, total }),
-          },
-        ],
-        structuredContent: { reminders, total },
-      };
+      return createStructuredToolResult({ reminders, total });
     }
   );
 
@@ -101,6 +89,7 @@ export function registerReminderTools(server: McpServer): void {
     {
       title: 'Get Reminder',
       description: 'Get details of a specific reminder by ID',
+      annotations: createToolAnnotations({ readOnly: true }),
       inputSchema: {
         id: z.string().uuid().describe('Reminder ID'),
       },
@@ -108,11 +97,8 @@ export function registerReminderTools(server: McpServer): void {
         reminder: z.any(),
       },
     },
-    async ({ id }, context) => {
-      const userId = (context as unknown as McpContext)?.userId;
-      if (!userId) {
-        throw new ValidationError('User context not found');
-      }
+    async ({ id }, extra) => {
+      const { userId } = getMcpContext(extra);
 
       const em = await getEM();
       const reminder = await em.findOne(ReminderEntity, { id, user: userId });
@@ -123,15 +109,7 @@ export function registerReminderTools(server: McpServer): void {
 
       logger.info({ msg: 'MCP: get_reminder', userId, reminderId: id });
 
-      return {
-        content: [
-          {
-            type: 'text',
-            text: JSON.stringify({ reminder }),
-          },
-        ],
-        structuredContent: { reminder },
-      };
+      return createStructuredToolResult({ reminder });
     }
   );
 
@@ -143,6 +121,11 @@ export function registerReminderTools(server: McpServer): void {
     {
       title: 'Create Reminder',
       description: 'Create a new reminder',
+      annotations: createToolAnnotations({
+        readOnly: false,
+        destructive: false,
+        idempotent: false,
+      }),
       inputSchema: {
         title: z.string().min(1).describe('Reminder title'),
         description: z.string().optional().describe('Reminder description'),
@@ -161,11 +144,8 @@ export function registerReminderTools(server: McpServer): void {
         reminder: z.any(),
       },
     },
-    async ({ title, description, dueDate, priority = 'medium', reminderRepeat }, context) => {
-      const userId = (context as unknown as McpContext)?.userId;
-      if (!userId) {
-        throw new ValidationError('User context not found');
-      }
+    async ({ title, description, dueDate, priority = 'medium', reminderRepeat }, extra) => {
+      const { userId } = getMcpContext(extra);
 
       const em = await getEM();
 
@@ -188,15 +168,7 @@ export function registerReminderTools(server: McpServer): void {
 
       logger.info({ msg: 'MCP: create_reminder', userId, reminderId: reminder.id });
 
-      return {
-        content: [
-          {
-            type: 'text',
-            text: JSON.stringify({ reminder }),
-          },
-        ],
-        structuredContent: { reminder },
-      };
+      return createStructuredToolResult({ reminder });
     }
   );
 
@@ -208,6 +180,11 @@ export function registerReminderTools(server: McpServer): void {
     {
       title: 'Update Reminder',
       description: 'Update an existing reminder',
+      annotations: createToolAnnotations({
+        readOnly: false,
+        destructive: false,
+        idempotent: true,
+      }),
       inputSchema: {
         id: z.string().uuid().describe('Reminder ID'),
         title: z.string().min(1).optional().describe('New title'),
@@ -220,11 +197,8 @@ export function registerReminderTools(server: McpServer): void {
         reminder: z.any(),
       },
     },
-    async ({ id, title, description, dueDate, priority, isCompleted }, context) => {
-      const userId = (context as unknown as McpContext)?.userId;
-      if (!userId) {
-        throw new ValidationError('User context not found');
-      }
+    async ({ id, title, description, dueDate, priority, isCompleted }, extra) => {
+      const { userId } = getMcpContext(extra);
 
       const em = await getEM();
       const reminder = await em.findOne(ReminderEntity, { id, user: userId });
@@ -245,15 +219,7 @@ export function registerReminderTools(server: McpServer): void {
 
       logger.info({ msg: 'MCP: update_reminder', userId, reminderId: id });
 
-      return {
-        content: [
-          {
-            type: 'text',
-            text: JSON.stringify({ reminder }),
-          },
-        ],
-        structuredContent: { reminder },
-      };
+      return createStructuredToolResult({ reminder });
     }
   );
 
@@ -265,6 +231,11 @@ export function registerReminderTools(server: McpServer): void {
     {
       title: 'Complete Reminder',
       description: 'Mark a reminder as completed',
+      annotations: createToolAnnotations({
+        readOnly: false,
+        destructive: false,
+        idempotent: true,
+      }),
       inputSchema: {
         id: z.string().uuid().describe('Reminder ID'),
       },
@@ -272,11 +243,8 @@ export function registerReminderTools(server: McpServer): void {
         reminder: z.any(),
       },
     },
-    async ({ id }, context) => {
-      const userId = (context as unknown as McpContext)?.userId;
-      if (!userId) {
-        throw new ValidationError('User context not found');
-      }
+    async ({ id }, extra) => {
+      const { userId } = getMcpContext(extra);
 
       const em = await getEM();
       const reminder = await em.findOne(ReminderEntity, { id, user: userId });
@@ -291,15 +259,7 @@ export function registerReminderTools(server: McpServer): void {
 
       logger.info({ msg: 'MCP: complete_reminder', userId, reminderId: id });
 
-      return {
-        content: [
-          {
-            type: 'text',
-            text: JSON.stringify({ reminder }),
-          },
-        ],
-        structuredContent: { reminder },
-      };
+      return createStructuredToolResult({ reminder });
     }
   );
 
@@ -311,6 +271,11 @@ export function registerReminderTools(server: McpServer): void {
     {
       title: 'Delete Reminder',
       description: 'Delete a reminder permanently',
+      annotations: createToolAnnotations({
+        readOnly: false,
+        destructive: true,
+        idempotent: true,
+      }),
       inputSchema: {
         id: z.string().uuid().describe('Reminder ID'),
       },
@@ -319,11 +284,8 @@ export function registerReminderTools(server: McpServer): void {
         message: z.string(),
       },
     },
-    async ({ id }, context) => {
-      const userId = (context as unknown as McpContext)?.userId;
-      if (!userId) {
-        throw new ValidationError('User context not found');
-      }
+    async ({ id }, extra) => {
+      const { userId } = getMcpContext(extra);
 
       const em = await getEM();
       const reminder = await em.findOne(ReminderEntity, { id, user: userId });
@@ -336,15 +298,10 @@ export function registerReminderTools(server: McpServer): void {
 
       logger.info({ msg: 'MCP: delete_reminder', userId, reminderId: id });
 
-      return {
-        content: [
-          {
-            type: 'text',
-            text: JSON.stringify({ success: true, message: 'Reminder deleted successfully' }),
-          },
-        ],
-        structuredContent: { success: true, message: 'Reminder deleted successfully' },
-      };
+      return createStructuredToolResult({
+        success: true,
+        message: 'Reminder deleted successfully',
+      });
     }
   );
 }

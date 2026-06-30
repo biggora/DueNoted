@@ -5,76 +5,292 @@
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import { getEM } from '@/lib/db';
-import { SubscriptionEntity } from '@/entities/Subscription.entity';
-import { CategoryEntity } from '@/entities/Category.entity';
-import { ReminderEntity, ReminderPriority, NotifyVia } from '@/entities/Reminder.entity';
-import { calculateNextBillingDate } from '@/lib/billing';
-import { logger } from '@/lib/logger';
-import { NotFoundError, ValidationError } from '@/lib/errors';
 import { FilterQuery, QueryOrder } from '@mikro-orm/core';
-import { subDays } from 'date-fns';
+import { CategoryEntity } from '@/entities/Category.entity';
+import { SubscriptionEntity } from '@/entities/Subscription.entity';
+import { SubscriptionService } from '@/database/services/SubscriptionService';
+import { getEM } from '@/lib/db';
+import { NotFoundError, ValidationError } from '@/lib/errors';
+import { logger } from '@/lib/logger';
+import { calculateNextBillingDate } from '@/lib/billing';
+import { createSubscriptionSchema, updateSubscriptionSchema } from '@/lib/validation';
+import {
+  createStructuredToolResult,
+  createToolAnnotations,
+  getMcpContext,
+} from './common';
 
-// User context attached to transport
-interface McpContext {
-  userId: string;
-  role: string;
-  permission: string;
+const BillingCycleSchema = z.enum([
+  'daily',
+  'weekly',
+  'monthly',
+  'quarterly',
+  'semiannual',
+  'yearly',
+]);
+
+const SubscriptionReminderRepeatSchema = z.enum(['none', 'once_daily', 'twice_daily']);
+
+const SubscriptionToolOutputSchema = {
+  subscription: z.any(),
+};
+
+function normalizeOptionalString(value: string | undefined): string | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+function normalizeSubscriptionName(value: string): string {
+  return value.trim().toLocaleLowerCase();
+}
+
+async function findOwnedSubscription(
+  id: string,
+  userId: string,
+  populateCategory: boolean = false
+): Promise<SubscriptionEntity> {
+  const em = await getEM();
+  const subscription = await em.findOne(
+    SubscriptionEntity,
+    { id },
+    populateCategory ? { populate: ['category'] } : undefined
+  );
+
+  if (!subscription || subscription.user.id !== userId) {
+    throw new NotFoundError('Subscription not found');
+  }
+
+  return subscription;
+}
+
+async function reloadSubscription(id: string): Promise<SubscriptionEntity> {
+  const em = await getEM();
+  const subscription = await em.findOne(
+    SubscriptionEntity,
+    { id },
+    { populate: ['category'] }
+  );
+
+  if (!subscription) {
+    throw new NotFoundError('Subscription not found');
+  }
+
+  return subscription;
+}
+
+async function findOwnedNonArchivedSubscriptionByName(
+  userId: string,
+  name: string
+): Promise<SubscriptionEntity | null> {
+  const em = await getEM();
+  const subscriptions = await em.find(SubscriptionEntity, {
+    user: userId,
+    isArchived: false,
+  });
+  const normalizedName = normalizeSubscriptionName(name);
+
+  return (
+    subscriptions.find(
+      (subscription) => normalizeSubscriptionName(subscription.name) === normalizedName
+    ) ?? null
+  );
+}
+
+async function createSubscriptionForUser(
+  userId: string,
+  input: {
+    name: string;
+    amount: number;
+    currency: string;
+    billingCycle: z.infer<typeof BillingCycleSchema>;
+    startDate: string;
+    categoryId?: string;
+    description?: string;
+    url?: string;
+    notes?: string;
+    reminderLeadTime?: number | null;
+    reminderRepeat?: z.infer<typeof SubscriptionReminderRepeatSchema> | null;
+    isActive?: boolean;
+  }
+): Promise<SubscriptionEntity> {
+  const em = await getEM();
+  const startDate = new Date(input.startDate);
+
+  if (Number.isNaN(startDate.getTime())) {
+    throw new ValidationError('startDate must be a valid ISO 8601 date-time string');
+  }
+
+  const subscription = em.create(SubscriptionEntity, {
+    user: userId,
+    name: input.name,
+    amount: input.amount,
+    currency: input.currency,
+    billingCycle: input.billingCycle,
+    startDate,
+    nextBillingDate: calculateNextBillingDate(startDate, input.billingCycle),
+    description: normalizeOptionalString(input.description),
+    url: normalizeOptionalString(input.url),
+    notes: normalizeOptionalString(input.notes),
+    reminderLeadTime: input.reminderLeadTime ?? undefined,
+    reminderRepeat: input.reminderRepeat ?? undefined,
+    isActive: input.isActive ?? true,
+    isArchived: false,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  } as unknown as SubscriptionEntity);
+
+  if (input.categoryId) {
+    subscription.category = em.getReference(CategoryEntity, input.categoryId);
+  }
+
+  await em.persist(subscription).flush();
+  return reloadSubscription(subscription.id);
+}
+
+async function updateSubscriptionForUser(
+  userId: string,
+  input: {
+    id: string;
+    name?: string;
+    amount?: number;
+    currency?: string;
+    billingCycle?: z.infer<typeof BillingCycleSchema>;
+    startDate?: string;
+    isActive?: boolean;
+    categoryId?: string | null;
+    description?: string;
+    url?: string;
+    notes?: string;
+    reminderLeadTime?: number | null;
+    reminderRepeat?: z.infer<typeof SubscriptionReminderRepeatSchema> | null;
+  }
+): Promise<SubscriptionEntity> {
+  const em = await getEM();
+  const subscription = await findOwnedSubscription(input.id, userId);
+
+  if (input.name !== undefined) subscription.name = input.name;
+  if (input.amount !== undefined) subscription.amount = input.amount;
+  if (input.currency !== undefined) subscription.currency = input.currency;
+  if (input.billingCycle !== undefined) subscription.billingCycle = input.billingCycle;
+  if (input.isActive !== undefined) subscription.isActive = input.isActive;
+  if (input.description !== undefined) {
+    subscription.description = normalizeOptionalString(input.description);
+  }
+  if (input.url !== undefined) {
+    subscription.url = normalizeOptionalString(input.url);
+  }
+  if (input.notes !== undefined) {
+    subscription.notes = normalizeOptionalString(input.notes);
+  }
+  if (input.reminderLeadTime !== undefined) {
+    subscription.reminderLeadTime = input.reminderLeadTime ?? undefined;
+  }
+  if (input.reminderRepeat !== undefined) {
+    subscription.reminderRepeat = input.reminderRepeat ?? undefined;
+  }
+  if (input.categoryId !== undefined) {
+    subscription.category =
+      input.categoryId === null ? undefined : em.getReference(CategoryEntity, input.categoryId);
+  }
+
+  if (input.startDate !== undefined) {
+    const startDate = new Date(input.startDate);
+    if (Number.isNaN(startDate.getTime())) {
+      throw new ValidationError('startDate must be a valid ISO 8601 date-time string');
+    }
+    subscription.startDate = startDate;
+  }
+
+  if (input.startDate !== undefined || input.billingCycle !== undefined) {
+    subscription.nextBillingDate = calculateNextBillingDate(
+      subscription.startDate,
+      subscription.billingCycle
+    );
+  }
+
+  subscription.updatedAt = new Date();
+  await em.flush();
+
+  return reloadSubscription(subscription.id);
 }
 
 export function registerSubscriptionTools(server: McpServer): void {
-  /**
-   * list_subscriptions - List user's subscriptions
-   */
   server.registerTool(
     'list_subscriptions',
     {
       title: 'List Subscriptions',
-      description: 'List all subscriptions for the authenticated user with optional filters',
+      description: 'List subscriptions for the authenticated user with optional filters.',
+      annotations: createToolAnnotations({ readOnly: true }),
       inputSchema: {
-        search: z.string().optional().describe('Search by name'),
+        search: z.string().optional().describe('Search by subscription name.'),
+        categoryId: z.string().uuid().optional().describe('Filter by category ID.'),
         status: z
           .enum(['active', 'inactive', 'all'])
           .optional()
           .default('active')
-          .describe('Filter by status'),
-        archived: z.boolean().optional().default(false).describe('Include archived subscriptions'),
-        sortBy: z.string().optional().default('nextBillingDate').describe('Sort field'),
-        sortOrder: z.enum(['asc', 'desc']).optional().default('asc').describe('Sort order'),
+          .describe('Filter by active status.'),
+        archived: z.boolean().optional().default(false).describe('Include archived subscriptions.'),
+        sortBy: z
+          .enum(['name', 'amount', 'currency', 'billingCycle', 'startDate', 'nextBillingDate'])
+          .optional()
+          .default('nextBillingDate')
+          .describe('Field to sort by.'),
+        sortOrder: z
+          .enum(['asc', 'desc'])
+          .optional()
+          .default('asc')
+          .describe('Sort direction.'),
         limit: z
           .number()
+          .int()
           .min(1)
           .max(100)
           .optional()
           .default(50)
-          .describe('Maximum number of results'),
+          .describe('Maximum number of results to return.'),
+        offset: z
+          .number()
+          .int()
+          .min(0)
+          .optional()
+          .default(0)
+          .describe('Number of results to skip for pagination.'),
       },
       outputSchema: {
         subscriptions: z.array(z.any()),
         total: z.number(),
+        count: z.number(),
+        offset: z.number(),
+        hasMore: z.boolean(),
+        nextOffset: z.number().optional(),
       },
     },
     async (
       {
         search,
+        categoryId,
         status = 'active',
         archived = false,
         sortBy = 'nextBillingDate',
         sortOrder = 'asc',
         limit = 50,
+        offset = 0,
       },
-      context
+      extra
     ) => {
-      const userId = (context as unknown as McpContext)?.userId;
-      if (!userId) {
-        throw new ValidationError('User context not found');
-      }
-
+      const { userId } = getMcpContext(extra);
       const em = await getEM();
       const filter: FilterQuery<SubscriptionEntity> = { user: userId };
 
       if (search) {
         filter.name = { $like: `%${search}%` };
+      }
+      if (categoryId) {
+        filter.category = categoryId;
       }
       if (status === 'active') {
         filter.isActive = true;
@@ -89,354 +305,407 @@ export function registerSubscriptionTools(server: McpServer): void {
         populate: ['category'],
         orderBy: { [sortBy]: sortOrder === 'asc' ? QueryOrder.ASC : QueryOrder.DESC },
         limit,
+        offset,
       });
 
       const total = await em.count(SubscriptionEntity, filter);
+      const count = subscriptions.length;
+      const hasMore = total > offset + count;
 
-      logger.info({ msg: 'MCP: list_subscriptions', userId, count: subscriptions.length });
+      logger.info({ msg: 'MCP: list_subscriptions', userId, count });
 
-      return {
-        content: [
-          {
-            type: 'text',
-            text: JSON.stringify({ subscriptions, total }),
-          },
-        ],
-        structuredContent: { subscriptions, total },
-      };
+      return createStructuredToolResult({
+        subscriptions,
+        total,
+        count,
+        offset,
+        hasMore,
+        ...(hasMore ? { nextOffset: offset + count } : {}),
+      });
     }
   );
 
-  /**
-   * get_subscription - Get a specific subscription
-   */
   server.registerTool(
     'get_subscription',
     {
       title: 'Get Subscription',
-      description: 'Get details of a specific subscription by ID',
+      description: 'Get details of a specific subscription by ID.',
+      annotations: createToolAnnotations({ readOnly: true }),
       inputSchema: {
-        id: z.string().uuid().describe('Subscription ID'),
+        id: z.string().uuid().describe('Subscription ID.'),
       },
-      outputSchema: {
-        subscription: z.any(),
-      },
+      outputSchema: SubscriptionToolOutputSchema,
     },
-    async ({ id }, context) => {
-      const userId = (context as unknown as McpContext)?.userId;
-      if (!userId) {
-        throw new ValidationError('User context not found');
-      }
-
-      const em = await getEM();
-      const subscription = await em.findOne(SubscriptionEntity, { id }, { populate: ['category'] });
-
-      if (!subscription || subscription.user.id !== userId) {
-        throw new NotFoundError('Subscription not found');
-      }
+    async ({ id }, extra) => {
+      const { userId } = getMcpContext(extra);
+      const subscription = await findOwnedSubscription(id, userId, true);
 
       logger.info({ msg: 'MCP: get_subscription', userId, subscriptionId: id });
 
-      return {
-        content: [
-          {
-            type: 'text',
-            text: JSON.stringify({ subscription }),
-          },
-        ],
-        structuredContent: { subscription },
-      };
+      return createStructuredToolResult({ subscription });
     }
   );
 
-  /**
-   * create_subscription - Create a new subscription
-   */
   server.registerTool(
     'create_subscription',
     {
       title: 'Create Subscription',
-      description: 'Create a new subscription with automatic billing date calculation',
+      description: 'Create a new subscription for the authenticated user.',
+      annotations: createToolAnnotations({
+        readOnly: false,
+        destructive: false,
+        idempotent: false,
+      }),
       inputSchema: {
-        name: z.string().min(1).describe('Subscription name'),
-        amount: z.number().positive().describe('Billing amount per cycle'),
-        currency: z.string().default('USD').describe('Currency code (e.g., USD, EUR)'),
-        billingCycle: z
-          .enum(['daily', 'weekly', 'monthly', 'quarterly', 'semiannual', 'yearly'])
-          .describe('Billing frequency'),
-        startDate: z.string().datetime().describe('Start date (ISO 8601)'),
-        categoryId: z.string().uuid().optional().describe('Optional category ID'),
-        description: z.string().optional().describe('Optional description'),
-        url: z.string().url().optional().describe('Optional management URL'),
+        name: z.string().min(1).describe('Subscription name.'),
+        amount: z.number().positive().describe('Billing amount per cycle.'),
+        currency: z.string().min(1).default('USD').describe('Currency code such as USD or EUR.'),
+        billingCycle: BillingCycleSchema.describe('Billing frequency.'),
+        startDate: z.string().datetime().describe('Start date as an ISO 8601 string.'),
+        categoryId: z.string().uuid().optional().describe('Optional category ID.'),
+        description: z.string().optional().describe('Optional description.'),
+        url: z.string().url().optional().describe('Optional management URL.'),
+        notes: z.string().optional().describe('Optional notes.'),
         reminderLeadTime: z
           .number()
+          .int()
           .min(1)
           .max(10)
+          .nullable()
           .optional()
-          .describe('Days before billing to remind (1-10)'),
-        reminderRepeat: z
-          .enum(['none', 'once_daily', 'twice_daily'])
+          .describe('Optional reminder lead time in days.'),
+        reminderRepeat: SubscriptionReminderRepeatSchema.nullable()
           .optional()
-          .describe('Reminder repeat frequency'),
+          .describe('Optional reminder repeat frequency.'),
+        isActive: z.boolean().optional().default(true).describe('Whether the subscription is active.'),
       },
-      outputSchema: {
-        subscription: z.any(),
-      },
+      outputSchema: SubscriptionToolOutputSchema,
     },
-    async (
-      {
-        name,
-        amount,
-        currency,
-        billingCycle,
-        startDate,
-        categoryId,
-        description,
-        url,
-        reminderLeadTime,
-        reminderRepeat,
-      },
-      context
-    ) => {
-      const userId = (context as unknown as McpContext)?.userId;
-      if (!userId) {
-        throw new ValidationError('User context not found');
-      }
-
-      const em = await getEM();
-      const startDateObj = new Date(startDate);
-      const nextBillingDate = calculateNextBillingDate(startDateObj, billingCycle);
-
-      const subscription = em.create(SubscriptionEntity, {
-        user: userId,
-        name,
-        amount,
-        currency,
-        billingCycle,
-        startDate: startDateObj,
-        nextBillingDate,
-        categoryId: categoryId || null,
-        description,
-        url,
-        reminderLeadTime,
-        reminderRepeat,
-        isActive: true,
-        isArchived: false,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      } as unknown as SubscriptionEntity);
-
-      await em.persist(subscription).flush();
-
-      // Create reminder if reminderLeadTime is set
-      if (reminderLeadTime) {
-        const daysBefore = reminderLeadTime;
-        const dueDate = subDays(nextBillingDate, daysBefore);
-
-        if (dueDate > new Date()) {
-          const reminder = em.create(ReminderEntity, {
-            user: userId,
-            title: `${subscription.name} - billing reminder`,
-            dueDate,
-            priority:
-              daysBefore <= 3
-                ? ReminderPriority.HIGH
-                : daysBefore <= 7
-                  ? ReminderPriority.MEDIUM
-                  : ReminderPriority.LOW,
-            entityType: 'subscription',
-            entityId: subscription.id,
-            notifyVia: NotifyVia.APP,
-            isActive: true,
-            reminderLeadTime: daysBefore,
-            reminderRepeat: reminderRepeat === 'none' ? undefined : reminderRepeat,
-            createdAt: new Date(),
-            updatedAt: new Date(),
-          } as unknown as ReminderEntity);
-
-          em.persist(reminder);
-          await em.flush();
-        }
-      }
+    async (args, extra) => {
+      const { userId } = getMcpContext(extra);
+      const subscription = await createSubscriptionForUser(userId, args);
 
       logger.info({ msg: 'MCP: create_subscription', userId, subscriptionId: subscription.id });
 
-      return {
-        content: [
-          {
-            type: 'text',
-            text: JSON.stringify({ subscription }),
-          },
-        ],
-        structuredContent: { subscription },
-      };
+      return createStructuredToolResult({ subscription });
     }
   );
 
-  /**
-   * update_subscription - Update an existing subscription
-   */
   server.registerTool(
     'update_subscription',
     {
       title: 'Update Subscription',
-      description: 'Update an existing subscription',
+      description: 'Update an existing subscription.',
+      annotations: createToolAnnotations({
+        readOnly: false,
+        destructive: false,
+        idempotent: true,
+      }),
       inputSchema: {
-        id: z.string().uuid().describe('Subscription ID'),
-        name: z.string().min(1).optional().describe('New name'),
-        amount: z.number().positive().optional().describe('New amount'),
-        billingCycle: z
-          .enum(['daily', 'weekly', 'monthly', 'quarterly', 'semiannual', 'yearly'])
+        id: z.string().uuid().describe('Subscription ID.'),
+        name: z.string().min(1).optional().describe('Updated subscription name.'),
+        amount: z.number().positive().optional().describe('Updated billing amount.'),
+        currency: z.string().min(1).optional().describe('Updated currency code.'),
+        billingCycle: BillingCycleSchema.optional().describe('Updated billing frequency.'),
+        startDate: z.string().datetime().optional().describe('Updated start date as ISO 8601.'),
+        isActive: z.boolean().optional().describe('Updated active status.'),
+        categoryId: z
+          .string()
+          .uuid()
+          .nullable()
           .optional()
-          .describe('New billing cycle'),
-        startDate: z.string().datetime().optional().describe('New start date (ISO 8601)'),
-        isActive: z.boolean().optional().describe('Active status'),
-        categoryId: z.string().uuid().optional().describe('New category ID'),
-        description: z.string().optional().describe('New description'),
-        url: z.string().url().optional().describe('New management URL'),
+          .describe('Updated category ID, or null to clear the category.'),
+        description: z.string().optional().describe('Updated description.'),
+        url: z.string().url().optional().describe('Updated management URL.'),
+        notes: z.string().optional().describe('Updated notes.'),
+        reminderLeadTime: z
+          .number()
+          .int()
+          .min(1)
+          .max(10)
+          .nullable()
+          .optional()
+          .describe('Updated reminder lead time in days.'),
+        reminderRepeat: SubscriptionReminderRepeatSchema.nullable()
+          .optional()
+          .describe('Updated reminder repeat frequency.'),
       },
-      outputSchema: {
-        subscription: z.any(),
-      },
+      outputSchema: SubscriptionToolOutputSchema,
     },
-    async (
-      { id, name, amount, billingCycle, startDate, isActive, categoryId, description, url },
-      context
-    ) => {
-      const userId = (context as unknown as McpContext)?.userId;
-      if (!userId) {
-        throw new ValidationError('User context not found');
-      }
+    async (args, extra) => {
+      const { userId } = getMcpContext(extra);
+      const subscription = await updateSubscriptionForUser(userId, args);
 
-      const em = await getEM();
-      const subscription = await em.findOne(SubscriptionEntity, { id });
+      logger.info({ msg: 'MCP: update_subscription', userId, subscriptionId: args.id });
 
-      if (!subscription || subscription.user.id !== userId) {
-        throw new NotFoundError('Subscription not found');
-      }
-
-      // Update fields that are provided
-      if (name !== undefined) subscription.name = name;
-      if (amount !== undefined) subscription.amount = amount;
-      if (billingCycle !== undefined) subscription.billingCycle = billingCycle;
-      if (startDate !== undefined) {
-        subscription.startDate = new Date(startDate);
-        // Recalculate next billing date if billing cycle changed
-        const newStartDate = new Date(startDate);
-        const newBillingCycle = billingCycle || subscription.billingCycle;
-        subscription.nextBillingDate = calculateNextBillingDate(newStartDate, newBillingCycle);
-      }
-      if (isActive !== undefined) subscription.isActive = isActive;
-      if (categoryId !== undefined) subscription.category = categoryId as unknown as CategoryEntity;
-      if (description !== undefined) subscription.description = description;
-      if (url !== undefined) subscription.url = url;
-
-      subscription.updatedAt = new Date();
-      await em.flush();
-
-      logger.info({ msg: 'MCP: update_subscription', userId, subscriptionId: id });
-
-      return {
-        content: [
-          {
-            type: 'text',
-            text: JSON.stringify({ subscription }),
-          },
-        ],
-        structuredContent: { subscription },
-      };
+      return createStructuredToolResult({ subscription });
     }
   );
 
-  /**
-   * archive_subscription - Archive a subscription
-   */
   server.registerTool(
     'archive_subscription',
     {
       title: 'Archive Subscription',
-      description: 'Archive a subscription (soft delete, keeps data but hides from active lists)',
+      description: 'Archive a subscription without deleting it.',
+      annotations: createToolAnnotations({
+        readOnly: false,
+        destructive: false,
+        idempotent: true,
+      }),
       inputSchema: {
-        id: z.string().uuid().describe('Subscription ID'),
+        id: z.string().uuid().describe('Subscription ID.'),
       },
-      outputSchema: {
-        subscription: z.any(),
-      },
+      outputSchema: SubscriptionToolOutputSchema,
     },
-    async ({ id }, context) => {
-      const userId = (context as unknown as McpContext)?.userId;
-      if (!userId) {
-        throw new ValidationError('User context not found');
-      }
-
-      const em = await getEM();
-      const subscription = await em.findOne(SubscriptionEntity, { id });
-
-      if (!subscription || subscription.user.id !== userId) {
-        throw new NotFoundError('Subscription not found');
-      }
-
-      subscription.isArchived = true;
-      subscription.archivedAt = new Date();
-      subscription.updatedAt = new Date();
-      await em.flush();
+    async ({ id }, extra) => {
+      const { userId } = getMcpContext(extra);
+      const subscriptionService = new SubscriptionService();
+      const archivedSubscription = await subscriptionService.archiveSubscription(id, userId);
+      const subscription = await reloadSubscription(archivedSubscription.id);
 
       logger.info({ msg: 'MCP: archive_subscription', userId, subscriptionId: id });
 
-      return {
-        content: [
-          {
-            type: 'text',
-            text: JSON.stringify({ subscription }),
-          },
-        ],
-        structuredContent: { subscription },
-      };
+      return createStructuredToolResult({ subscription });
     }
   );
 
-  /**
-   * delete_subscription - Delete a subscription permanently
-   */
   server.registerTool(
     'delete_subscription',
     {
       title: 'Delete Subscription',
-      description: 'Delete a subscription permanently',
+      description: 'Delete a subscription permanently.',
+      annotations: createToolAnnotations({
+        readOnly: false,
+        destructive: true,
+        idempotent: true,
+      }),
       inputSchema: {
-        id: z.string().uuid().describe('Subscription ID'),
+        id: z.string().uuid().describe('Subscription ID.'),
       },
       outputSchema: {
         success: z.boolean(),
         message: z.string(),
       },
     },
-    async ({ id }, context) => {
-      const userId = (context as unknown as McpContext)?.userId;
-      if (!userId) {
-        throw new ValidationError('User context not found');
-      }
-
+    async ({ id }, extra) => {
+      const { userId } = getMcpContext(extra);
       const em = await getEM();
-      const subscription = await em.findOne(SubscriptionEntity, { id });
-
-      if (!subscription || subscription.user.id !== userId) {
-        throw new NotFoundError('Subscription not found');
-      }
+      const subscription = await findOwnedSubscription(id, userId);
 
       await em.remove(subscription).flush();
 
       logger.info({ msg: 'MCP: delete_subscription', userId, subscriptionId: id });
 
-      return {
-        content: [
-          {
-            type: 'text',
-            text: JSON.stringify({ success: true, message: 'Subscription deleted successfully' }),
-          },
-        ],
-        structuredContent: { success: true, message: 'Subscription deleted successfully' },
-      };
+      return createStructuredToolResult({
+        success: true,
+        message: 'Subscription deleted successfully',
+      });
+    }
+  );
+
+  server.registerTool(
+    'mark_subscription_paid',
+    {
+      title: 'Mark Subscription Paid',
+      description: 'Advance a subscription to its next billing cycle and reset its reminder state.',
+      annotations: createToolAnnotations({
+        readOnly: false,
+        destructive: false,
+        idempotent: false,
+      }),
+      inputSchema: {
+        id: z.string().uuid().describe('Subscription ID.'),
+      },
+      outputSchema: SubscriptionToolOutputSchema,
+    },
+    async ({ id }, extra) => {
+      const { userId } = getMcpContext(extra);
+      const subscriptionService = new SubscriptionService();
+      const updatedSubscription = await subscriptionService.markAsPaid(id, userId);
+      const subscription = await reloadSubscription(updatedSubscription.id);
+
+      logger.info({ msg: 'MCP: mark_subscription_paid', userId, subscriptionId: id });
+
+      return createStructuredToolResult({ subscription });
+    }
+  );
+
+  server.registerTool(
+    'create_or_update_subscription',
+    {
+      title: 'Create Or Update Subscription',
+      description:
+        'Update by ID when provided; otherwise create or update the authenticated user subscription matched by exact case-insensitive name.',
+      annotations: createToolAnnotations({
+        readOnly: false,
+        destructive: false,
+        idempotent: false,
+      }),
+      inputSchema: {
+        id: z.string().uuid().optional().describe('Existing subscription ID for update mode.'),
+        name: z
+          .string()
+          .min(1)
+          .optional()
+          .describe(
+            'Subscription name. Required when no ID is provided and used for case-insensitive upsert matching.'
+          ),
+        amount: z.number().positive().optional().describe('Billing amount per cycle.'),
+        currency: z.string().min(1).optional().describe('Currency code such as USD or EUR.'),
+        billingCycle: BillingCycleSchema.optional().describe('Billing frequency.'),
+        startDate: z.string().datetime().optional().describe('Start date as an ISO 8601 string.'),
+        categoryId: z
+          .string()
+          .uuid()
+          .nullable()
+          .optional()
+          .describe('Category ID, or null to clear the category on update.'),
+        description: z.string().optional().describe('Optional description.'),
+        url: z.string().url().optional().describe('Optional management URL.'),
+        notes: z.string().optional().describe('Optional notes.'),
+        reminderLeadTime: z
+          .number()
+          .int()
+          .min(1)
+          .max(10)
+          .nullable()
+          .optional()
+          .describe('Optional reminder lead time in days.'),
+        reminderRepeat: SubscriptionReminderRepeatSchema.nullable()
+          .optional()
+          .describe('Optional reminder repeat frequency.'),
+        isActive: z.boolean().optional().describe('Whether the subscription is active.'),
+      },
+      outputSchema: {
+        mode: z.enum(['create', 'update']),
+        subscription: z.any(),
+      },
+    },
+    async (args, extra) => {
+      const { userId } = getMcpContext(extra);
+
+      if (args.id) {
+        const subscription = await updateSubscriptionForUser(userId, {
+          ...args,
+          id: args.id,
+        });
+
+        logger.info({
+          msg: 'MCP: create_or_update_subscription',
+          mode: 'update',
+          userId,
+          subscriptionId: args.id,
+        });
+
+        return createStructuredToolResult({ mode: 'update' as const, subscription });
+      }
+
+      if (!args.name) {
+        throw new ValidationError('Create or upsert mode requires name');
+      }
+
+      const existingSubscription = await findOwnedNonArchivedSubscriptionByName(userId, args.name);
+      if (existingSubscription) {
+        const subscription = await updateSubscriptionForUser(userId, {
+          ...args,
+          id: existingSubscription.id,
+        });
+
+        logger.info({
+          msg: 'MCP: create_or_update_subscription',
+          mode: 'update',
+          userId,
+          subscriptionId: existingSubscription.id,
+        });
+
+        return createStructuredToolResult({ mode: 'update' as const, subscription });
+      }
+
+      if (
+        args.amount === undefined ||
+        !args.currency ||
+        !args.billingCycle ||
+        !args.startDate
+      ) {
+        throw new ValidationError(
+          'Create mode requires name, amount, currency, billingCycle, and startDate'
+        );
+      }
+
+      const subscription = await createSubscriptionForUser(userId, {
+        name: args.name,
+        amount: args.amount,
+        currency: args.currency,
+        billingCycle: args.billingCycle,
+        startDate: args.startDate,
+        categoryId: args.categoryId ?? undefined,
+        description: args.description,
+        url: args.url,
+        notes: args.notes,
+        reminderLeadTime: args.reminderLeadTime,
+        reminderRepeat: args.reminderRepeat,
+        isActive: args.isActive,
+      });
+
+      logger.info({
+        msg: 'MCP: create_or_update_subscription',
+        mode: 'create',
+        userId,
+        subscriptionId: subscription.id,
+      });
+
+      return createStructuredToolResult({ mode: 'create' as const, subscription });
+    }
+  );
+
+  server.registerTool(
+    'validate_subscription_payload',
+    {
+      title: 'Validate Subscription Payload',
+      description:
+        'Validate a subscription payload against the shared create or update schema without writing data.',
+      annotations: createToolAnnotations({ readOnly: true }),
+      inputSchema: {
+        mode: z
+          .enum(['create', 'update'])
+          .default('create')
+          .describe('Choose the schema to validate against.'),
+        payload: z
+          .record(z.string(), z.unknown())
+          .describe('Raw subscription payload to validate.'),
+      },
+      outputSchema: {
+        valid: z.boolean(),
+        mode: z.enum(['create', 'update']),
+        parsedPayload: z.any(),
+      },
+    },
+    async ({ mode = 'create', payload }) => {
+      const schema = mode === 'create' ? createSubscriptionSchema : updateSubscriptionSchema;
+      const result = schema.safeParse(payload);
+
+      if (!result.success) {
+        const errors = result.error.issues.map((issue) => {
+          const path = issue.path.length > 0 ? issue.path.join('.') : 'payload';
+          return `${path}: ${issue.message}`;
+        });
+
+        return {
+          content: [
+            {
+              type: 'text' as const,
+              text: JSON.stringify({ valid: false, mode, errors }, null, 2),
+            },
+          ],
+          isError: true as const,
+        };
+      }
+
+      return createStructuredToolResult({
+        valid: true,
+        mode,
+        parsedPayload: result.data,
+      });
     }
   );
 }

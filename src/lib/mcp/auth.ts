@@ -8,6 +8,23 @@ import { validateApiKey } from '@/lib/api-key';
 import { ApiKeyPermission } from '@/entities/ApiKey.entity';
 import { logger } from '@/lib/logger';
 
+export type McpScope =
+  | 'subscriptions:read'
+  | 'subscriptions:create'
+  | 'subscriptions:update'
+  | 'subscriptions:delete';
+
+const MCP_SCOPES_BY_PERMISSION: Record<ApiKeyPermission, McpScope[]> = {
+  [ApiKeyPermission.READ_ONLY]: ['subscriptions:read'],
+  [ApiKeyPermission.SYNC]: ['subscriptions:read', 'subscriptions:create'],
+  [ApiKeyPermission.FULL_ACCESS]: [
+    'subscriptions:read',
+    'subscriptions:create',
+    'subscriptions:update',
+    'subscriptions:delete',
+  ],
+};
+
 /**
  * Result of MCP authentication
  */
@@ -51,15 +68,6 @@ export async function validateMcpAuth(req: NextRequest): Promise<McpAuthResult |
     return null;
   }
 
-  // MCP requires at least SYNC permission (READ_ONLY is insufficient)
-  if (valid.permission === ApiKeyPermission.READ_ONLY) {
-    logger.warn({
-      msg: 'MCP auth failed: Read-only API key not permitted for MCP access',
-      userId: valid.userId,
-    });
-    return null;
-  }
-
   logger.info({
     msg: 'MCP authentication successful',
     userId: valid.userId,
@@ -91,6 +99,16 @@ export function canWrite(auth: McpAuthResult): boolean {
  */
 export function canRead(auth: McpAuthResult): boolean {
   return (
-    auth.permission === ApiKeyPermission.SYNC || auth.permission === ApiKeyPermission.FULL_ACCESS
+    auth.permission === ApiKeyPermission.READ_ONLY ||
+    auth.permission === ApiKeyPermission.SYNC ||
+    auth.permission === ApiKeyPermission.FULL_ACCESS
   );
+}
+
+export function mcpScopesForPermission(permission: ApiKeyPermission): McpScope[] {
+  return MCP_SCOPES_BY_PERMISSION[permission];
+}
+
+export function hasMcpScope(auth: McpAuthResult, scope: McpScope): boolean {
+  return mcpScopesForPermission(auth.permission).includes(scope);
 }

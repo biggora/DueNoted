@@ -14,13 +14,11 @@ import { logger } from '@/lib/logger';
 import { NotFoundError, ValidationError } from '@/lib/errors';
 import { FilterQuery, QueryOrder } from '@mikro-orm/core';
 import { subDays } from 'date-fns';
-
-// User context attached to transport
-interface McpContext {
-  userId: string;
-  role: string;
-  permission: string;
-}
+import {
+  createStructuredToolResult,
+  createToolAnnotations,
+  getMcpContext,
+} from './common';
 
 export function registerDocumentTools(server: McpServer): void {
   /**
@@ -31,6 +29,7 @@ export function registerDocumentTools(server: McpServer): void {
     {
       title: 'List Documents',
       description: 'List all documents for the authenticated user with optional filters',
+      annotations: createToolAnnotations({ readOnly: true }),
       inputSchema: {
         search: z.string().optional().describe('Search by name'),
         type: z
@@ -74,12 +73,9 @@ export function registerDocumentTools(server: McpServer): void {
         sortOrder = 'asc',
         limit = 50,
       },
-      context
+      extra
     ) => {
-      const userId = (context as unknown as McpContext)?.userId;
-      if (!userId) {
-        throw new ValidationError('User context not found');
-      }
+      const { userId } = getMcpContext(extra);
 
       const em = await getEM();
       const filter: FilterQuery<DocumentEntity> = { user: userId };
@@ -108,15 +104,7 @@ export function registerDocumentTools(server: McpServer): void {
 
       logger.info({ msg: 'MCP: list_documents', userId, count: documents.length });
 
-      return {
-        content: [
-          {
-            type: 'text',
-            text: JSON.stringify({ documents, total }),
-          },
-        ],
-        structuredContent: { documents, total },
-      };
+      return createStructuredToolResult({ documents, total });
     }
   );
 
@@ -128,6 +116,7 @@ export function registerDocumentTools(server: McpServer): void {
     {
       title: 'Get Document',
       description: 'Get details of a specific document by ID',
+      annotations: createToolAnnotations({ readOnly: true }),
       inputSchema: {
         id: z.string().uuid().describe('Document ID'),
       },
@@ -135,11 +124,8 @@ export function registerDocumentTools(server: McpServer): void {
         document: z.any(),
       },
     },
-    async ({ id }, context) => {
-      const userId = (context as unknown as McpContext)?.userId;
-      if (!userId) {
-        throw new ValidationError('User context not found');
-      }
+    async ({ id }, extra) => {
+      const { userId } = getMcpContext(extra);
 
       const em = await getEM();
       const document = await em.findOne(DocumentEntity, { id, user: userId });
@@ -150,15 +136,7 @@ export function registerDocumentTools(server: McpServer): void {
 
       logger.info({ msg: 'MCP: get_document', userId, documentId: id });
 
-      return {
-        content: [
-          {
-            type: 'text',
-            text: JSON.stringify({ document }),
-          },
-        ],
-        structuredContent: { document },
-      };
+      return createStructuredToolResult({ document });
     }
   );
 
@@ -170,6 +148,11 @@ export function registerDocumentTools(server: McpServer): void {
     {
       title: 'Create Document',
       description: 'Create a new document with expiry tracking',
+      annotations: createToolAnnotations({
+        readOnly: false,
+        destructive: false,
+        idempotent: false,
+      }),
       inputSchema: {
         name: z.string().min(1).describe('Document name'),
         type: z
@@ -213,12 +196,9 @@ export function registerDocumentTools(server: McpServer): void {
         notes,
         reminderLeadTime,
       },
-      context
+      extra
     ) => {
-      const userId = (context as unknown as McpContext)?.userId;
-      if (!userId) {
-        throw new ValidationError('User context not found');
-      }
+      const { userId } = getMcpContext(extra);
 
       if (type === 'custom' && !customType) {
         throw new ValidationError('customType is required when type is "custom"');
@@ -279,15 +259,7 @@ export function registerDocumentTools(server: McpServer): void {
 
       logger.info({ msg: 'MCP: create_document', userId, documentId: document.id });
 
-      return {
-        content: [
-          {
-            type: 'text',
-            text: JSON.stringify({ document }),
-          },
-        ],
-        structuredContent: { document },
-      };
+      return createStructuredToolResult({ document });
     }
   );
 
@@ -299,6 +271,11 @@ export function registerDocumentTools(server: McpServer): void {
     {
       title: 'Update Document',
       description: 'Update an existing document',
+      annotations: createToolAnnotations({
+        readOnly: false,
+        destructive: false,
+        idempotent: true,
+      }),
       inputSchema: {
         id: z.string().uuid().describe('Document ID'),
         name: z.string().min(1).optional().describe('New name'),
@@ -315,12 +292,9 @@ export function registerDocumentTools(server: McpServer): void {
     },
     async (
       { id, name, expiryDate, documentNumber, issuingAuthority, url, notes, isActive },
-      context
+      extra
     ) => {
-      const userId = (context as unknown as McpContext)?.userId;
-      if (!userId) {
-        throw new ValidationError('User context not found');
-      }
+      const { userId } = getMcpContext(extra);
 
       const em = await getEM();
       const document = await em.findOne(DocumentEntity, { id, user: userId });
@@ -343,15 +317,7 @@ export function registerDocumentTools(server: McpServer): void {
 
       logger.info({ msg: 'MCP: update_document', userId, documentId: id });
 
-      return {
-        content: [
-          {
-            type: 'text',
-            text: JSON.stringify({ document }),
-          },
-        ],
-        structuredContent: { document },
-      };
+      return createStructuredToolResult({ document });
     }
   );
 
@@ -363,6 +329,11 @@ export function registerDocumentTools(server: McpServer): void {
     {
       title: 'Delete Document',
       description: 'Delete a document permanently',
+      annotations: createToolAnnotations({
+        readOnly: false,
+        destructive: true,
+        idempotent: true,
+      }),
       inputSchema: {
         id: z.string().uuid().describe('Document ID'),
       },
@@ -371,11 +342,8 @@ export function registerDocumentTools(server: McpServer): void {
         message: z.string(),
       },
     },
-    async ({ id }, context) => {
-      const userId = (context as unknown as McpContext)?.userId;
-      if (!userId) {
-        throw new ValidationError('User context not found');
-      }
+    async ({ id }, extra) => {
+      const { userId } = getMcpContext(extra);
 
       const em = await getEM();
       const document = await em.findOne(DocumentEntity, { id, user: userId });
@@ -388,15 +356,10 @@ export function registerDocumentTools(server: McpServer): void {
 
       logger.info({ msg: 'MCP: delete_document', userId, documentId: id });
 
-      return {
-        content: [
-          {
-            type: 'text',
-            text: JSON.stringify({ success: true, message: 'Document deleted successfully' }),
-          },
-        ],
-        structuredContent: { success: true, message: 'Document deleted successfully' },
-      };
+      return createStructuredToolResult({
+        success: true,
+        message: 'Document deleted successfully',
+      });
     }
   );
 }

@@ -72,11 +72,28 @@ export const updateCategorySchema = z.object({
   icon: z.union([z.string().nullable(), z.literal('')]).optional(),
 });
 
-export const createSubscriptionSchema = z.object({
+const dateSchema = z.preprocess((arg) => {
+  if (typeof arg === 'string' || arg instanceof Date) return new Date(arg);
+  return arg;
+}, z.date());
+
+const subscriptionAmountSchema = z.preprocess((arg) => {
+  if (arg === '' || arg === undefined) return undefined;
+  if (arg === null) return null;
+
+  if (typeof arg === 'string' || typeof arg === 'number') {
+    return Number(arg);
+  }
+
+  return arg;
+}, z.union([z.number().positive('Amount must be positive'), z.null()]).optional());
+
+const subscriptionBaseSchema = z.object({
   name: z.string().min(1, 'Name is required'),
   description: z.string().optional(),
   categoryId: z.string().uuid().optional().nullable(),
-  amount: z.coerce.number().positive('Amount must be positive'),
+  amount: subscriptionAmountSchema,
+  amountUnknown: z.boolean().optional(),
   currency: z.string().min(1, 'Currency is required').default(DEFAULT_CURRENCY),
   billingCycle: z.enum([
     BillingCycles.DAILY,
@@ -86,13 +103,17 @@ export const createSubscriptionSchema = z.object({
     BillingCycles.SEMIANNUAL,
     BillingCycles.YEARLY,
   ]),
-  startDate: z.preprocess((arg) => {
-    if (typeof arg === 'string' || arg instanceof Date) return new Date(arg);
-    return arg;
-  }, z.date()),
+  startDate: dateSchema.optional(),
+  nextBillingDate: dateSchema.optional(),
+  billingDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Billing date must be YYYY-MM-DD').optional(),
   isActive: z.boolean().default(true),
-  url: z.string().url('Invalid URL').optional().or(z.literal('')),
+  url: z.union([z.string().url('Invalid URL'), z.literal('')]).optional(),
   notes: z.string().optional(),
+  source: z.string().optional(),
+  evidenceUrl: z.union([z.string().url('Invalid URL'), z.literal('')]).optional(),
+  messageIds: z.array(z.string().min(1, 'Message ID is required')).optional(),
+  dryRun: z.boolean().optional(),
+  upsert: z.boolean().optional(),
   reminderLeadTime: z.coerce.number().int().min(1).max(10).optional().nullable(),
   reminderRepeat: z
     .enum([
@@ -104,7 +125,58 @@ export const createSubscriptionSchema = z.object({
     .nullable(),
 });
 
-export const updateSubscriptionSchema = createSubscriptionSchema.partial();
+export const createSubscriptionSchema = subscriptionBaseSchema.superRefine((data, ctx) => {
+  const hasKnownAmount = typeof data.amount === 'number';
+  const hasUnknownAmount = data.amount === null || data.amountUnknown === true;
+
+  if (hasKnownAmount && data.amountUnknown === true) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'Amount cannot be marked unknown when a numeric amount is provided',
+      path: ['amountUnknown'],
+    });
+  }
+
+  if (!hasKnownAmount && !hasUnknownAmount) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'Provide a positive amount or mark the amount as unknown',
+      path: ['amount'],
+    });
+  }
+
+  if (!data.startDate && !data.nextBillingDate && !data.billingDate) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'Provide startDate, nextBillingDate, or billingDate',
+      path: ['startDate'],
+    });
+  }
+});
+
+export const updateSubscriptionSchema = subscriptionBaseSchema.partial().superRefine((data, ctx) => {
+  const hasKnownAmount = typeof data.amount === 'number';
+  const hasUnknownAmount = data.amount === null || data.amountUnknown === true;
+  const touchesAmount =
+    Object.prototype.hasOwnProperty.call(data, 'amount') ||
+    Object.prototype.hasOwnProperty.call(data, 'amountUnknown');
+
+  if (hasKnownAmount && data.amountUnknown === true) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'Amount cannot be marked unknown when a numeric amount is provided',
+      path: ['amountUnknown'],
+    });
+  }
+
+  if (touchesAmount && !hasKnownAmount && !hasUnknownAmount) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'Provide a positive amount or mark the amount as unknown',
+      path: ['amount'],
+    });
+  }
+});
 
 export const createDocumentSchema = z.object({
   name: z.string().min(1, 'Name is required'),

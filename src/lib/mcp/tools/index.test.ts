@@ -14,6 +14,7 @@ import { getEM } from '@/lib/db';
 // Mock dependencies
 vi.mock('@/lib/db');
 vi.mock('@/lib/logger');
+vi.mock('@/database/services/SubscriptionService');
 
 describe('MCP Reminder Tools', () => {
   let mockServer: McpServer;
@@ -127,22 +128,22 @@ describe('MCP Subscription Tools', () => {
     registerSubscriptionTools(mockServer);
   });
 
-  it('should register 6 subscription tools', () => {
-    expect(mockServer.registerTool).toHaveBeenCalledTimes(6);
+  it('should register 9 subscription tools', () => {
+    expect(mockServer.registerTool).toHaveBeenCalledTimes(9);
   });
 
-  it('should register list_subscriptions tool', () => {
+  it('should register subscription discovery tools', () => {
     const calls = vi.mocked(mockServer.registerTool).mock.calls;
     const toolNames = calls.map((call) => call[0]);
 
     expect(toolNames).toContain('list_subscriptions');
-  });
-
-  it('should register create_subscription tool', () => {
-    const calls = vi.mocked(mockServer.registerTool).mock.calls;
-    const toolNames = calls.map((call) => call[0]);
-
     expect(toolNames).toContain('create_subscription');
+    expect(toolNames).toContain('update_subscription');
+    expect(toolNames).toContain('archive_subscription');
+    expect(toolNames).toContain('delete_subscription');
+    expect(toolNames).toContain('mark_subscription_paid');
+    expect(toolNames).toContain('create_or_update_subscription');
+    expect(toolNames).toContain('validate_subscription_payload');
   });
 });
 

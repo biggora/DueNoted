@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import { apiHandler } from '@/lib/api-wrapper';
-import { headers } from 'next/headers';
-import { AuthError } from '@/lib/errors';
+import { getAuthenticatedUserWithScope } from '@/lib/auth-helpers';
 import { SubscriptionService } from '@/database/services/SubscriptionService';
 
 /**
@@ -41,12 +40,8 @@ import { SubscriptionService } from '@/database/services/SubscriptionService';
 export const PATCH = apiHandler(
   async (_req: Request, { params }: { params: Promise<{ id: string }> }) => {
     const { id } = await params;
-    const headersList = await headers();
-    const userId = headersList.get('x-user-id');
-
-    if (!userId) {
-      throw new AuthError();
-    }
+    const user = await getAuthenticatedUserWithScope('subscriptions:update');
+    const userId = user.id;
 
     const subscriptionService = new SubscriptionService();
     const subscription = await subscriptionService.markAsPaid(id, userId);

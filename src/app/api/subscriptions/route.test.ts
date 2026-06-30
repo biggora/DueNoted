@@ -1,37 +1,45 @@
-import { describe, it, expect, vi, beforeEach, Mock } from 'vitest';
+import { beforeEach, describe, expect, it, Mock, vi } from 'vitest';
 import { GET, POST } from './route';
 import { getEM } from '@/lib/db';
 import { headers } from 'next/headers';
 import { SubscriptionEntity } from '@/entities/Subscription.entity';
+import { calculateNextBillingDate } from '@/lib/billing';
 
 vi.mock('@/lib/db');
 vi.mock('next/headers', () => ({
   headers: vi.fn(),
 }));
 vi.mock('@/lib/billing', () => ({
-  calculateNextBillingDate: vi.fn(() => new Date('2026-02-17T00:00:00Z')),
+  calculateNextBillingDate: vi.fn(() => new Date('2026-02-17T00:00:00.000Z')),
 }));
 
 describe('/api/subscriptions', () => {
   const mockEM = {
     findAndCount: vi.fn(),
-    findOne: vi.fn(),
+    find: vi.fn(),
     create: vi.fn(),
-    persist: vi.fn(() => mockEM),
+    getReference: vi.fn((entity, id) => ({ entity, id })),
+    persist: vi.fn(),
     flush: vi.fn(),
   };
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mockEM.persist.mockReturnValue({
+      flush: mockEM.flush,
+    });
     (getEM as Mock).mockResolvedValue(mockEM);
   });
 
   describe('GET', () => {
-    it('should return list of subscriptions', async () => {
+    it('should return list of subscriptions and expose unknown amounts as null', async () => {
       (headers as Mock).mockResolvedValue({
-        get: vi.fn().mockReturnValue('user-1'),
+        get: vi.fn((name: string) => (name === 'x-user-id' ? 'user-1' : null)),
       });
-      mockEM.findAndCount.mockResolvedValue([[{ id: 'sub-1', name: 'Netflix' }], 1]);
+      mockEM.findAndCount.mockResolvedValue([
+        [{ id: 'sub-1', name: 'Netflix', amount: 0, amountUnknown: true }],
+        1,
+      ]);
 
       const request = new Request('http://localhost/api/subscriptions');
       const response = await GET(request, { params: Promise.resolve({}) });
@@ -40,6 +48,7 @@ describe('/api/subscriptions', () => {
       expect(response.status).toBe(200);
       expect(data.success).toBe(true);
       expect(data.data).toHaveLength(1);
+      expect(data.data[0].amount).toBeNull();
       expect(mockEM.findAndCount).toHaveBeenCalledWith(
         SubscriptionEntity,
         expect.any(Object),
@@ -60,12 +69,47 @@ describe('/api/subscriptions', () => {
   });
 
   describe('POST', () => {
-    it('should create a new subscription', async () => {
+    it('should dry-run an unknown-amount subscription without persisting', async () => {
       (headers as Mock).mockResolvedValue({
-        get: vi.fn().mockReturnValue('user-1'),
+        get: vi.fn((name: string) => (name === 'x-user-id' ? 'user-1' : null)),
       });
-      mockEM.findOne.mockResolvedValue({ id: 'user-1', defaultReminderDays: [1] });
-      mockEM.create.mockImplementation((entity, data) => ({ id: 'new-id', ...data }));
+
+      const request = new Request('http://localhost/api/subscriptions', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: 'JetBrains',
+          amount: null,
+          amountUnknown: true,
+          currency: 'EUR',
+          billingCycle: 'yearly',
+          billingDate: '2027-07-03',
+          source: 'gmail',
+          messageIds: ['abc123'],
+          dryRun: true,
+        }),
+      });
+
+      const response = await POST(request, { params: Promise.resolve({}) });
+      const data = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(data.success).toBe(true);
+      expect(data.dryRun).toBe(true);
+      expect(data.created).toBe(true);
+      expect(data.data.amount).toBeNull();
+      expect(data.data.amountUnknown).toBe(true);
+      expect(data.data.nextBillingDate).toBe('2027-07-03T12:00:00.000Z');
+      expect(data.data.notes).toContain('Agent metadata:');
+      expect(mockEM.persist).not.toHaveBeenCalled();
+      expect(mockEM.flush).not.toHaveBeenCalled();
+      expect(calculateNextBillingDate).not.toHaveBeenCalled();
+    });
+
+    it('should respect an explicit nextBillingDate when creating a subscription', async () => {
+      (headers as Mock).mockResolvedValue({
+        get: vi.fn((name: string) => (name === 'x-user-id' ? 'user-1' : null)),
+      });
+      mockEM.create.mockImplementation((_entity, data) => ({ id: 'new-id', ...data }));
 
       const request = new Request('http://localhost/api/subscriptions', {
         method: 'POST',
@@ -74,7 +118,7 @@ describe('/api/subscriptions', () => {
           amount: 9.99,
           currency: 'USD',
           billingCycle: 'monthly',
-          startDate: '2026-01-01T00:00:00Z',
+          nextBillingDate: '2027-08-15T00:00:00.000Z',
           isActive: true,
           url: '',
         }),
@@ -85,8 +129,84 @@ describe('/api/subscriptions', () => {
 
       expect(response.status).toBe(201);
       expect(data.success).toBe(true);
-      expect(data.data.name).toBe('Spotify');
+      expect(data.created).toBe(true);
+      expect(data.data.nextBillingDate).toBe('2027-08-15T00:00:00.000Z');
+      expect(data.data.startDate).toBe('2027-08-15T00:00:00.000Z');
       expect(mockEM.persist).toHaveBeenCalled();
+      expect(mockEM.flush).toHaveBeenCalled();
+      expect(calculateNextBillingDate).not.toHaveBeenCalled();
+    });
+
+    it('should preserve the billingDate calendar day in the API response', async () => {
+      (headers as Mock).mockResolvedValue({
+        get: vi.fn((name: string) => (name === 'x-user-id' ? 'user-1' : null)),
+      });
+
+      const request = new Request('http://localhost/api/subscriptions', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: 'Figma',
+          amount: null,
+          amountUnknown: true,
+          currency: 'USD',
+          billingCycle: 'monthly',
+          billingDate: '2027-07-03',
+          dryRun: true,
+        }),
+      });
+
+      const response = await POST(request, { params: Promise.resolve({}) });
+      const data = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(data.data.nextBillingDate).toContain('2027-07-03');
+      expect(data.data.startDate).toContain('2027-07-03');
+    });
+
+    it('should upsert an existing subscription instead of creating a duplicate', async () => {
+      (headers as Mock).mockResolvedValue({
+        get: vi.fn((name: string) => (name === 'x-user-id' ? 'user-1' : null)),
+      });
+      mockEM.find.mockResolvedValue([
+        {
+          id: 'sub-1',
+          name: 'spotify',
+          amount: 5,
+          amountUnknown: false,
+          currency: 'USD',
+          billingCycle: 'monthly',
+          startDate: new Date('2026-01-01T00:00:00.000Z'),
+          nextBillingDate: new Date('2026-02-01T00:00:00.000Z'),
+          isActive: true,
+          isArchived: false,
+        },
+      ]);
+
+      const request = new Request('http://localhost/api/subscriptions', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: 'Spotify',
+          amount: 12.99,
+          currency: 'USD',
+          billingCycle: 'monthly',
+          startDate: '2027-01-01T00:00:00.000Z',
+          upsert: true,
+        }),
+      });
+
+      const response = await POST(request, { params: Promise.resolve({}) });
+      const data = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(data.success).toBe(true);
+      expect(data.created).toBe(false);
+      expect(data.data.id).toBe('sub-1');
+      expect(data.data.amount).toBe(12.99);
+      expect(mockEM.find).toHaveBeenCalledWith(SubscriptionEntity, {
+        user: 'user-1',
+        isArchived: false,
+      });
+      expect(mockEM.persist).not.toHaveBeenCalled();
       expect(mockEM.flush).toHaveBeenCalled();
     });
   });

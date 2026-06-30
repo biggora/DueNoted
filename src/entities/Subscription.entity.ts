@@ -26,6 +26,9 @@ export class SubscriptionEntity extends BaseEntity {
   /** Billing amount per cycle */
   amount!: number;
 
+  /** Whether the billing amount is currently unknown */
+  amountUnknown?: boolean = false;
+
   /** Currency code (e.g., 'USD', 'EUR') */
   currency!: string;
 
@@ -71,6 +74,7 @@ export const SubscriptionSchema = new EntitySchema<SubscriptionEntity>({
     name: { type: 'string' },
     description: { type: 'string', nullable: true },
     amount: { type: 'double' },
+    amountUnknown: { type: 'boolean', default: false },
     currency: { type: 'string' },
     billingCycle: { type: 'string' },
     startDate: { type: 'datetime' },

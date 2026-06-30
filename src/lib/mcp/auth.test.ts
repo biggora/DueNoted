@@ -3,7 +3,13 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { validateMcpAuth, canWrite, canRead } from '@/lib/mcp/auth';
+import {
+  validateMcpAuth,
+  canWrite,
+  canRead,
+  hasMcpScope,
+  mcpScopesForPermission,
+} from '@/lib/mcp/auth';
 import { validateApiKey } from '@/lib/api-key';
 import { ApiKeyPermission } from '@/entities/ApiKey.entity';
 import { NextRequest } from 'next/server';
@@ -55,7 +61,7 @@ describe('MCP Authentication', () => {
     expect(mockValidateApiKey).toHaveBeenCalledWith('invalid-key');
   });
 
-  it('should return null when API key is read-only', async () => {
+  it('should return auth result when API key is read-only', async () => {
     mockValidateApiKey.mockResolvedValue({
       userId: 'user-123',
       role: 'user',
@@ -73,7 +79,11 @@ describe('MCP Authentication', () => {
 
     const result = await validateMcpAuth(req);
 
-    expect(result).toBeNull();
+    expect(result).toEqual({
+      userId: 'user-123',
+      role: 'user',
+      permission: ApiKeyPermission.READ_ONLY,
+    });
   });
 
   it('should return auth result for valid API key with SYNC permission', async () => {
@@ -176,6 +186,16 @@ describe('MCP Authentication', () => {
   });
 
   describe('canRead', () => {
+    it('should return true for READ_ONLY permission', () => {
+      const auth = {
+        userId: 'user-123',
+        role: 'user',
+        permission: ApiKeyPermission.READ_ONLY,
+      };
+
+      expect(canRead(auth)).toBe(true);
+    });
+
     it('should return true for SYNC permission', () => {
       const auth = {
         userId: 'user-123',
@@ -194,6 +214,23 @@ describe('MCP Authentication', () => {
       };
 
       expect(canRead(auth)).toBe(true);
+    });
+  });
+
+  describe('MCP scopes', () => {
+    it('maps READ_ONLY to subscription read scope only', () => {
+      expect(mcpScopesForPermission(ApiKeyPermission.READ_ONLY)).toEqual(['subscriptions:read']);
+    });
+
+    it('allows scope checks against authenticated MCP users', () => {
+      const auth = {
+        userId: 'user-123',
+        role: 'user',
+        permission: ApiKeyPermission.SYNC,
+      };
+
+      expect(hasMcpScope(auth, 'subscriptions:create')).toBe(true);
+      expect(hasMcpScope(auth, 'subscriptions:update')).toBe(false);
     });
   });
 });

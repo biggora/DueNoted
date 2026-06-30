@@ -22,6 +22,21 @@ describe('swagger', () => {
     const callArgs = (createSwaggerSpec as ReturnType<typeof vi.fn>).mock.calls[0][0] as {
       definition: { components: { schemas: Record<string, unknown> } };
     };
-    expect(callArgs.definition.components.schemas).toEqual({ TestSchema: { type: 'object' } });
+    expect(callArgs.definition.components.schemas).toMatchObject({
+      TestSchema: { type: 'object' },
+      Subscription: {
+        type: 'object',
+        properties: expect.objectContaining({
+          name: expect.objectContaining({ type: 'string' }),
+          amount: expect.objectContaining({ type: 'number', nullable: true }),
+          currency: expect.objectContaining({ type: 'string' }),
+          billingCycle: expect.objectContaining({ type: 'string' }),
+          startDate: expect.objectContaining({ type: 'string', format: 'date-time' }),
+          nextBillingDate: expect.objectContaining({ type: 'string', format: 'date-time' }),
+          isArchived: expect.objectContaining({ type: 'boolean' }),
+          isActive: expect.objectContaining({ type: 'boolean' }),
+        }),
+      },
+    });
   });
 });

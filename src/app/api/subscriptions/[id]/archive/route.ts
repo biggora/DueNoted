@@ -2,8 +2,8 @@ import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
 import { SubscriptionEntity } from '@/entities/Subscription.entity';
 import { apiHandler } from '@/lib/api-wrapper';
-import { headers } from 'next/headers';
-import { AuthError, NotFoundError, ForbiddenError } from '@/lib/errors';
+import { getAuthenticatedUserWithScope } from '@/lib/auth-helpers';
+import { NotFoundError, ForbiddenError } from '@/lib/errors';
 
 /**
  * @swagger
@@ -44,12 +44,8 @@ import { AuthError, NotFoundError, ForbiddenError } from '@/lib/errors';
 export const POST = apiHandler(
   async (_req: Request, { params }: { params: Promise<{ id: string }> }) => {
     const { id } = await params;
-    const headersList = await headers();
-    const userId = headersList.get('x-user-id');
-
-    if (!userId) {
-      throw new AuthError();
-    }
+    const user = await getAuthenticatedUserWithScope('subscriptions:update');
+    const userId = user.id;
 
     const em = await getEM();
     const subscription = await em.findOne(SubscriptionEntity, { id });
@@ -116,12 +112,8 @@ export const POST = apiHandler(
 export const DELETE = apiHandler(
   async (_req: Request, { params }: { params: Promise<{ id: string }> }) => {
     const { id } = await params;
-    const headersList = await headers();
-    const userId = headersList.get('x-user-id');
-
-    if (!userId) {
-      throw new AuthError();
-    }
+    const user = await getAuthenticatedUserWithScope('subscriptions:update');
+    const userId = user.id;
 
     const em = await getEM();
     const subscription = await em.findOne(SubscriptionEntity, { id });

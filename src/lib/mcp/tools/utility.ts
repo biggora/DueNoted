@@ -11,15 +11,12 @@ import { SubscriptionEntity } from '@/entities/Subscription.entity';
 import { DocumentEntity } from '@/entities/Document.entity';
 import { CategoryEntity } from '@/entities/Category.entity';
 import { logger } from '@/lib/logger';
-import { ValidationError } from '@/lib/errors';
 import { FilterQuery } from '@mikro-orm/core';
-
-// User context attached to transport
-interface McpContext {
-  userId: string;
-  role: string;
-  permission: string;
-}
+import {
+  createStructuredToolResult,
+  createToolAnnotations,
+  getMcpContext,
+} from './common';
 
 export function registerUtilityTools(server: McpServer): void {
   /**
@@ -31,6 +28,7 @@ export function registerUtilityTools(server: McpServer): void {
       title: 'Get Dashboard Summary',
       description:
         'Get a summary of upcoming reminders, active subscriptions, and expiring documents',
+      annotations: createToolAnnotations({ readOnly: true }),
       inputSchema: {},
       outputSchema: {
         upcomingReminders: z.number(),
@@ -41,11 +39,8 @@ export function registerUtilityTools(server: McpServer): void {
         byCategory: z.record(z.string(), z.object({ count: z.number(), amount: z.number() })),
       },
     },
-    async (_args, context) => {
-      const userId = (context as unknown as McpContext)?.userId;
-      if (!userId) {
-        throw new ValidationError('User context not found');
-      }
+    async (_args, extra) => {
+      const { userId } = getMcpContext(extra);
 
       const em = await getEM();
       const now = new Date();
@@ -135,29 +130,14 @@ export function registerUtilityTools(server: McpServer): void {
 
       logger.info({ msg: 'MCP: get_summary', userId });
 
-      return {
-        content: [
-          {
-            type: 'text',
-            text: JSON.stringify({
-              upcomingReminders,
-              overdueReminders,
-              activeSubscriptions,
-              monthlySpending,
-              expiringDocuments,
-              byCategory: spendingByCategory,
-            }),
-          },
-        ],
-        structuredContent: {
-          upcomingReminders,
-          overdueReminders,
-          activeSubscriptions,
-          monthlySpending,
-          expiringDocuments,
-          byCategory: spendingByCategory,
-        },
-      };
+      return createStructuredToolResult({
+        upcomingReminders,
+        overdueReminders,
+        activeSubscriptions,
+        monthlySpending,
+        expiringDocuments,
+        byCategory: spendingByCategory,
+      });
     }
   );
 
@@ -169,16 +149,14 @@ export function registerUtilityTools(server: McpServer): void {
     {
       title: 'List Categories',
       description: 'List all categories for organizing subscriptions and other items',
+      annotations: createToolAnnotations({ readOnly: true }),
       inputSchema: {},
       outputSchema: {
         categories: z.array(z.any()),
       },
     },
-    async (_args, context) => {
-      const userId = (context as unknown as McpContext)?.userId;
-      if (!userId) {
-        throw new ValidationError('User context not found');
-      }
+    async (_args, extra) => {
+      const { userId } = getMcpContext(extra);
 
       const em = await getEM();
       const categories = await em.find(
@@ -189,15 +167,7 @@ export function registerUtilityTools(server: McpServer): void {
 
       logger.info({ msg: 'MCP: list_categories', userId, count: categories.length });
 
-      return {
-        content: [
-          {
-            type: 'text',
-            text: JSON.stringify({ categories }),
-          },
-        ],
-        structuredContent: { categories },
-      };
+      return createStructuredToolResult({ categories });
     }
   );
 
@@ -209,6 +179,7 @@ export function registerUtilityTools(server: McpServer): void {
     {
       title: 'Global Search',
       description: 'Search across all items (reminders, subscriptions, documents)',
+      annotations: createToolAnnotations({ readOnly: true }),
       inputSchema: {
         query: z.string().min(1).describe('Search query'),
         limit: z.number().min(1).max(50).optional().default(20).describe('Results per type'),
@@ -220,11 +191,8 @@ export function registerUtilityTools(server: McpServer): void {
         total: z.number(),
       },
     },
-    async ({ query, limit = 20 }, context) => {
-      const userId = (context as unknown as McpContext)?.userId;
-      if (!userId) {
-        throw new ValidationError('User context not found');
-      }
+    async ({ query, limit = 20 }, extra) => {
+      const { userId } = getMcpContext(extra);
 
       const em = await getEM();
       const searchPattern = `%${query}%`;
@@ -271,15 +239,7 @@ export function registerUtilityTools(server: McpServer): void {
 
       logger.info({ msg: 'MCP: search', userId, query, total });
 
-      return {
-        content: [
-          {
-            type: 'text',
-            text: JSON.stringify({ reminders, subscriptions, documents, total }),
-          },
-        ],
-        structuredContent: { reminders, subscriptions, documents, total },
-      };
+      return createStructuredToolResult({ reminders, subscriptions, documents, total });
     }
   );
 }

@@ -3,138 +3,197 @@
  * Main endpoint for Model Context Protocol server
  *
  * This route handles MCP JSON-RPC requests for tools, resources, and prompts.
- * Supports both stateless and session-based operation.
  *
  * @see https://spec.modelcontextprotocol.io/
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { isInitializeRequest } from '@modelcontextprotocol/sdk/types.js';
-import { createMcpServer, getMcpServerInfo } from '@/lib/mcp/server';
-import { validateMcpAuth, canWrite } from '@/lib/mcp/auth';
-import { createMcpTransport, extractSessionId, closeSession } from '@/lib/mcp/transport';
-import { AuthError } from '@/lib/errors';
+import { canWrite, hasMcpScope, type McpScope, validateMcpAuth } from '@/lib/mcp/auth';
+import { extractSessionId, closeSession } from '@/lib/mcp/transport';
+import {
+  getMcpServerInfo,
+  invokeMcpMethod,
+  isReadOnlyMcpTool,
+  listMcpTools,
+} from '@/lib/mcp/server';
 import { logger } from '@/lib/logger';
 
-/**
- * POST /api/mcp
- *
- * Handles MCP JSON-RPC requests:
- * - initialize: Start a new session
- * - tools/list: List available tools
- * - tools/call: Execute a tool
- * - resources/list: List available resources
- * - prompts/list: List available prompts
- */
+type JsonRpcId = string | number | null;
+
+interface JsonRpcRequestBody {
+  id?: JsonRpcId;
+  method: string;
+  params?: Record<string, unknown>;
+  sessionId?: string;
+}
+
+function createResultResponse(id: JsonRpcId | undefined, result: unknown) {
+  return NextResponse.json({
+    jsonrpc: '2.0',
+    ...(id !== undefined ? { id } : {}),
+    result,
+  });
+}
+
+function createErrorResponse(
+  id: JsonRpcId | undefined,
+  code: number,
+  message: string,
+  status: number = 200,
+  data?: Record<string, unknown>
+) {
+  return NextResponse.json(
+    {
+      jsonrpc: '2.0',
+      ...(id !== undefined ? { id } : {}),
+      error: {
+        code,
+        message,
+        ...(data ? { data } : {}),
+      },
+    },
+    { status }
+  );
+}
+
+function isJsonRpcRequestBody(body: unknown): body is JsonRpcRequestBody {
+  return !!body && typeof body === 'object' && 'method' in body && typeof body.method === 'string';
+}
+
+function requiredScopeForTool(toolName: string): McpScope | null {
+  switch (toolName) {
+    case 'list_subscriptions':
+    case 'get_subscription':
+    case 'validate_subscription_payload':
+      return 'subscriptions:read';
+    case 'create_subscription':
+      return 'subscriptions:create';
+    case 'update_subscription':
+    case 'archive_subscription':
+    case 'mark_subscription_paid':
+      return 'subscriptions:update';
+    case 'delete_subscription':
+      return 'subscriptions:delete';
+    default:
+      return null;
+  }
+}
+
+function createMissingScopeResponse(
+  id: JsonRpcId | undefined,
+  requiredScope: McpScope,
+  toolName: string
+) {
+  return createErrorResponse(id, -32003, `missing scope: ${requiredScope}`, 200, {
+    code: 'FORBIDDEN_ERROR',
+    requiredScope,
+    tool: toolName,
+  });
+}
+
 export const POST = async function (req: NextRequest) {
   const startTime = Date.now();
 
-  // Validate authentication
   const auth = await validateMcpAuth(req);
   if (!auth) {
-    throw new AuthError('Invalid or missing MCP credentials. Use x-api-key header.');
+    return createErrorResponse(
+      undefined,
+      -32001,
+      'Invalid or missing MCP credentials. Use x-api-key header.',
+      401
+    );
   }
 
-  const body = await req.json();
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return createErrorResponse(undefined, -32700, 'Invalid JSON body', 400);
+  }
+
+  if (!isJsonRpcRequestBody(body)) {
+    return createErrorResponse(undefined, -32600, 'Invalid JSON-RPC request', 400);
+  }
+
   const sessionId =
     extractSessionId(req as unknown as import('http').IncomingMessage) || body.sessionId;
 
-  // Log incoming request
   logger.info({
     msg: 'MCP request received',
     method: body.method,
-    sessionId: sessionId || 'new',
+    sessionId: sessionId || 'stateless',
     userId: auth.userId,
   });
 
-  // Handle initialize request
-  if (isInitializeRequest(body)) {
-    const serverInfo = getMcpServerInfo();
-
-    logger.info({
-      msg: 'MCP initialize request',
-      userId: auth.userId,
-      clientInfo: body.params?.clientInfo,
-    });
-
-    return NextResponse.json({
-      jsonrpc: '2.0',
-      id: (body as { id?: string | number }).id,
-      result: {
-        protocolVersion: serverInfo.protocolVersion,
-        serverInfo: {
-          name: serverInfo.name,
-          version: serverInfo.version,
-        },
-        capabilities: serverInfo.capabilities,
-      },
-    });
-  }
-
-  // Check for permission on write operations
-  if (body.method === 'tools/call' && !canWrite(auth)) {
-    logger.warn({
-      msg: 'MCP write operation denied',
-      userId: auth.userId,
-      toolName: body.params?.name,
-    });
-
-    return NextResponse.json({
-      jsonrpc: '2.0',
-      id: (body as { id?: string | number }).id,
-      error: {
-        code: -32600,
-        message: 'Write operations require FULL_ACCESS permission',
-      },
-    });
-  }
-
-  // Create MCP server and transport
-  const mcpServer = createMcpServer();
-  const transport = createMcpTransport(auth, sessionId);
-
-  // Handle cleanup on request close
-  req.signal.onabort = () => {
-    transport.close();
-  };
-
-  // Connect server to transport
-  await mcpServer.connect(transport);
-
-  // Create a mock response object for the transport
-  let responseStatus = 200;
-  let responseBody: string | null = null;
-  const responseHeaders = new Headers();
-
-  const mockResponse = {
-    statusCode: 200,
-    statusMessage: 'OK',
-    setHeader(name: string, value: string) {
-      responseHeaders.set(name, value);
-    },
-    getHeaders() {
-      return Object.fromEntries(responseHeaders.entries());
-    },
-    once(_event: string, _listener: (...args: unknown[]) => void) {
-      // No-op for Next.js
-    },
-    writeHead(statusCode: number, _statusMessage?: string) {
-      responseStatus = statusCode;
-    },
-    end(data: string) {
-      responseBody = data;
-    },
-  };
-
-  // Handle the request
   try {
-    await transport.handleRequest(
-      {
-        body,
-        headers: Object.fromEntries(req.headers.entries()),
-      } as unknown as import('http').IncomingMessage,
-      mockResponse as unknown as import('http').ServerResponse
-    );
+    let result: unknown;
+
+    switch (body.method) {
+      case 'initialize':
+        result = await invokeMcpMethod(body, auth, sessionId);
+        break;
+      case 'initialized':
+      case 'notifications/initialized':
+        result = {};
+        break;
+      case 'tools/list': {
+        const toolListResult = await invokeMcpMethod(body, auth, sessionId);
+        result =
+          toolListResult &&
+          typeof toolListResult === 'object' &&
+          'tools' in toolListResult &&
+          Array.isArray(toolListResult.tools)
+            ? toolListResult
+            : { tools: listMcpTools() };
+        break;
+      }
+      case 'resources/list':
+        result = { resources: [] };
+        break;
+      case 'resources/templates/list':
+        result = { resourceTemplates: [] };
+        break;
+      case 'prompts/list':
+        result = { prompts: [] };
+        break;
+      case 'tools/call': {
+        const toolName = typeof body.params?.name === 'string' ? body.params.name : undefined;
+        if (!toolName) {
+          return createErrorResponse(body.id, -32602, 'tools/call requires a tool name');
+        }
+
+        const requiredScope = requiredScopeForTool(toolName);
+        if (requiredScope && !hasMcpScope(auth, requiredScope)) {
+          logger.warn({
+            msg: 'MCP scope check failed',
+            userId: auth.userId,
+            toolName,
+            requiredScope,
+          });
+
+          return createMissingScopeResponse(body.id, requiredScope, toolName);
+        }
+
+        if (!requiredScope && !canWrite(auth) && !isReadOnlyMcpTool(toolName)) {
+          logger.warn({
+            msg: 'MCP write operation denied',
+            userId: auth.userId,
+            toolName,
+          });
+
+          return createErrorResponse(
+            body.id,
+            -32600,
+            'Write operations require FULL_ACCESS permission'
+          );
+        }
+
+        result = await invokeMcpMethod(body, auth, sessionId);
+        break;
+      }
+      default:
+        return createErrorResponse(body.id, -32601, `Method not found: ${body.method}`);
+    }
 
     const duration = Date.now() - startTime;
     logger.info({
@@ -144,22 +203,10 @@ export const POST = async function (req: NextRequest) {
       userId: auth.userId,
     });
 
-    // Return the response
-    if (responseBody) {
-      return NextResponse.json(JSON.parse(responseBody), {
-        status: responseStatus,
-        headers: responseHeaders,
-      });
-    }
-
-    // If no body, return a JSON-RPC response
-    return NextResponse.json({
-      jsonrpc: '2.0',
-      id: (body as { id?: string | number }).id,
-      result: { success: true },
-    });
+    return createResultResponse(body.id, result);
   } catch (error: unknown) {
     const duration = Date.now() - startTime;
+
     logger.error({
       msg: 'MCP request error',
       method: body.method,
@@ -168,33 +215,27 @@ export const POST = async function (req: NextRequest) {
       userId: auth.userId,
     });
 
-    return NextResponse.json(
-      {
-        jsonrpc: '2.0',
-        id: (body as { id?: string | number }).id,
-        error: {
-          code: -32603,
-          message: error instanceof Error ? error.message : 'Internal error',
-        },
-      },
-      { status: 500 }
+    return createErrorResponse(
+      body.id,
+      -32603,
+      error instanceof Error ? error.message : 'Internal error',
+      500
     );
   }
 };
 
-/**
- * GET /api/mcp
- *
- * Server-Sent Events endpoint for streaming responses (optional)
- * Also serves as health check for MCP endpoint
- */
 export const GET = async function (req: NextRequest) {
   const auth = await validateMcpAuth(req);
   if (!auth) {
-    throw new AuthError('Invalid or missing MCP credentials');
+    return NextResponse.json(
+      {
+        success: false,
+        message: 'Invalid or missing MCP credentials',
+      },
+      { status: 401 }
+    );
   }
 
-  // Health check / info endpoint
   return NextResponse.json({
     ...getMcpServerInfo(),
     authenticated: true,
@@ -202,15 +243,10 @@ export const GET = async function (req: NextRequest) {
   });
 };
 
-/**
- * DELETE /api/mcp
- *
- * Close an active MCP session
- */
 export const DELETE = async function (req: NextRequest) {
   const auth = await validateMcpAuth(req);
   if (!auth) {
-    throw new AuthError('Invalid or missing MCP credentials');
+    return createErrorResponse(undefined, -32001, 'Invalid or missing MCP credentials', 401);
   }
 
   const sessionId = extractSessionId(req as unknown as import('http').IncomingMessage);
@@ -223,8 +259,5 @@ export const DELETE = async function (req: NextRequest) {
     });
   }
 
-  return NextResponse.json({
-    jsonrpc: '2.0',
-    result: { success: true },
-  });
+  return createResultResponse(undefined, {});
 };

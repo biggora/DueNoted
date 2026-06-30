@@ -4,7 +4,9 @@ import {
   validateQuery,
   loginSchema,
   createCategorySchema,
+  createSubscriptionSchema,
   idSchema,
+  updateSubscriptionSchema,
 } from './validation';
 import { ZodError, z } from 'zod';
 
@@ -62,6 +64,51 @@ describe('validation', () => {
     it('should fail on invalid color hex', () => {
       const data = { name: 'Work', color: 'red' };
       expect(createCategorySchema.safeParse(data).success).toBe(false);
+    });
+  });
+
+  describe('createSubscriptionSchema', () => {
+    it('should allow an unknown amount with a date-only billing date', () => {
+      const data = {
+        name: 'JetBrains',
+        amount: null,
+        amountUnknown: true,
+        currency: 'EUR',
+        billingCycle: 'yearly',
+        billingDate: '2027-07-03',
+        dryRun: true,
+      };
+
+      const result = createSubscriptionSchema.safeParse(data);
+
+      expect(result.success).toBe(true);
+    });
+
+    it('should require a date source when startDate is omitted', () => {
+      const data = {
+        name: 'JetBrains',
+        amount: null,
+        amountUnknown: true,
+        currency: 'EUR',
+        billingCycle: 'yearly',
+      };
+
+      const result = createSubscriptionSchema.safeParse(data);
+
+      expect(result.success).toBe(false);
+    });
+  });
+
+  describe('updateSubscriptionSchema', () => {
+    it('should allow clearing the amount when marking it unknown', () => {
+      const data = {
+        amount: null,
+        amountUnknown: true,
+      };
+
+      const result = updateSubscriptionSchema.safeParse(data);
+
+      expect(result.success).toBe(true);
     });
   });
 });

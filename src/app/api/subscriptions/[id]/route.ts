@@ -5,8 +5,8 @@ import { CategoryEntity } from '@/entities/Category.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { updateSubscriptionSchema } from '@/lib/validation';
 import { calculateNextBillingDate } from '@/lib/billing';
-import { headers } from 'next/headers';
-import { AuthError, NotFoundError, ForbiddenError } from '@/lib/errors';
+import { getAuthenticatedUserWithScope } from '@/lib/auth-helpers';
+import { NotFoundError, ForbiddenError } from '@/lib/errors';
 
 /**
  * @swagger
@@ -45,12 +45,8 @@ import { AuthError, NotFoundError, ForbiddenError } from '@/lib/errors';
 export const GET = apiHandler(
   async (_req: Request, { params }: { params: Promise<{ id: string }> }) => {
     const { id } = await params;
-    const headersList = await headers();
-    const userId = headersList.get('x-user-id');
-
-    if (!userId) {
-      throw new AuthError();
-    }
+    const user = await getAuthenticatedUserWithScope('subscriptions:read');
+    const userId = user.id;
 
     const em = await getEM();
     const subscription = await em.findOne(SubscriptionEntity, { id }, { populate: ['category'] });
@@ -130,12 +126,8 @@ export const GET = apiHandler(
 export const PATCH = apiHandler(
   async (req: Request, { params }: { params: Promise<{ id: string }> }) => {
     const { id } = await params;
-    const headersList = await headers();
-    const userId = headersList.get('x-user-id');
-
-    if (!userId) {
-      throw new AuthError();
-    }
+    const user = await getAuthenticatedUserWithScope('subscriptions:update');
+    const userId = user.id;
 
     const body = await req.json();
     const validatedData = updateSubscriptionSchema.parse(body);
@@ -219,12 +211,8 @@ export const PATCH = apiHandler(
 export const DELETE = apiHandler(
   async (_req: Request, { params }: { params: Promise<{ id: string }> }) => {
     const { id } = await params;
-    const headersList = await headers();
-    const userId = headersList.get('x-user-id');
-
-    if (!userId) {
-      throw new AuthError();
-    }
+    const user = await getAuthenticatedUserWithScope('subscriptions:delete');
+    const userId = user.id;
 
     const em = await getEM();
     const subscription = await em.findOne(SubscriptionEntity, { id });
