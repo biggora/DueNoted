@@ -1,6 +1,6 @@
 # Docker Compose override for PostgreSQL
 # Usage: docker-compose -f docker-compose.postgres.yml up
-
+name: duenoted
 services:
   # DueNoted Application
   duenoted:

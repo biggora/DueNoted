@@ -1,6 +1,6 @@
 # Docker Compose override for MySQL
 # Usage: docker-compose -f docker-compose.mysql.yml up
-
+name: duenoted
 services:
   # DueNoted Application
   duenoted:

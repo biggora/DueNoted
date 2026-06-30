@@ -1,5 +1,4 @@
-version: '3.8'
-
+name: duenoted
 services:
   # PostgreSQL Database (optional - use when DB_TYPE=postgresql)
   postgres:
