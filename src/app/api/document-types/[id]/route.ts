@@ -61,7 +61,7 @@ export const DELETE = apiHandler(
       throw new NotFoundError('Document type not found');
     }
 
-    await em.removeAndFlush(docType);
+    await em.remove(docType).flush();
 
     return NextResponse.json({ success: true, message: 'Document type deleted' });
   }

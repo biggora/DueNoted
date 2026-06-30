@@ -1,6 +1,5 @@
 import { Seeder } from '@mikro-orm/seeder';
-import { EntityManager } from '@mikro-orm/sqlite';
-import { FilterQuery, RequiredEntityData } from '@mikro-orm/core';
+import { EntityManager, FilterQuery, RequiredEntityData } from '@mikro-orm/core';
 import { CategoryEntity } from '@/entities/Category.entity';
 import { SettingEntity } from '@/entities/Setting.entity';
 import { DocumentTypeEntity } from '@/entities/DocumentType.entity';

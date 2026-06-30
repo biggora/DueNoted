@@ -114,8 +114,6 @@ export class AuditLogEntity extends BaseEntity {
 export const AuditLogSchema = new EntitySchema<AuditLogEntity>({
   class: AuditLogEntity,
   tableName: 'audit_log',
-  name: 'AuditLogEntity',
-  extends: 'BaseEntity',
   indexes: [
     { properties: ['user', 'actionType', 'action'] },
     { properties: ['actionType', 'action'] },
@@ -123,7 +121,7 @@ export const AuditLogSchema = new EntitySchema<AuditLogEntity>({
   ],
   properties: {
     ...BaseProperties,
-    user: { kind: 'm:1', entity: 'UserEntity', nullable: true },
+    user: { kind: 'm:1', entity: () => UserEntity, nullable: true },
     userEmail: { type: 'string', nullable: true },
     userRole: { type: 'string', nullable: true },
     actionType: { enum: true, items: () => AuditActionType },

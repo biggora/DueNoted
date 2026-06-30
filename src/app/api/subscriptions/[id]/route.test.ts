@@ -9,10 +9,11 @@ vi.mock('next/headers', () => ({
 }));
 
 describe('/api/subscriptions/[id]', () => {
+  const mockDeleteFlush = vi.fn();
   const mockEM = {
     findOne: vi.fn(),
     flush: vi.fn(),
-    removeAndFlush: vi.fn(),
+    remove: vi.fn(() => ({ flush: mockDeleteFlush })),
   };
 
   const mockSubscription = {
@@ -105,7 +106,8 @@ describe('/api/subscriptions/[id]', () => {
       });
 
       expect(response.status).toBe(200);
-      expect(mockEM.removeAndFlush).toHaveBeenCalled();
+      expect(mockEM.remove).toHaveBeenCalledWith(mockSubscription);
+      expect(mockDeleteFlush).toHaveBeenCalled();
     });
   });
 });

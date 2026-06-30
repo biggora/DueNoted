@@ -151,7 +151,7 @@ export const DELETE = apiHandler(async (_req: Request, { params }) => {
     throw new AppError(403, 'Not authorized to delete this category');
   }
 
-  await em.removeAndFlush(category);
+  await em.remove(category).flush();
 
   return NextResponse.json({
     success: true,

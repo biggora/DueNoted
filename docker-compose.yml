@@ -22,6 +22,8 @@ services:
       - DB_TYPE=${DB_TYPE:-sqlite}
       - DATABASE_URL=${DATABASE_URL}
       - CRON_SECRET=${CRON_SECRET:-X@46155d80C}
+      # Internal Apprise API URL (configure Apprise URL in Admin Panel → Settings → Apprise)
+      - APPRISE_API_URL=http://apprise:8000/notify/
     healthcheck:
       test:
         [
@@ -60,8 +62,29 @@ services:
       done
       "
 
+  # Apprise API - Multi-platform notification delivery (Discord, Telegram, Slack, etc.)
+  apprise:
+    image: caronc/apprise-api:latest
+    container_name: duenoted_apprise
+    restart: unless-stopped
+    ports:
+      - '${APPRISE_PORT:-8000}:8000'
+    volumes:
+      - apprise_config:/config
+    environment:
+      - TZ=Europe/Riga
+      - APPRISE_CONFIG_DIR=/config
+    healthcheck:
+      test: ['CMD', 'python', '-c', 'import urllib.request; exit(0 if urllib.request.urlopen("http://localhost:8000/").status == 200 else 1)']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
 volumes:
   app_logs:
+    driver: local
+  apprise_config:
     driver: local
 
 networks:

@@ -10,8 +10,6 @@ export class SettingEntity extends BaseEntity {
 export const SettingSchema = new EntitySchema<SettingEntity>({
   class: SettingEntity,
   tableName: 'setting',
-  name: 'SettingEntity',
-  extends: 'BaseEntity',
   properties: {
     ...BaseProperties,
     key: { type: 'string', unique: true },

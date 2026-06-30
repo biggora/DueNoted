@@ -24,7 +24,7 @@ describe('MCP Reminder Tools', () => {
     create: ReturnType<typeof vi.fn>;
     persist: ReturnType<typeof vi.fn>;
     flush: ReturnType<typeof vi.fn>;
-    removeAndFlush: ReturnType<typeof vi.fn>;
+    remove: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(() => {
@@ -36,7 +36,7 @@ describe('MCP Reminder Tools', () => {
       create: vi.fn(),
       persist: vi.fn(),
       flush: vi.fn(),
-      removeAndFlush: vi.fn(),
+      remove: vi.fn(() => ({ flush: vi.fn() })),
     };
     vi.mocked(getEM).mockResolvedValue(mockEm as never);
 
@@ -104,7 +104,7 @@ describe('MCP Subscription Tools', () => {
     create: ReturnType<typeof vi.fn>;
     persist: ReturnType<typeof vi.fn>;
     flush: ReturnType<typeof vi.fn>;
-    removeAndFlush: ReturnType<typeof vi.fn>;
+    remove: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(() => {
@@ -116,7 +116,7 @@ describe('MCP Subscription Tools', () => {
       create: vi.fn(),
       persist: vi.fn(),
       flush: vi.fn(),
-      removeAndFlush: vi.fn(),
+      remove: vi.fn(() => ({ flush: vi.fn() })),
     };
     vi.mocked(getEM).mockResolvedValue(mockEm as never);
 
@@ -155,7 +155,7 @@ describe('MCP Document Tools', () => {
     create: ReturnType<typeof vi.fn>;
     persist: ReturnType<typeof vi.fn>;
     flush: ReturnType<typeof vi.fn>;
-    removeAndFlush: ReturnType<typeof vi.fn>;
+    remove: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(() => {
@@ -167,7 +167,7 @@ describe('MCP Document Tools', () => {
       create: vi.fn(),
       persist: vi.fn(),
       flush: vi.fn(),
-      removeAndFlush: vi.fn(),
+      remove: vi.fn(() => ({ flush: vi.fn() })),
     };
     vi.mocked(getEM).mockResolvedValue(mockEm as never);
 
@@ -206,7 +206,7 @@ describe('MCP Utility Tools', () => {
     create: ReturnType<typeof vi.fn>;
     persist: ReturnType<typeof vi.fn>;
     flush: ReturnType<typeof vi.fn>;
-    removeAndFlush: ReturnType<typeof vi.fn>;
+    remove: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(() => {
@@ -218,7 +218,7 @@ describe('MCP Utility Tools', () => {
       create: vi.fn(),
       persist: vi.fn(),
       flush: vi.fn(),
-      removeAndFlush: vi.fn(),
+      remove: vi.fn(() => ({ flush: vi.fn() })),
     };
     vi.mocked(getEM).mockResolvedValue(mockEm as never);
 

@@ -1,4 +1,4 @@
-import { EntityManager, EntityData, FilterQuery, FindOptions } from '@mikro-orm/core';
+import { EntityManager, EntityData, EntityName, FilterQuery, FindOptions } from '@mikro-orm/core';
 import { BaseEntity } from '@/entities/BaseEntity.entity';
 
 /**
@@ -87,16 +87,15 @@ export interface IBaseRepository<T extends BaseEntity> {
 export abstract class BaseRepository<T extends BaseEntity> implements IBaseRepository<T> {
   constructor(protected readonly em: EntityManager) {}
 
-  abstract getEntityName(): string;
+  abstract getEntityName(): EntityName<T>;
 
   async findById(id: string, options?: FindOptions<T>): Promise<T | null> {
-    // @ts-expect-error - MikroORM type compatibility
-    return this.em.findOne(this.getEntityName() as never, { id } as never, options);
+    return this.em.findOne(this.getEntityName(), { id } as never, options);
   }
 
   async find(filter: FilterQuery<T>, options?: FindOptions<T>): Promise<T[]> {
     // @ts-expect-error - MikroORM Loaded type compatibility
-    return this.em.find(this.getEntityName() as never, filter, options) as T[];
+    return this.em.find(this.getEntityName(), filter, options) as T[];
   }
 
   async findAndCount(
@@ -107,7 +106,7 @@ export abstract class BaseRepository<T extends BaseEntity> implements IBaseRepos
     const { page, limit } = pagination;
     const offset = (page - 1) * limit;
 
-    const [data, total] = await this.em.findAndCount(this.getEntityName() as never, filter, {
+    const [data, total] = await this.em.findAndCount(this.getEntityName(), filter, {
       ...options,
       limit,
       offset,
@@ -125,13 +124,11 @@ export abstract class BaseRepository<T extends BaseEntity> implements IBaseRepos
   }
 
   create(data: Partial<EntityData<T>>): T {
-    // @ts-expect-error - MikroORM EntityData type compatibility
-    return this.em.create(this.getEntityName() as never, data);
+    return this.em.create(this.getEntityName(), data as never);
   }
 
   async update(entity: T, data: Partial<EntityData<T>>): Promise<T> {
-    // @ts-expect-error - MikroORM assign type compatibility
-    this.em.assign(entity, data);
+    this.em.assign(entity, data as never);
     await this.em.persist(entity).flush();
     return entity;
   }
@@ -141,7 +138,7 @@ export abstract class BaseRepository<T extends BaseEntity> implements IBaseRepos
   }
 
   async count(filter?: FilterQuery<T>): Promise<number> {
-    return this.em.count(this.getEntityName() as never, filter || {});
+    return this.em.count(this.getEntityName(), filter || {});
   }
 
   async exists(filter: FilterQuery<T>): Promise<boolean> {

@@ -424,7 +424,7 @@ export function registerSubscriptionTools(server: McpServer): void {
         throw new NotFoundError('Subscription not found');
       }
 
-      await em.removeAndFlush(subscription);
+      await em.remove(subscription).flush();
 
       logger.info({ msg: 'MCP: delete_subscription', userId, subscriptionId: id });
 

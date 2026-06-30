@@ -1,4 +1,3 @@
-import { defineConfig } from '@mikro-orm/core';
 import { Migrator } from '@mikro-orm/migrations';
 import { SeedManager } from '@mikro-orm/seeder';
 import { DatabaseType, ConnectionConfig } from './types/ConnectionConfig';
@@ -46,7 +45,7 @@ export class DatabaseFactory {
   /**
    * Create MikroORM configuration based on database type
    */
-  static async createConfig(config: ConnectionConfig): Promise<ReturnType<typeof defineConfig>> {
+  static async createConfig(config: ConnectionConfig) {
     const baseConfig = {
       entities: ALL_ENTITIES,
       baseDir: process.cwd(),
@@ -56,7 +55,7 @@ export class DatabaseFactory {
 
     switch (config.type) {
       case DatabaseType.SQLITE: {
-        const { SqliteDriver } = await import('@mikro-orm/sqlite');
+        const { SqliteDriver, defineConfig } = await import('@mikro-orm/sqlite');
         return defineConfig({
           ...baseConfig,
           dbName: config.path,
@@ -72,7 +71,7 @@ export class DatabaseFactory {
       }
 
       case DatabaseType.POSTGRESQL: {
-        const { PostgreSqlDriver } = await import('@mikro-orm/postgresql');
+        const { PostgreSqlDriver, defineConfig } = await import('@mikro-orm/postgresql');
         return defineConfig({
           ...baseConfig,
           dbName: config.database,
@@ -93,7 +92,7 @@ export class DatabaseFactory {
       }
 
       case DatabaseType.MYSQL: {
-        const { MySqlDriver } = await import('@mikro-orm/mysql');
+        const { MySqlDriver, defineConfig } = await import('@mikro-orm/mysql');
         return defineConfig({
           ...baseConfig,
           dbName: config.database,

@@ -14,8 +14,8 @@ export class UserRepository extends BaseRepository<UserEntity> {
     super(em);
   }
 
-  getEntityName(): string {
-    return 'UserEntity';
+  getEntityName(): typeof UserEntity {
+    return UserEntity;
   }
 
   /**

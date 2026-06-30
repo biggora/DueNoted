@@ -252,7 +252,7 @@ export const DELETE = apiHandler(
     const userEmail = user.email;
     const userIdToDelete = user.id;
 
-    await em.removeAndFlush(user);
+    await em.remove(user).flush();
 
     // Log the admin action
     await logAdminAction(adminUser, AuditAction.USER_DELETED, `Deleted user: ${userEmail}`, req, {

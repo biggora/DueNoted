@@ -384,7 +384,7 @@ export function registerDocumentTools(server: McpServer): void {
         throw new NotFoundError('Document not found');
       }
 
-      await em.removeAndFlush(document);
+      await em.remove(document).flush();
 
       logger.info({ msg: 'MCP: delete_document', userId, documentId: id });
 

@@ -12,10 +12,11 @@ vi.mock('@/lib/password', () => ({
 describe('/api/users/[id]', () => {
   const mockFlush = vi.fn();
   const mockPersist = vi.fn(() => ({ flush: mockFlush }));
+  const mockRemove = vi.fn(() => ({ flush: mockFlush }));
   const mockEM = {
     findOne: vi.fn(),
     persist: mockPersist,
-    removeAndFlush: vi.fn(),
+    remove: mockRemove,
   };
 
   const mockHeaders = {
@@ -181,7 +182,8 @@ describe('/api/users/[id]', () => {
       expect(response.status).toBe(200);
       expect(data.success).toBe(true);
       expect(data.message).toBe('User deleted successfully');
-      expect(mockEM.removeAndFlush).toHaveBeenCalledWith(mockUser);
+      expect(mockEM.remove).toHaveBeenCalledWith(mockUser);
+      expect(mockFlush).toHaveBeenCalled();
     });
 
     it('should return 401 when not admin', async () => {

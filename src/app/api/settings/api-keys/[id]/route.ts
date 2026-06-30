@@ -42,7 +42,7 @@ export const DELETE = apiHandler(
       throw new ForbiddenError();
     }
 
-    await em.removeAndFlush(apiKey);
+    await em.remove(apiKey).flush();
 
     return NextResponse.json({
       success: true,

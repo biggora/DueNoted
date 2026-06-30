@@ -58,7 +58,7 @@ export const DELETE = apiHandler(
       throw new NotFoundError('Notification not found');
     }
 
-    await em.removeAndFlush(notification);
+    await em.remove(notification).flush();
 
     return NextResponse.json({
       success: true,

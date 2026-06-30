@@ -7,9 +7,10 @@ vi.mock('@/lib/db');
 vi.mock('next/headers');
 
 describe('DELETE /api/document-types/[id]', () => {
+  const mockFlush = vi.fn();
   const mockEM = {
     findOne: vi.fn(),
-    removeAndFlush: vi.fn(),
+    remove: vi.fn(() => ({ flush: mockFlush })),
   };
 
   const mockHeaders = {
@@ -43,7 +44,8 @@ describe('DELETE /api/document-types/[id]', () => {
     expect(response.status).toBe(200);
     expect(data.success).toBe(true);
     expect(data.message).toBe('Document type deleted');
-    expect(mockEM.removeAndFlush).toHaveBeenCalledWith(mockDocType);
+    expect(mockEM.remove).toHaveBeenCalledWith(mockDocType);
+    expect(mockFlush).toHaveBeenCalled();
   });
 
   it('should return 401 when not authenticated', async () => {

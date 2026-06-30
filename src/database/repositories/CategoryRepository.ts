@@ -10,8 +10,8 @@ export class CategoryRepository extends BaseRepository<CategoryEntity> {
     super(em);
   }
 
-  getEntityName(): string {
-    return 'CategoryEntity';
+  getEntityName(): typeof CategoryEntity {
+    return CategoryEntity;
   }
 
   /**

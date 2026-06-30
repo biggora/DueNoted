@@ -7,10 +7,11 @@ vi.mock('@/lib/db');
 vi.mock('next/headers');
 
 describe('/api/reminders/[id]', () => {
+  const mockDeleteFlush = vi.fn();
   const mockEM = {
     findOne: vi.fn(),
     flush: vi.fn(),
-    removeAndFlush: vi.fn(),
+    remove: vi.fn(() => ({ flush: mockDeleteFlush })),
   };
 
   const mockHeaders = {
@@ -146,7 +147,8 @@ describe('/api/reminders/[id]', () => {
       expect(response.status).toBe(200);
       expect(data.success).toBe(true);
       expect(data.message).toBe('Reminder deleted');
-      expect(mockEM.removeAndFlush).toHaveBeenCalledWith(mockReminder);
+      expect(mockEM.remove).toHaveBeenCalledWith(mockReminder);
+      expect(mockDeleteFlush).toHaveBeenCalled();
     });
 
     it('should return 401 when not authenticated', async () => {

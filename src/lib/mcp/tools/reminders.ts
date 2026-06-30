@@ -332,7 +332,7 @@ export function registerReminderTools(server: McpServer): void {
         throw new NotFoundError('Reminder not found');
       }
 
-      await em.removeAndFlush(reminder);
+      await em.remove(reminder).flush();
 
       logger.info({ msg: 'MCP: delete_reminder', userId, reminderId: id });
 

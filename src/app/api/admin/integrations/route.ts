@@ -103,7 +103,7 @@ export const DELETE = apiHandler(async (request: Request) => {
     throw new Error('Provider not found');
   }
 
-  await em.removeAndFlush(provider);
+  await em.remove(provider).flush();
 
   return NextResponse.json({
     success: true,

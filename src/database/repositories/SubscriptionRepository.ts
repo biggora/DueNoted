@@ -14,8 +14,8 @@ export class SubscriptionRepository extends BaseRepository<SubscriptionEntity> {
     super(em);
   }
 
-  getEntityName(): string {
-    return 'SubscriptionEntity';
+  getEntityName(): typeof SubscriptionEntity {
+    return SubscriptionEntity;
   }
 
   /**

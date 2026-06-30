@@ -12,11 +12,9 @@ export class UserIdentityEntity extends BaseEntity {
 export const UserIdentitySchema = new EntitySchema<UserIdentityEntity>({
   class: UserIdentityEntity,
   tableName: 'user_identity',
-  name: 'UserIdentityEntity',
-  extends: 'BaseEntity',
   properties: {
     ...BaseProperties,
-    user: { kind: 'm:1', entity: 'UserEntity' },
+    user: { kind: 'm:1', entity: () => UserEntity },
     provider: { type: 'string' },
     providerId: { type: 'string' },
     profileData: { type: 'json', nullable: true },

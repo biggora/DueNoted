@@ -1,10 +1,9 @@
 import { Seeder } from '@mikro-orm/seeder';
-import { EntityManager } from '@mikro-orm/sqlite';
+import { EntityManager, RequiredEntityData } from '@mikro-orm/core';
 import { DocumentEntity } from '@/entities/Document.entity';
 import { SubscriptionEntity } from '@/entities/Subscription.entity';
 import { UserEntity, UserRole } from '@/entities/User.entity';
 import { NotificationEntity, NotificationType } from '@/entities/Notification.entity';
-import { RequiredEntityData } from '@mikro-orm/core';
 import { DocumentTypes } from '@/config';
 import { UserThemes } from '@/config';
 import { DEFAULT_CURRENCY, DEFAULT_LOCALE } from '@/lib/constants';

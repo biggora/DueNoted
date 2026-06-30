@@ -10,8 +10,8 @@ export class ReminderRepository extends BaseRepository<ReminderEntity> {
     super(em);
   }
 
-  getEntityName(): string {
-    return 'ReminderEntity';
+  getEntityName(): typeof ReminderEntity {
+    return ReminderEntity;
   }
 
   /**

@@ -145,7 +145,7 @@ export const DELETE = apiHandler(
       throw new AuthError('Can only delete system categories via admin endpoint');
     }
 
-    await em.removeAndFlush(category);
+    await em.remove(category).flush();
 
     return NextResponse.json({
       success: true,

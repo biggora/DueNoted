@@ -237,7 +237,7 @@ export const DELETE = apiHandler(
       throw new ForbiddenError();
     }
 
-    await em.removeAndFlush(subscription);
+    await em.remove(subscription).flush();
 
     return NextResponse.json({
       success: true,

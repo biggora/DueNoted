@@ -1,12 +1,12 @@
 import { EntitySchema, Collection } from '@mikro-orm/core';
 import { BaseEntity, BaseProperties } from './BaseEntity.entity';
-import type { CategoryEntity } from './Category.entity';
-import type { SubscriptionEntity } from './Subscription.entity';
-import type { DocumentEntity } from './Document.entity';
-import type { ReminderEntity } from './Reminder.entity';
-import type { NotificationEntity } from './Notification.entity';
-import type { ApiKeyEntity } from './ApiKey.entity';
-import type { UserIdentityEntity } from './UserIdentity.entity';
+import { CategoryEntity } from './Category.entity';
+import { SubscriptionEntity } from './Subscription.entity';
+import { DocumentEntity } from './Document.entity';
+import { ReminderEntity } from './Reminder.entity';
+import { NotificationEntity } from './Notification.entity';
+import { ApiKeyEntity } from './ApiKey.entity';
+import { UserIdentityEntity } from './UserIdentity.entity';
 import { DEFAULT_CURRENCY, DEFAULT_LOCALE } from '@/lib/constants';
 import { UserThemes } from '@/config';
 
@@ -101,8 +101,6 @@ export class UserEntity extends BaseEntity {
 export const UserSchema = new EntitySchema<UserEntity>({
   class: UserEntity,
   tableName: 'user',
-  name: 'UserEntity',
-  extends: 'BaseEntity',
   properties: {
     ...BaseProperties,
     email: { type: 'string', unique: true },
@@ -115,13 +113,13 @@ export const UserSchema = new EntitySchema<UserEntity>({
     defaultReminderDays: { type: 'json', nullable: true },
     defaultSubscriptionReminder: { type: 'json', nullable: true },
     defaultDocumentReminder: { type: 'json', nullable: true },
-    categories: { kind: '1:m', entity: 'CategoryEntity', mappedBy: 'user' },
-    subscriptions: { kind: '1:m', entity: 'SubscriptionEntity', mappedBy: 'user' },
-    documents: { kind: '1:m', entity: 'DocumentEntity', mappedBy: 'user' },
-    reminders: { kind: '1:m', entity: 'ReminderEntity', mappedBy: 'user' },
-    notifications: { kind: '1:m', entity: 'NotificationEntity', mappedBy: 'user' },
-    apiKeys: { kind: '1:m', entity: 'ApiKeyEntity', mappedBy: 'user' },
-    identities: { kind: '1:m', entity: 'UserIdentityEntity', mappedBy: 'user' },
+    categories: { kind: '1:m', entity: () => CategoryEntity, mappedBy: 'user' },
+    subscriptions: { kind: '1:m', entity: () => SubscriptionEntity, mappedBy: 'user' },
+    documents: { kind: '1:m', entity: () => DocumentEntity, mappedBy: 'user' },
+    reminders: { kind: '1:m', entity: () => ReminderEntity, mappedBy: 'user' },
+    notifications: { kind: '1:m', entity: () => NotificationEntity, mappedBy: 'user' },
+    apiKeys: { kind: '1:m', entity: () => ApiKeyEntity, mappedBy: 'user' },
+    identities: { kind: '1:m', entity: () => UserIdentityEntity, mappedBy: 'user' },
     googleId: { type: 'string', nullable: true, unique: true },
     githubId: { type: 'string', nullable: true, unique: true },
     avatarUrl: { type: 'string', nullable: true },

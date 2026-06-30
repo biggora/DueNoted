@@ -1,6 +1,6 @@
 import { EntitySchema } from '@mikro-orm/core';
 import { BaseEntity, BaseProperties } from './BaseEntity.entity';
-import type { UserEntity } from './User.entity';
+import { UserEntity } from './User.entity';
 import { type ReminderRepeat, ReminderRepeats } from '@/config';
 
 export const ReminderPriority = {
@@ -39,12 +39,10 @@ export class ReminderEntity extends BaseEntity {
 export const ReminderSchema = new EntitySchema<ReminderEntity>({
   class: ReminderEntity,
   tableName: 'reminder',
-  name: 'ReminderEntity',
-  extends: 'BaseEntity',
   properties: {
     ...BaseProperties,
     isActive: { type: 'boolean', default: true },
-    user: { kind: 'm:1', entity: 'UserEntity' },
+    user: { kind: 'm:1', entity: () => UserEntity },
     title: { type: 'string' },
     description: { type: 'text', nullable: true },
     dueDate: { type: 'datetime' },

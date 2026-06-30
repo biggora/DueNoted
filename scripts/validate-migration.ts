@@ -36,16 +36,16 @@ async function validateMigration() {
     console.log('✅ ORM initialized successfully');
 
     // Get migrator instance
-    const migrator = orm.getMigrator();
+    const migrator = orm.migrator;
     console.log('✅ Migrator instance obtained');
 
     // List pending migrations
-    const pending = await migrator.getPendingMigrations();
+    const pending = await migrator.getPending();
     console.log(`\n📋 Pending migrations: ${pending.length}`);
 
     if (pending.length > 0) {
       console.log('   Migrations found:');
-      pending.forEach((m) => {
+      pending.forEach((m: { name: string }) => {
         console.log(`   - ${m.name}`);
       });
     } else {

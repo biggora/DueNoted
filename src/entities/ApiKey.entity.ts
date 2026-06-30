@@ -38,8 +38,6 @@ export class ApiKeyEntity extends BaseEntity {
 export const ApiKeySchema = new EntitySchema<ApiKeyEntity>({
   class: ApiKeyEntity,
   tableName: 'api_key',
-  name: 'ApiKeyEntity',
-  extends: 'BaseEntity',
   properties: {
     ...BaseProperties,
     name: { type: 'string' },
@@ -48,7 +46,7 @@ export const ApiKeySchema = new EntitySchema<ApiKeyEntity>({
     permission: { enum: true, items: () => ApiKeyPermission, default: ApiKeyPermission.READ_ONLY },
     lastUsedAt: { type: 'datetime', nullable: true },
     expiresAt: { type: 'datetime', nullable: true },
-    user: { kind: 'm:1', entity: 'UserEntity' },
+    user: { kind: 'm:1', entity: () => UserEntity },
     plainKey: { type: 'string', persist: false },
   },
 });

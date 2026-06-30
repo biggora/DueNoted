@@ -56,12 +56,12 @@ export class DatabaseContainer {
 
         const mikroOrmConfig = await DatabaseFactory.createConfig(connectionConfig);
 
-        const orm = await MikroORM.init(mikroOrmConfig);
+        const orm = await MikroORM.init(mikroOrmConfig as never);
 
         // Run migrations automatically
         try {
-          const migrator = orm.getMigrator();
-          const pending = await migrator.getPendingMigrations();
+          const migrator = orm.migrator;
+          const pending = await migrator.getPending();
           if (pending.length > 0) {
             logger.info(`Running ${pending.length} pending migrations...`);
             await migrator.up();
@@ -73,7 +73,7 @@ export class DatabaseContainer {
 
         // Run default seeder after initialization
         try {
-          const seeder = orm.getSeeder();
+          const seeder = orm.seeder;
           await seeder.seed(DatabaseSeeder);
           logger.info('Default seeder completed successfully');
         } catch (error) {

@@ -1,7 +1,7 @@
 import { EntitySchema } from '@mikro-orm/core';
 import { BaseEntity, BaseProperties } from './BaseEntity.entity';
-import type { UserEntity } from './User.entity';
-import type { CategoryEntity } from './Category.entity';
+import { UserEntity } from './User.entity';
+import { CategoryEntity } from './Category.entity';
 import type { SubscriptionReminderRepeat } from '@/config';
 
 /**
@@ -63,13 +63,11 @@ export class SubscriptionEntity extends BaseEntity {
 export const SubscriptionSchema = new EntitySchema<SubscriptionEntity>({
   class: SubscriptionEntity,
   tableName: 'subscription',
-  name: 'SubscriptionEntity',
-  extends: 'BaseEntity',
   properties: {
     ...BaseProperties,
     isActive: { type: 'boolean', default: true },
-    user: { kind: 'm:1', entity: 'UserEntity' },
-    category: { kind: 'm:1', entity: 'CategoryEntity', nullable: true },
+    user: { kind: 'm:1', entity: () => UserEntity },
+    category: { kind: 'm:1', entity: () => CategoryEntity, nullable: true },
     name: { type: 'string' },
     description: { type: 'string', nullable: true },
     amount: { type: 'double' },

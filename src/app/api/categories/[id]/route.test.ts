@@ -9,10 +9,11 @@ vi.mock('next/headers', () => ({
 }));
 
 describe('/api/categories/[id]', () => {
+  const mockDeleteFlush = vi.fn();
   const mockEM = {
     findOne: vi.fn(),
     flush: vi.fn(),
-    removeAndFlush: vi.fn(),
+    remove: vi.fn(() => ({ flush: mockDeleteFlush })),
   };
 
   const mockCategory = {
@@ -74,6 +75,8 @@ describe('/api/categories/[id]', () => {
         params: Promise.resolve({ id: 'cat-1' }),
       });
       expect(response.status).toBe(200);
+      expect(mockEM.remove).toHaveBeenCalledWith(mockCategory);
+      expect(mockDeleteFlush).toHaveBeenCalled();
     });
   });
 });

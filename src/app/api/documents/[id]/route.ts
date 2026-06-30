@@ -192,7 +192,7 @@ export const DELETE = apiHandler(
       throw new NotFoundError('Document not found');
     }
 
-    await em.removeAndFlush(document);
+    await em.remove(document).flush();
 
     return NextResponse.json({ success: true, message: 'Document deleted' });
   }

@@ -7,11 +7,12 @@ vi.mock('@/lib/db');
 vi.mock('next/headers');
 
 describe('/api/admin/categories/[id]', () => {
+  const mockDeleteFlush = vi.fn();
   const mockEM = {
     findOne: vi.fn(),
     persist: vi.fn(() => mockEM),
     flush: vi.fn(),
-    removeAndFlush: vi.fn(),
+    remove: vi.fn(() => ({ flush: mockDeleteFlush })),
   };
 
   const mockHeaders = {
@@ -145,7 +146,8 @@ describe('/api/admin/categories/[id]', () => {
       expect(response.status).toBe(200);
       expect(data.success).toBe(true);
       expect(data.message).toBe('System category deleted successfully');
-      expect(mockEM.removeAndFlush).toHaveBeenCalledWith(mockCategory);
+      expect(mockEM.remove).toHaveBeenCalledWith(mockCategory);
+      expect(mockDeleteFlush).toHaveBeenCalled();
     });
 
     it('should return 401 when not admin', async () => {

@@ -13,12 +13,10 @@ export class RefreshTokenEntity extends BaseEntity {
 export const RefreshTokenSchema = new EntitySchema<RefreshTokenEntity>({
   class: RefreshTokenEntity,
   tableName: 'refresh_token',
-  name: 'RefreshTokenEntity',
-  extends: 'BaseEntity',
   properties: {
     ...BaseProperties,
     tokenHash: { type: 'string' },
-    user: { kind: 'm:1', entity: 'UserEntity' },
+    user: { kind: 'm:1', entity: () => UserEntity },
     expiresAt: { type: 'datetime' },
     revoked: { type: 'boolean', default: false },
     replacedByTokenHash: { type: 'string', nullable: true },

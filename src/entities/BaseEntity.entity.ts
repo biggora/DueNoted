@@ -15,7 +15,6 @@ export const BaseProperties = {
 } as const;
 
 export const BaseEntitySchema = new EntitySchema<BaseEntity>({
-  name: 'BaseEntity',
   abstract: true,
   class: BaseEntity,
   properties: BaseProperties,

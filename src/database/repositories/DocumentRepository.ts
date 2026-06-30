@@ -10,8 +10,8 @@ export class DocumentRepository extends BaseRepository<DocumentEntity> {
     super(em);
   }
 
-  getEntityName(): string {
-    return 'DocumentEntity';
+  getEntityName(): typeof DocumentEntity {
+    return DocumentEntity;
   }
 
   /**

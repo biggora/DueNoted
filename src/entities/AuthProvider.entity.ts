@@ -20,8 +20,6 @@ export class AuthProviderEntity extends BaseEntity {
 export const AuthProviderSchema = new EntitySchema<AuthProviderEntity>({
   class: AuthProviderEntity,
   tableName: 'auth_provider',
-  name: 'AuthProviderEntity',
-  extends: 'BaseEntity',
   properties: {
     ...BaseProperties,
     slug: { type: 'string', unique: true },

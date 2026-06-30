@@ -187,7 +187,7 @@ export const DELETE = apiHandler(
       throw new NotFoundError('Reminder not found');
     }
 
-    await em.removeAndFlush(reminder);
+    await em.remove(reminder).flush();
 
     return NextResponse.json({ success: true, message: 'Reminder deleted' });
   }

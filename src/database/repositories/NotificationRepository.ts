@@ -10,8 +10,8 @@ export class NotificationRepository extends BaseRepository<NotificationEntity> {
     super(em);
   }
 
-  getEntityName(): string {
-    return 'NotificationEntity';
+  getEntityName(): typeof NotificationEntity {
+    return NotificationEntity;
   }
 
   /**
