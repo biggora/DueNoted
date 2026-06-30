@@ -28,11 +28,11 @@ export function PaginationControls({
         disabled={currentPage <= 1 || isLoading}
       >
         <ChevronLeft className="h-4 w-4 mr-1" />
-        {t('common.previous', 'Previous')}
+        {t('common.previous')}
       </Button>
 
       <span className="text-sm text-muted-foreground">
-        {t('common.pageOf', `Page ${currentPage} of ${totalPages}`)}
+        {t('common.pageOf', { current: currentPage, total: totalPages })}
       </span>
 
       <Button

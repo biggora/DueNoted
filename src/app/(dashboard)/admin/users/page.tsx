@@ -96,6 +96,8 @@ export default function AdminUsersPage() {
     return role === 'admin' ? 'default' : 'secondary';
   };
 
+  const formatCreatedAt = (createdAt: string) => format(new Date(createdAt), 'MMM d, yyyy');
+
   return (
     <div className="space-y-6">
       <div>
@@ -105,9 +107,9 @@ export default function AdminUsersPage() {
 
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <CardTitle>{t('admin.usersTitle', 'Users')}</CardTitle>
-            <Button onClick={handleAddClick}>
+            <Button onClick={handleAddClick} className="w-full sm:w-auto">
               <Plus className="h-4 w-4 mr-2" />
               {t('admin.addUser', 'Add User')}
             </Button>
@@ -131,7 +133,7 @@ export default function AdminUsersPage() {
               {
                 header: t('admin.table.created', 'Created'),
                 accessorKey: 'createdAt',
-                cell: (user) => format(new Date(user.createdAt), 'MMM d, yyyy'),
+                cell: (user) => formatCreatedAt(user.createdAt),
               },
             ]}
             data={users}
@@ -139,6 +141,28 @@ export default function AdminUsersPage() {
             search={search}
             onSearchChange={setSearch}
             rowKey="id"
+            mobileCardLabel={t('admin.users', 'Users')}
+            mobileCard={(user) => (
+              <div className="rounded-xl border border-border bg-card p-4 pr-12">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 space-y-3">
+                    <div className="space-y-2">
+                      <div className="font-medium text-foreground">{user.name}</div>
+                      <p className="text-sm text-muted-foreground break-all">{user.email}</p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant={getRoleBadgeVariant(user.role)}>{user.role}</Badge>
+                      <span className="text-xs text-muted-foreground">
+                        {t('admin.table.locale', 'Locale')}: {user.locale}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {t('admin.table.created', 'Created')}: {formatCreatedAt(user.createdAt)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
             actions={[
               {
                 label: t('actions.edit', 'Edit'),

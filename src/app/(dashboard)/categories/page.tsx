@@ -59,7 +59,7 @@ export default function CategoriesPage() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 md:space-y-8">
       {/* Header */}
       <PageHeader title={t('categories.title')} description={t('categories.subtitle')}>
         <Button onClick={() => setIsCreateOpen(true)}>
@@ -69,7 +69,7 @@ export default function CategoriesPage() {
       </PageHeader>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 lg:gap-6">
         <StatCard
           label={t('categories.total', 'Total Categories')}
           value={stats.total}
@@ -94,60 +94,74 @@ export default function CategoriesPage() {
       </div>
 
       {/* Main Content Card */}
-      <div className="bg-card rounded-2xl shadow-sm border border-border overflow-hidden">
-        <div className="px-6 py-5 border-b border-border">
+      <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm md:rounded-2xl">
+        <div className="border-b border-border px-4 py-4 sm:px-6 sm:py-5">
           <h2 className="text-xl font-bold text-foreground">
             {t('categories.allCategories', 'All Categories')}
           </h2>
         </div>
 
-        <div className="p-6">
+        <div className="p-4 sm:p-6">
           {isLoading && categories.length === 0 ? (
             <div className="flex items-center justify-center p-20">
               <Loader2 className="w-8 h-8 animate-spin text-primary" />
             </div>
           ) : categories.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 lg:gap-6">
               {categories.map((category) => (
                 <Card
                   key={category.id}
                   className="hover:shadow-lg hover:-translate-y-1 transition-all group border-border cursor-default"
                 >
-                  <CardContent className="p-6">
+                  <CardContent className="p-4 sm:p-5">
                     {/* Header */}
-                    <div className="flex items-start justify-between mb-4">
-                      <div className="flex items-center gap-3 flex-1">
+                    <div className="flex items-start gap-3">
+                      <div className="flex items-start gap-3 flex-1 min-w-0">
                         <div
-                          className="flex items-center justify-center w-12 h-12 rounded-xl shadow-sm transition-transform group-hover:scale-110"
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg"
                           style={{ backgroundColor: `${category.color}20`, color: category.color }}
                         >
-                          <span className="text-xl font-semibold">
+                          <span className="text-lg font-semibold">
                             {category.icon || category.name[0].toUpperCase()}
                           </span>
                         </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="font-bold text-foreground text-lg mb-1 line-clamp-1">
-                            {t(`categories.names.${category.name.toLowerCase()}`, category.name)}
-                          </h3>
-                          <div className="flex items-center gap-2">
-                            {category.isSystem ? (
-                              <Badge
-                                variant="secondary"
-                                className="font-normal text-[10px] uppercase tracking-wider h-5"
-                              >
-                                <Lock className="w-3 h-3 mr-1 opacity-60" />
-                                {t('categories.system')}
-                              </Badge>
-                            ) : (
-                              <Badge variant="outline" className="font-normal text-xs">
-                                {t('categories.custom', 'Custom')}
-                              </Badge>
-                            )}
-                            <span className="text-xs text-muted-foreground ml-1">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-start justify-between gap-2">
+                            <h3 className="line-clamp-1 text-base font-semibold text-foreground sm:text-lg">
+                              {t(`categories.names.${category.name.toLowerCase()}`, category.name)}
+                            </h3>
+                            <span className="max-w-24 text-right text-[11px] leading-4 font-medium text-muted-foreground">
                               {category.subscriptionCount || 0}{' '}
                               {t('common.subscriptions', 'subscriptions')}
                             </span>
                           </div>
+                          <div className="mt-2 flex items-center gap-2">
+                            {category.isSystem ? (
+                              <Badge
+                                variant="secondary"
+                                className="h-5 bg-muted px-1.5 text-[10px] font-medium uppercase tracking-wide text-foreground/80"
+                              >
+                                <Lock className="mr-1 h-3 w-3 opacity-60" />
+                                {t('categories.system')}
+                              </Badge>
+                            ) : (
+                              <Badge
+                                variant="outline"
+                                className="h-5 border-border px-1.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground"
+                              >
+                                {t('categories.custom', 'Custom')}
+                              </Badge>
+                            )}
+                            <div
+                              className="h-1.5 w-1.5 rounded-full opacity-70"
+                              style={{ backgroundColor: category.color }}
+                            />
+                          </div>
+                          <p className="mt-2 text-xs text-muted-foreground">
+                            {category.isSystem
+                              ? t('categories.standardDesc')
+                              : t('categories.privateDesc')}
+                          </p>
                         </div>
                       </div>
 
@@ -157,7 +171,7 @@ export default function CategoriesPage() {
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="h-8 w-8 -mr-2 text-muted-foreground hover:text-foreground"
+                              className="-mr-2 h-8 w-8 text-muted-foreground hover:text-foreground"
                             >
                               <MoreHorizontal className="w-5 h-5" />
                             </Button>
@@ -177,19 +191,6 @@ export default function CategoriesPage() {
                           </DropdownMenuContent>
                         </DropdownMenu>
                       ) : null}
-                    </div>
-
-                    {/* Footer */}
-                    <div className="flex items-center justify-between pt-4 border-t border-border">
-                      <p className="text-xs text-muted-foreground">
-                        {category.isSystem
-                          ? t('categories.standardDesc')
-                          : t('categories.privateDesc')}
-                      </p>
-                      <div
-                        className="w-3 h-3 rounded-full transition-transform group-hover:scale-125"
-                        style={{ backgroundColor: category.color }}
-                      />
                     </div>
                   </CardContent>
                 </Card>

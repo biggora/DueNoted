@@ -33,11 +33,9 @@ export function RegisterForm() {
   }, [fetchAuthProviders]);
 
   const registerSchema = z.object({
-    name: z.string().min(2, t('validation.nameMin', 'Name must be at least 2 characters')),
-    email: z.string().email(t('validation.emailInvalid', 'Invalid email')),
-    password: z
-      .string()
-      .min(8, t('validation.passwordMin', 'Password must be at least 8 characters')),
+    name: z.string().min(2, t('validation.nameMin')),
+    email: z.string().email(t('validation.emailInvalid')),
+    password: z.string().min(8, t('validation.passwordMin')),
   });
 
   type RegisterFormValues = z.infer<typeof registerSchema>;
@@ -55,12 +53,12 @@ export function RegisterForm() {
     setLoading(true);
     try {
       await register(data);
-      toast.success(t('auth.registerSuccess', 'Account created successfully'));
+      toast.success(t('auth.registerSuccess'));
     } catch (error) {
       if (error instanceof Error) {
         toast.error(error.message);
       } else {
-        toast.error(t('validation.genericError', 'Something went wrong'));
+        toast.error(t('validation.genericError'));
       }
     } finally {
       setLoading(false);
@@ -81,7 +79,7 @@ export function RegisterForm() {
                 <div className="relative">
                   <User className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                   <Input
-                    placeholder={t('auth.namePlaceholder', 'John Doe')}
+                    placeholder={t('auth.namePlaceholder')}
                     className="pl-9 border-gray-300 focus:border-primary focus:ring-primary"
                     autoComplete="name"
                     {...field}
@@ -104,7 +102,7 @@ export function RegisterForm() {
                 <div className="relative">
                   <Mail className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                   <Input
-                    placeholder={t('auth.emailPlaceholder', 'name@example.com')}
+                    placeholder={t('auth.emailPlaceholder')}
                     className="pl-9 border-gray-300 focus:border-primary focus:ring-primary"
                     autoComplete="email"
                     {...field}
@@ -128,15 +126,20 @@ export function RegisterForm() {
                   <Lock className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                   <Input
                     type={showPassword ? 'text' : 'password'}
-                    placeholder={t('auth.passwordPlaceholder', '••••••••')}
-                    className="pl-9 pr-10 border-gray-300 focus:border-primary focus:ring-primary"
+                    placeholder={t('auth.passwordPlaceholder')}
+                    className="pl-9 pr-12 border-gray-300 focus:border-primary focus:ring-primary"
                     autoComplete="new-password"
                     {...field}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-2.5 text-muted-foreground hover:text-foreground"
+                    aria-label={
+                      showPassword
+                        ? t('auth.hidePassword')
+                        : t('auth.showPassword')
+                    }
+                    className="absolute right-1 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center text-muted-foreground hover:text-foreground"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -157,8 +160,8 @@ export function RegisterForm() {
         >
           {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
           {loading
-            ? t('auth.creatingAccount', 'Creating account...')
-            : t('auth.registerButton', 'Create account')}
+            ? t('auth.creatingAccount')
+            : t('auth.registerButton')}
         </Button>
 
         {hasProviders ? (
@@ -169,7 +172,7 @@ export function RegisterForm() {
                 <span className="w-full border-t border-gray-300"></span>
               </div>
               <span className="relative px-4 bg-background text-sm text-muted-foreground">
-                {t('auth.orContinueWith', 'Or continue with')}
+                {t('auth.orContinueWith')}
               </span>
             </div>
 

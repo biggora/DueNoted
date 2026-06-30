@@ -36,7 +36,7 @@ import { useDocumentTitle } from '@/hooks/use-document-title';
 import { StatCard } from '@/components/shared/stat-card';
 
 export default function NotificationsPage() {
-  const { t } = useLocale();
+  const { t, dateFnsLocale } = useLocale();
   useDocumentTitle(t('notifications.title'));
   const router = useRouter();
   const [page, setPage] = useState(1);
@@ -123,7 +123,7 @@ export default function NotificationsPage() {
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
         <div>
           <h1 className="text-3xl font-bold text-foreground">
             {t('notifications.title', 'Notifications')}
@@ -133,10 +133,10 @@ export default function NotificationsPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:flex sm:flex-row sm:flex-wrap">
           <Button
             variant="ghost"
-            className="text-primary hover:text-primary"
+            className="w-full text-primary hover:text-primary sm:w-auto"
             onClick={handleMarkAllAsRead}
             disabled={unreadCount === 0}
           >
@@ -145,7 +145,7 @@ export default function NotificationsPage() {
           </Button>
           <Button
             variant="ghost"
-            className="text-destructive hover:text-destructive"
+            className="w-full text-destructive hover:text-destructive sm:w-auto"
             onClick={() => setClearDialogOpen(true)}
             disabled={pagination?.total === 0}
           >
@@ -200,12 +200,12 @@ export default function NotificationsPage() {
                 {t('notifications.all', 'All Notifications')}
               </h2>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-row sm:flex-wrap sm:items-center">
                 {(filterType !== 'all' || filterRead !== 'all' || page > 1) && (
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-8 px-2 text-muted-foreground hover:text-foreground"
+                    className="h-11 min-h-11 w-full px-3 text-muted-foreground hover:text-foreground sm:w-auto"
                     onClick={() => {
                       setFilterType('all');
                       setFilterRead('all');
@@ -213,7 +213,7 @@ export default function NotificationsPage() {
                     }}
                   >
                     <X className="w-4 h-4 mr-1" />
-                    Reset
+                    {t('notifications.filters.reset')}
                   </Button>
                 )}
 
@@ -224,14 +224,14 @@ export default function NotificationsPage() {
                     setPage(1);
                   }}
                 >
-                  <SelectTrigger className="w-[110px] h-8 text-xs">
-                    <SelectValue placeholder="Type" />
+                  <SelectTrigger className="h-11 w-full text-sm sm:w-[140px]">
+                    <SelectValue placeholder={t('notifications.filters.type')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">All Types</SelectItem>
-                    <SelectItem value="info">Info</SelectItem>
-                    <SelectItem value="warning">Warning</SelectItem>
-                    <SelectItem value="danger">Danger</SelectItem>
+                    <SelectItem value="all">{t('notifications.filters.allTypes')}</SelectItem>
+                    <SelectItem value="info">{t('notifications.filters.info')}</SelectItem>
+                    <SelectItem value="warning">{t('notifications.filters.warning')}</SelectItem>
+                    <SelectItem value="danger">{t('notifications.filters.danger')}</SelectItem>
                   </SelectContent>
                 </Select>
 
@@ -242,13 +242,13 @@ export default function NotificationsPage() {
                     setPage(1);
                   }}
                 >
-                  <SelectTrigger className="w-[110px] h-8 text-xs">
-                    <SelectValue placeholder="Status" />
+                  <SelectTrigger className="h-11 w-full text-sm sm:w-[140px]">
+                    <SelectValue placeholder={t('notifications.filters.status')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">All Status</SelectItem>
-                    <SelectItem value="unread">Unread</SelectItem>
-                    <SelectItem value="read">Read</SelectItem>
+                    <SelectItem value="all">{t('notifications.filters.allStatus')}</SelectItem>
+                    <SelectItem value="unread">{t('notifications.filters.unread')}</SelectItem>
+                    <SelectItem value="read">{t('notifications.filters.read')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -279,8 +279,8 @@ export default function NotificationsPage() {
                               <Icon className="w-5 h-5" />
                             </div>
                             <div className="flex-1 min-w-0">
-                              <div className="flex items-start justify-between gap-4">
-                                <div className="flex-1">
+                              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                                <div className="min-w-0 flex-1">
                                   <h3
                                     className={cn(
                                       'font-semibold text-foreground',
@@ -296,6 +296,7 @@ export default function NotificationsPage() {
                                     <span className="text-xs text-muted-foreground">
                                       {formatDistanceToNow(new Date(notification.createdAt), {
                                         addSuffix: true,
+                                        locale: dateFnsLocale,
                                       })}
                                     </span>
                                     {!notification.isRead && (
@@ -305,11 +306,11 @@ export default function NotificationsPage() {
                                     )}
                                   </div>
                                 </div>
-                                <div className="flex items-center gap-2 flex-shrink-0">
+                                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:self-start">
                                   <Button
                                     variant="ghost"
                                     size="sm"
-                                    className="text-primary hover:text-primary h-8"
+                                    className="h-11 min-h-11 w-full text-primary hover:text-primary sm:w-auto"
                                     onClick={() =>
                                       notification.isRead
                                         ? markAsUnread(notification.id)
@@ -319,7 +320,7 @@ export default function NotificationsPage() {
                                     {notification.isRead ? (
                                       <>
                                         <Mail className="w-4 h-4 mr-1" />
-                                        {t('notifications.setUnread', 'Set Unread')}
+                                        {t('notifications.setUnread')}
                                       </>
                                     ) : (
                                       <>
@@ -331,10 +332,10 @@ export default function NotificationsPage() {
                                   <Button
                                     variant="ghost"
                                     size="icon"
-                                    className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                                    className="size-11 text-muted-foreground hover:text-destructive"
                                     onClick={() => setDeletingId(notification.id)}
-                                    aria-label={t('notifications.delete', 'Delete notification')}
-                                    title={t('notifications.delete', 'Delete notification')}
+                                    aria-label={t('notifications.delete')}
+                                    title={t('notifications.delete')}
                                   >
                                     <Trash2 className="w-4 h-4" />
                                   </Button>
@@ -361,7 +362,7 @@ export default function NotificationsPage() {
             {pagination && pagination.pages > 1 && (
               <div className="px-6 py-4 border-t border-border flex items-center justify-between">
                 <div className="text-sm text-muted-foreground">
-                  Page {pagination.page} of {pagination.pages}
+                  {t('common.pageOf', { current: pagination.page, total: pagination.pages })}
                 </div>
                 <div className="flex items-center gap-2">
                   <Button
@@ -371,7 +372,7 @@ export default function NotificationsPage() {
                     disabled={pagination.page <= 1 || isLoading}
                   >
                     <ChevronLeft className="w-4 h-4" />
-                    <span className="sr-only">Previous</span>
+                    <span className="sr-only">{t('common.previous')}</span>
                   </Button>
                   <Button
                     variant="outline"
@@ -380,7 +381,7 @@ export default function NotificationsPage() {
                     disabled={pagination.page >= pagination.pages || isLoading}
                   >
                     <ChevronRight className="w-4 h-4" />
-                    <span className="sr-only">Next</span>
+                    <span className="sr-only">{t('common.next')}</span>
                   </Button>
                 </div>
               </div>
@@ -443,11 +444,8 @@ export default function NotificationsPage() {
         open={!!deletingId}
         onOpenChange={(open) => !open && setDeletingId(null)}
         onConfirm={handleDelete}
-        title={t('notifications.deleteTitle', 'Delete Notification')}
-        description={t(
-          'notifications.deleteDesc',
-          'Are you sure you want to delete this notification?'
-        )}
+        title={t('notifications.deleteTitle')}
+        description={t('notifications.deleteDesc')}
         variant="destructive"
         confirmText={t('actions.delete', 'Delete')}
         cancelText={t('actions.cancel', 'Cancel')}

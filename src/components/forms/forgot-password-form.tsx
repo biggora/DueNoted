@@ -17,11 +17,13 @@ import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { useState } from 'react';
 import { useAuth } from '@/hooks/use-auth';
+import { useLocale } from '@/providers/locale-provider';
 
 type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>;
 
 export function ForgotPasswordForm() {
   const { forgotPassword } = useAuth();
+  const { t } = useLocale();
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
@@ -38,16 +40,16 @@ export function ForgotPasswordForm() {
       const result = await forgotPassword(data.email);
 
       if (!result.success) {
-        throw new Error(result.message || 'Failed to send reset link');
+        throw new Error(result.message || t('auth.sendResetLinkFailed'));
       }
 
       setSubmitted(true);
-      toast.success('Check your email for the reset link');
+      toast.success(t('auth.resetEmailSent'));
     } catch (error) {
       if (error instanceof Error) {
         toast.error(error.message);
       } else {
-        toast.error('Something went wrong');
+        toast.error(t('validation.genericError'));
       }
     } finally {
       setLoading(false);
@@ -67,9 +69,7 @@ export function ForgotPasswordForm() {
             />
           </svg>
         </div>
-        <p className="text-muted-foreground">
-          If an account exists with that email, you will receive a password reset link shortly.
-        </p>
+        <p className="text-muted-foreground">{t('auth.resetEmailSentDesc')}</p>
       </div>
     );
   }
@@ -82,16 +82,16 @@ export function ForgotPasswordForm() {
           name="email"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Email</FormLabel>
+              <FormLabel>{t('auth.email')}</FormLabel>
               <FormControl>
-                <Input placeholder="name@example.com" autoComplete="email" {...field} />
+                <Input placeholder={t('auth.emailPlaceholder')} autoComplete="email" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
         <Button className="w-full" type="submit" disabled={loading}>
-          {loading ? 'Sending...' : 'Send Reset Link'}
+          {loading ? t('auth.sendingResetLink') : t('auth.forgotPasswordSubmit')}
         </Button>
       </form>
     </Form>

@@ -61,7 +61,7 @@
   --popover: hsl(0 0% 100%);
   --popover-foreground: hsl(173 40% 20%);
 
-  --primary: hsl(175 77% 31%); /* Teal-600 #0D9488 */
+  --primary: hsl(176 84% 24%);
   --primary-foreground: hsl(0 0% 100%);
 
   --secondary: hsl(170 70% 45%); /* Teal-500 #14B8A6 */
@@ -81,7 +81,7 @@
 
   --border: hsl(170 20% 88%); /* Subtle teal border */
   --input: hsl(170 20% 88%);
-  --ring: hsl(175 77% 31%); /* Teal-600 */
+  --ring: hsl(176 84% 24%);
 
   --chart-1: hsl(173 58% 39%); /* Teal */
   --chart-2: hsl(12 76% 61%);

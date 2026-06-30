@@ -34,8 +34,8 @@ export function LoginForm() {
   }, [fetchAuthProviders]);
 
   const loginSchema = z.object({
-    email: z.string().email(t('validation.emailInvalid', 'Invalid email')),
-    password: z.string().min(1, t('validation.required', 'Required field')),
+    email: z.string().email(t('validation.emailInvalid')),
+    password: z.string().min(1, t('validation.required')),
     remember: z.boolean().optional(),
   });
 
@@ -54,12 +54,12 @@ export function LoginForm() {
     setLoading(true);
     try {
       await login(data);
-      toast.success(t('auth.loginSuccess', 'Logged in successfully'));
+      toast.success(t('auth.loginSuccess'));
     } catch (error) {
       if (error instanceof Error) {
         toast.error(error.message);
       } else {
-        toast.error(t('validation.genericError', 'Something went wrong'));
+        toast.error(t('validation.genericError'));
       }
     } finally {
       setLoading(false);
@@ -80,7 +80,7 @@ export function LoginForm() {
                 <div className="relative">
                   <Mail className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                   <Input
-                    placeholder={t('auth.emailPlaceholder', 'name@example.com')}
+                    placeholder={t('auth.emailPlaceholder')}
                     className="pl-9 border-gray-300 focus:border-primary focus:ring-primary"
                     autoComplete="email"
                     {...field}
@@ -104,15 +104,20 @@ export function LoginForm() {
                   <Lock className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                   <Input
                     type={showPassword ? 'text' : 'password'}
-                    placeholder={t('auth.passwordPlaceholder', '••••••••')}
-                    className="pl-9 pr-10 border-gray-300 focus:border-primary focus:ring-primary"
+                    placeholder={t('auth.passwordPlaceholder')}
+                    className="pl-9 pr-12 border-gray-300 focus:border-primary focus:ring-primary"
                     autoComplete="current-password"
                     {...field}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-2.5 text-muted-foreground hover:text-foreground"
+                    aria-label={
+                      showPassword
+                        ? t('auth.hidePassword')
+                        : t('auth.showPassword')
+                    }
+                    className="absolute right-1 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center text-muted-foreground hover:text-foreground"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -124,12 +129,12 @@ export function LoginForm() {
         />
 
         {/* Remember Me & Forgot Password */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-3">
           <FormField
             control={form.control}
             name="remember"
             render={({ field }) => (
-              <FormItem className="flex flex-row items-center space-x-2">
+              <FormItem className="flex min-h-11 flex-row items-center space-x-2">
                 <FormControl>
                   <Checkbox
                     checked={field.value}
@@ -137,8 +142,8 @@ export function LoginForm() {
                     className="border-gray-300 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
                   />
                 </FormControl>
-                <FormLabel className="text-gray-600 text-sm font-normal cursor-pointer">
-                  {t('auth.rememberMe', 'Remember me')}
+                <FormLabel className="cursor-pointer text-sm font-normal text-gray-600">
+                  {t('auth.rememberMe')}
                 </FormLabel>
               </FormItem>
             )}
@@ -147,7 +152,7 @@ export function LoginForm() {
             href="/forgot-password"
             className="text-sm text-primary hover:text-primary/80 font-medium"
           >
-            {t('auth.forgotPassword', 'Forgot password?')}
+            {t('auth.forgotPassword')}
           </Link>
         </div>
 
@@ -158,7 +163,7 @@ export function LoginForm() {
           className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-medium py-3"
         >
           {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-          {loading ? t('auth.signingIn', 'Signing in...') : t('auth.loginButton', 'Sign in')}
+          {loading ? t('auth.signingIn') : t('auth.loginButton')}
         </Button>
 
         {hasProviders ? (
@@ -169,7 +174,7 @@ export function LoginForm() {
                 <span className="w-full border-t border-gray-300"></span>
               </div>
               <span className="relative px-4 bg-background text-sm text-muted-foreground">
-                {t('auth.orContinueWith', 'Or continue with')}
+                {t('auth.orContinueWith')}
               </span>
             </div>
 

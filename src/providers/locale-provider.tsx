@@ -56,6 +56,15 @@ export function LocaleProvider({
   const dateFnsLocale = locale === 'ru' ? ru : enUS;
 
   useEffect(() => {
+    if (!isLoaded) {
+      return;
+    }
+
+    document.documentElement.lang = locale;
+    document.documentElement.dir = 'ltr';
+  }, [isLoaded, locale]);
+
+  useEffect(() => {
     const initLocale = async () => {
       // Load locale from localStorage
       const savedLocale = localStorage.getItem('locale') as LocaleCode | null;

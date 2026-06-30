@@ -55,6 +55,8 @@ interface DataTableProps<T> {
   emptyDescription?: string;
   rowKey: keyof T | ((item: T) => string);
   className?: string;
+  mobileCard?: (item: T) => React.ReactNode;
+  mobileCardLabel?: string;
 }
 
 export function DataTable<T extends Record<string, unknown>>({
@@ -73,6 +75,8 @@ export function DataTable<T extends Record<string, unknown>>({
   emptyDescription,
   rowKey,
   className,
+  mobileCard,
+  mobileCardLabel,
 }: DataTableProps<T>) {
   const { t } = useLocale();
 
@@ -81,17 +85,42 @@ export function DataTable<T extends Record<string, unknown>>({
     return item[rowKey as string] as string;
   };
 
+  const renderActionMenu = (item: T) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" className="shrink-0">
+          <MoreVertical className="h-4 w-4" />
+          <span className="sr-only">{t('common.openActionsMenu', 'Open actions menu')}</span>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {actions?.map((action, actionIdx) => (
+          <DropdownMenuItem
+            key={actionIdx}
+            onClick={() => action.onClick(item)}
+            className={cn(
+              action.variant === 'destructive' && 'text-destructive focus:text-destructive'
+            )}
+          >
+            {action.icon && <action.icon className="mr-2 h-4 w-4" />}
+            {action.label}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
   return (
     <div className={cn('space-y-4', className)}>
       <div className="flex items-center justify-between gap-4">
         {onSearchChange && (
-          <div className="relative flex-1 max-w-sm">
+          <div className="relative max-w-sm flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder={searchPlaceholder || t('actions.search', 'Search...')}
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}
-              className="pl-10 h-9"
+              className="w-full pl-10"
             />
           </div>
         )}
@@ -100,94 +129,82 @@ export function DataTable<T extends Record<string, unknown>>({
       <div className="rounded-xl border border-border bg-card overflow-hidden">
         {isLoading ? (
           <TableSkeleton cols={columns.length + (actions ? 1 : 0)} />
+        ) : data.length === 0 ? (
+          <EmptyState
+            title={emptyTitle || t('common.noFound', 'No items found')}
+            description={emptyDescription || t('common.adjustFilters', 'Try adjusting your filters.')}
+            compact
+            className="border-0 rounded-none"
+          />
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent border-border">
-                {columns.map((column, idx) => (
-                  <TableHead
-                    key={idx}
-                    className={cn(
-                      'text-muted-foreground font-semibold',
-                      column.align === 'right' && 'text-right',
-                      column.align === 'center' && 'text-center',
-                      column.className
+          <>
+            {mobileCard && (
+              <div
+                className="space-y-3 p-4 md:hidden"
+                aria-label={mobileCardLabel || t('common.items', 'Items')}
+              >
+                {data.map((item) => (
+                  <div key={getRowKey(item)} className="relative">
+                    {mobileCard(item)}
+                    {actions && actions.length > 0 && (
+                      <div className="absolute top-3 right-3">{renderActionMenu(item)}</div>
                     )}
-                  >
-                    {column.header}
-                  </TableHead>
+                  </div>
                 ))}
-                {actions && actions.length > 0 && (
-                  <TableHead className="text-right">{t('common.actions', 'Actions')}</TableHead>
-                )}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={columns.length + (actions ? 1 : 0)} className="h-48 p-0">
-                    <EmptyState
-                      title={emptyTitle || t('common.noFound', 'No items found')}
-                      description={
-                        emptyDescription || t('common.adjustFilters', 'Try adjusting your filters.')
-                      }
-                      compact
-                      className="border-0 rounded-none"
-                    />
-                  </TableCell>
-                </TableRow>
-              ) : (
-                data.map((item) => (
-                  <TableRow
-                    key={getRowKey(item)}
-                    className="border-border hover:bg-muted/50 transition-colors"
-                  >
+              </div>
+            )}
+
+            <div className={cn(mobileCard ? 'hidden md:block' : 'overflow-x-auto')}>
+              <Table className={cn(!mobileCard && 'min-w-max')}>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent border-border">
                     {columns.map((column, idx) => (
-                      <TableCell
+                      <TableHead
                         key={idx}
                         className={cn(
+                          'text-muted-foreground font-semibold',
                           column.align === 'right' && 'text-right',
                           column.align === 'center' && 'text-center',
                           column.className
                         )}
                       >
-                        {column.cell
-                          ? column.cell(item)
-                          : (item[column.accessorKey as string] as React.ReactNode)}
-                      </TableCell>
+                        {column.header}
+                      </TableHead>
                     ))}
                     {actions && actions.length > 0 && (
-                      <TableCell className="text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8">
-                              <MoreVertical className="h-4 w-4" />
-                              <span className="sr-only">Open menu</span>
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            {actions.map((action, actionIdx) => (
-                              <DropdownMenuItem
-                                key={actionIdx}
-                                onClick={() => action.onClick(item)}
-                                className={cn(
-                                  action.variant === 'destructive' &&
-                                    'text-destructive focus:text-destructive'
-                                )}
-                              >
-                                {action.icon && <action.icon className="mr-2 h-4 w-4" />}
-                                {action.label}
-                              </DropdownMenuItem>
-                            ))}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
+                      <TableHead className="text-right">{t('common.actions', 'Actions')}</TableHead>
                     )}
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+                </TableHeader>
+                <TableBody>
+                  {data.map((item) => (
+                    <TableRow
+                      key={getRowKey(item)}
+                      className="border-border hover:bg-muted/50 transition-colors"
+                    >
+                      {columns.map((column, idx) => (
+                        <TableCell
+                          key={idx}
+                          className={cn(
+                            column.align === 'right' && 'text-right',
+                            column.align === 'center' && 'text-center',
+                            column.className
+                          )}
+                        >
+                          {column.cell
+                            ? column.cell(item)
+                            : (item[column.accessorKey as string] as React.ReactNode)}
+                        </TableCell>
+                      ))}
+                      {actions && actions.length > 0 && (
+                        <TableCell className="text-right">{renderActionMenu(item)}</TableCell>
+                      )}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </>
         )}
       </div>
 

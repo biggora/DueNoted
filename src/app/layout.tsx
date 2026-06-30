@@ -1,6 +1,6 @@
 import type React from 'react';
 import type { Metadata } from 'next';
-import { Plus_Jakarta_Sans } from 'next/font/google';
+import { Inter } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '@/providers/auth-provider';
 import { ThemeProvider } from '@/providers/theme-provider';
@@ -8,9 +8,9 @@ import { LocaleProvider } from '@/providers/locale-provider';
 import { Toaster } from '@/components/ui/sonner';
 import { APP_NAME } from '@/lib/constants';
 
-const plusJakartaSans = Plus_Jakarta_Sans({
+const inter = Inter({
   variable: '--font-plus-jakarta-sans',
-  subsets: ['latin'],
+  subsets: ['latin', 'cyrillic'],
   weight: ['300', '400', '500', '600', '700'],
   display: 'swap',
 });
@@ -35,7 +35,7 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-title" content={APP_NAME} />
         <link rel="manifest" href="/favicon/site.webmanifest" />
       </head>
-      <body className={`${plusJakartaSans.variable} font-sans antialiased overflow-x-hidden`}>
+      <body className={`${inter.variable} font-sans antialiased overflow-x-hidden`}>
         <LocaleProvider>
           <ThemeProvider>
             <AuthProvider>

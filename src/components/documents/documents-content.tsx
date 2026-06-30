@@ -142,25 +142,25 @@ export function DocumentsContent() {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           <StatCard
-            label={t('documents.totalDocuments', 'Total Documents')}
+            label={t('documents.totalDocuments')}
             value={stats?.documentCount || 0}
-            subtext={t('documents.trackedDocuments', 'Tracked Documents')}
+            subtext={t('documents.trackedDocuments')}
             icon={FolderOpen}
             iconColorClass="text-blue-600 dark:text-blue-400"
             iconBgClass="bg-blue-100 dark:bg-blue-900/30"
           />
           <StatCard
-            label={t('documents.validDocuments', 'Valid Documents')}
+            label={t('documents.validDocuments')}
             value={stats?.validDocumentCount || 0}
-            subtext={t('documents.activeDocuments', 'Active Documents')}
+            subtext={t('documents.activeDocuments')}
             icon={CheckCircle}
             iconColorClass="text-emerald-600 dark:text-emerald-400"
             iconBgClass="bg-emerald-100 dark:bg-emerald-900/30"
           />
           <StatCard
-            label={t('documents.expiringSoon', 'Expiring Soon')}
+            label={t('documents.expiringSoon')}
             value={stats?.expiringDocumentCount || 0}
-            subtext={t('documents.expiringIn30Days', 'Expiring in 30 days')}
+            subtext={t('documents.expiringIn30Days')}
             icon={AlertTriangle}
             iconColorClass="text-amber-600 dark:text-amber-400"
             iconBgClass="bg-amber-100 dark:bg-amber-900/30"
@@ -171,9 +171,9 @@ export function DocumentsContent() {
             }
           />
           <StatCard
-            label={t('documents.expiredDocuments', 'Expired Documents')}
+            label={t('documents.expiredDocuments')}
             value={stats?.expiredDocumentCount || 0}
-            subtext={t('documents.actionRequired', 'Action required')}
+            subtext={t('documents.actionRequired')}
             icon={AlertTriangle}
             iconColorClass="text-red-600 dark:text-red-400"
             iconBgClass="bg-red-100 dark:bg-red-900/30"
@@ -200,7 +200,7 @@ export function DocumentsContent() {
               <Button variant="outline" className="w-full md:w-auto bg-background">
                 <Filter className="w-4 h-4 mr-2" />
                 {typeFilter === 'all'
-                  ? t('documents.allTypes', 'All Types')
+                  ? t('documents.allTypes')
                   : t(`documents.types.${typeFilter}`, typeFilter)}
               </Button>
             </DropdownMenuTrigger>

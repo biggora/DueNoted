@@ -21,18 +21,6 @@ import { useLocale } from '@/providers/locale-provider';
 import { PasswordStrengthIndicator } from '@/components/shared/password-strength-indicator';
 import { useAuth } from '@/hooks/use-auth';
 
-const resetPasswordFormSchema = z
-  .object({
-    password: z.string().min(8, 'Password must be at least 8 characters'),
-    confirmPassword: z.string().min(8, 'Password must be at least 8 characters'),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords don't match",
-    path: ['confirmPassword'],
-  });
-
-type ResetPasswordFormValues = z.infer<typeof resetPasswordFormSchema>;
-
 interface ResetPasswordFormProps {
   token: string;
 }
@@ -43,6 +31,18 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
   const { resetPassword } = useAuth();
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+
+  const resetPasswordFormSchema = z
+    .object({
+      password: z.string().min(8, t('validation.passwordMin')),
+      confirmPassword: z.string().min(8, t('validation.passwordMin')),
+    })
+    .refine((data) => data.password === data.confirmPassword, {
+      message: t('validation.passwordMismatch'),
+      path: ['confirmPassword'],
+    });
+
+  type ResetPasswordFormValues = z.infer<typeof resetPasswordFormSchema>;
 
   const form = useForm<ResetPasswordFormValues>({
     resolver: zodResolver(resetPasswordFormSchema),
@@ -61,16 +61,16 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
       });
 
       if (!result.success) {
-        throw new Error(result.message || 'Failed to reset password');
+        throw new Error(result.message || t('auth.resetPasswordFailed'));
       }
 
-      toast.success('Password reset successfully');
+      toast.success(t('auth.resetPasswordSuccess'));
       router.push('/login');
     } catch (error) {
       if (error instanceof Error) {
         toast.error(error.message);
       } else {
-        toast.error('Something went wrong');
+        toast.error(t('validation.genericError'));
       }
     } finally {
       setLoading(false);
@@ -85,20 +85,25 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
           name="password"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>{t('settings.newPassword', 'New Password')}</FormLabel>
+              <FormLabel>{t('settings.newPassword')}</FormLabel>
               <FormControl>
                 <div className="relative">
                   <Input
                     type={showPassword ? 'text' : 'password'}
-                    placeholder="********"
+                    placeholder={t('auth.passwordPlaceholder')}
                     autoComplete="new-password"
-                    className="pr-10"
+                    className="pr-12"
                     {...field}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-2.5 text-muted-foreground hover:text-foreground"
+                    aria-label={
+                      showPassword
+                        ? t('auth.hidePassword')
+                        : t('auth.showPassword')
+                    }
+                    className="absolute right-1 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center text-muted-foreground hover:text-foreground"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -115,20 +120,25 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
           name="confirmPassword"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>{t('settings.confirmPassword', 'Confirm Password')}</FormLabel>
+              <FormLabel>{t('settings.confirmPassword')}</FormLabel>
               <FormControl>
                 <div className="relative">
                   <Input
                     type={showPassword ? 'text' : 'password'}
-                    placeholder="********"
+                    placeholder={t('auth.passwordPlaceholder')}
                     autoComplete="new-password"
-                    className="pr-10"
+                    className="pr-12"
                     {...field}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-2.5 text-muted-foreground hover:text-foreground"
+                    aria-label={
+                      showPassword
+                        ? t('auth.hidePassword')
+                        : t('auth.showPassword')
+                    }
+                    className="absolute right-1 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center text-muted-foreground hover:text-foreground"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -139,7 +149,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
           )}
         />
         <Button className="w-full" type="submit" disabled={loading}>
-          {loading ? 'Resetting...' : 'Reset Password'}
+          {loading ? t('auth.resetting') : t('auth.resetPasswordButton')}
         </Button>
       </form>
     </Form>

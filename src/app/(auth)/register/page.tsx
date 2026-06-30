@@ -12,8 +12,8 @@ export default function RegisterPage() {
 
   return (
     <AuthLayout
-      heading={t('auth.createAccount', 'Create an account')}
-      subheading={t('auth.registerSubtitle', 'Enter your details below to create your account')}
+      heading={t('auth.createAccount')}
+      subheading={t('auth.registerSubtitle')}
     >
       {/* Form */}
       <RegisterForm />
@@ -21,9 +21,9 @@ export default function RegisterPage() {
       {/* Already have Account Link */}
       <div className="text-center text-sm mt-6">
         <p className="text-muted-foreground">
-          {t('auth.hasAccount', 'Already have an account?')}{' '}
+          {t('auth.hasAccount')}{' '}
           <Link href="/login" className="text-primary hover:text-primary/80 font-medium">
-            {t('auth.login', 'Sign in')}
+            {t('auth.signIn')}
           </Link>
         </p>
       </div>
@@ -31,11 +31,11 @@ export default function RegisterPage() {
       {/* Terms & Privacy */}
       <div className="text-center text-xs text-muted-foreground mt-8">
         <Link href="/terms" className="text-primary hover:text-primary/80">
-          {t('auth.terms', 'Terms of Service')}
+          {t('auth.terms')}
         </Link>{' '}
         /{' '}
         <Link href="/privacy" className="text-primary hover:text-primary/80">
-          {t('auth.privacy', 'Privacy Policy')}
+          {t('auth.privacy')}
         </Link>
       </div>
     </AuthLayout>

@@ -26,16 +26,13 @@ function ResetPasswordContent() {
           </svg>
         </div>
         <p className="text-muted-foreground">
-          {t(
-            'auth.invalidToken',
-            'Invalid or missing reset token. Please request a new password reset link.'
-          )}
+          {t('auth.invalidToken')}
         </p>
         <Link
           href="/forgot-password"
           className="inline-block text-primary underline underline-offset-4 hover:text-primary/80"
         >
-          {t('auth.requestNewLink', 'Request new link')}
+          {t('auth.requestNewLink')}
         </Link>
       </div>
     );
@@ -49,20 +46,18 @@ export default function ResetPasswordPage() {
 
   return (
     <AuthLayout
-      heading={t('auth.resetPassword', 'Reset Password')}
-      subheading={t('auth.resetPasswordSubtitle', 'Enter your new password below')}
+      heading={t('auth.resetPassword')}
+      subheading={t('auth.resetPasswordSubtitle')}
     >
-      <Suspense
-        fallback={<div className="text-center py-8">{t('common.loading', 'Loading...')}</div>}
-      >
+      <Suspense fallback={<div className="text-center py-8">{t('common.loading')}</div>}>
         <ResetPasswordContent />
       </Suspense>
 
       <div className="mt-6 text-center text-sm">
         <p className="text-muted-foreground">
-          {t('auth.rememberPassword', 'Remember your password?')}{' '}
+          {t('auth.rememberPassword')}{' '}
           <Link href="/login" className="text-primary hover:text-primary/80 font-medium">
-            {t('auth.signIn', 'Sign in')}
+            {t('auth.signIn')}
           </Link>
         </p>
       </div>
@@ -70,11 +65,11 @@ export default function ResetPasswordPage() {
       {/* Terms & Privacy */}
       <div className="text-center text-xs text-muted-foreground mt-8">
         <Link href="/terms" className="text-primary hover:text-primary/80">
-          {t('auth.terms', 'Terms of Service')}
+          {t('auth.terms')}
         </Link>{' '}
         /{' '}
         <Link href="/privacy" className="text-primary hover:text-primary/80">
-          {t('auth.privacy', 'Privacy Policy')}
+          {t('auth.privacy')}
         </Link>
       </div>
     </AuthLayout>

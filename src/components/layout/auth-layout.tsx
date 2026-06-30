@@ -27,9 +27,7 @@ export function AuthLayout({ children, heading, subheading }: AuthLayoutProps) {
               <Image src="/logo.png" alt={APP_NAME} fill className="object-contain" sizes="48px" />
             </div>
             <h1 className="text-3xl font-bold text-foreground mb-2">{APP_NAME}</h1>
-            <p className="text-muted-foreground">
-              {t('auth.tagline', 'Your personal subscription & document manager')}
-            </p>
+            <p className="text-muted-foreground">{t('auth.tagline')}</p>
           </div>
 
           {(heading || subheading) && (

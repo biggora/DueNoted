@@ -1,3 +1,59 @@
+.swagger-ui,
+.swagger-ui .wrapper {
+  max-width: 100%;
+}
+
+.swagger-ui .wrapper {
+  min-width: 0;
+  padding: 0;
+}
+
+.swagger-ui .scheme-container,
+.swagger-ui .information-container,
+.swagger-ui .opblock,
+.swagger-ui .opblock-body,
+.swagger-ui .responses-wrapper,
+.swagger-ui .parameters-container {
+  max-width: 100%;
+}
+
+.swagger-ui .opblock {
+  overflow: hidden;
+}
+
+.swagger-ui .opblock-summary {
+  display: flex;
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.swagger-ui .opblock-summary > * {
+  min-width: 0;
+}
+
+.swagger-ui .opblock-summary-path,
+.swagger-ui .opblock-summary-path__deprecated,
+.swagger-ui .opblock-summary-description {
+  white-space: normal !important;
+}
+
+.swagger-ui .opblock-summary-path,
+.swagger-ui .opblock-summary-path__deprecated {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.swagger-ui .opblock-summary-method {
+  flex-shrink: 0;
+}
+
+.swagger-ui .parameters-col_description,
+.swagger-ui .response-col_description {
+  min-width: 0;
+}
+
 /* Dark mode overrides for swagger-ui-react */
 .dark .swagger-ui {
   --bg-color: #0b0f19;
@@ -109,4 +165,23 @@
 
 .dark .swagger-ui .btn.authorize svg {
     fill: #10b981 !important;
+}
+
+@media (max-width: 639px) {
+  .swagger-ui .wrapper {
+    padding-inline: 0;
+  }
+
+  .swagger-ui .scheme-container,
+  .swagger-ui .opblock .opblock-summary,
+  .swagger-ui .opblock-body,
+  .swagger-ui .parameters-container,
+  .swagger-ui .responses-inner {
+    padding-inline: 0.75rem;
+  }
+
+  .swagger-ui .btn,
+  .swagger-ui select {
+    min-height: 2.75rem;
+  }
 }
