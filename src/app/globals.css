@@ -1,6 +1,10 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+@source not "../../.agents";
+@source not "../../.claude";
+@source not "../../.opencode";
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {

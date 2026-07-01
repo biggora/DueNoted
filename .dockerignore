@@ -47,6 +47,12 @@ MIGRATION.md
 CLAUDE.md
 GEMINI.md
 
+# AI Agent tooling & skills (not needed in production image)
+.agents/
+.claude/
+.opencode/
+docs/
+
 # Environment
 .env
 .env*.local
