@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Loader2, Save, User, Bell, Lock, Download, Upload } from 'lucide-react';
+import { Loader2, Save, User, Bell, Lock, Upload } from 'lucide-react';
 import { DocumentTypesSettings } from '@/components/settings/document-types-settings';
 import ContentBlock from '@/components/ui/content-block';
 import { ProfileSettings } from '@/components/settings/profile-settings';
