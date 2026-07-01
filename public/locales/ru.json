@@ -108,6 +108,9 @@
   "dashboard": {
     "welcome": "Добро пожаловать в DueNoted.",
     "welcomeToDueNoted": "Добро пожаловать в DueNoted.",
+    "mobileActivity": "Активность",
+    "mobileSpending": "Расходы",
+    "mobileExpirations": "Истечения",
     "upcoming": "Ближайшие события",
     "spending": "Общие расходы",
     "monthly": "Месяц",

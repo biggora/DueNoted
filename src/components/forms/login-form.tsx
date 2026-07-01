@@ -139,7 +139,6 @@ export function LoginForm() {
                   <Checkbox
                     checked={field.value}
                     onCheckedChange={field.onChange}
-                    className="border-gray-300 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
                   />
                 </FormControl>
                 <FormLabel className="cursor-pointer text-sm font-normal text-gray-600">

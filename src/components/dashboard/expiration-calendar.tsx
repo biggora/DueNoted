@@ -105,7 +105,7 @@ export function ExpirationCalendar() {
         <div className="flex items-center gap-2">
           <button
             onClick={goToPreviousMonth}
-            className="p-1.5 rounded-lg hover:bg-muted transition-colors"
+            className="flex h-11 min-h-11 w-11 min-w-11 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-muted md:h-10 md:min-h-10 md:w-10 md:min-w-10"
             aria-label={t('common.prevMonth', 'Previous month')}
           >
             <ChevronLeft className="w-4 h-4 text-muted-foreground" />
@@ -115,7 +115,7 @@ export function ExpirationCalendar() {
           </span>
           <button
             onClick={goToNextMonth}
-            className="p-1.5 rounded-lg hover:bg-muted transition-colors"
+            className="flex h-11 min-h-11 w-11 min-w-11 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-muted md:h-10 md:min-h-10 md:w-10 md:min-w-10"
             aria-label={t('common.nextMonth', 'Next month')}
           >
             <ChevronRight className="w-4 h-4 text-muted-foreground" />

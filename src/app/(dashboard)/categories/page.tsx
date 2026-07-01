@@ -171,7 +171,7 @@ export default function CategoriesPage() {
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="-mr-2 h-8 w-8 text-muted-foreground hover:text-foreground"
+                              className="-mr-2 size-11 text-muted-foreground hover:text-foreground"
                             >
                               <MoreHorizontal className="w-5 h-5" />
                             </Button>

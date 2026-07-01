@@ -263,7 +263,7 @@ export function CategoryChart() {
               key={type}
               onClick={() => setChartType(type)}
               className={cn(
-                'rounded-md p-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                'flex size-11 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:size-10',
                 chartType === type
                   ? 'bg-background text-foreground shadow-sm'
                   : 'text-muted-foreground hover:text-foreground'

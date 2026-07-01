@@ -61,7 +61,7 @@ function SortableCategoryItem({ category, onEdit, onDelete }: SortableCategoryIt
       <div
         {...attributes}
         {...listeners}
-        className="cursor-grab active:cursor-grabbing p-1 hover:bg-muted rounded text-muted-foreground"
+        className="flex size-10 cursor-grab items-center justify-center rounded text-muted-foreground hover:bg-muted active:cursor-grabbing"
       >
         <GripVertical className="h-5 w-5" />
       </div>
@@ -83,7 +83,7 @@ function SortableCategoryItem({ category, onEdit, onDelete }: SortableCategoryIt
       <div className="flex items-center gap-1">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground">
+            <Button variant="ghost" size="icon" className="size-10 text-muted-foreground">
               <MoreHorizontal className="h-5 w-5" />
             </Button>
           </DropdownMenuTrigger>

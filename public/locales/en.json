@@ -108,6 +108,9 @@
   "dashboard": {
     "welcome": "Welcome to DueNoted.",
     "welcomeToDueNoted": "Welcome to DueNoted.",
+    "mobileActivity": "Activity",
+    "mobileSpending": "Spending",
+    "mobileExpirations": "Expirations",
     "upcoming": "Upcoming Events",
     "spending": "Total Spending",
     "monthly": "Month",

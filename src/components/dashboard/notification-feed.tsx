@@ -40,8 +40,8 @@ function getBadgeConfig(type: BadgeType) {
       };
     case 'warning':
       return {
-        bg: 'bg-yellow-500',
-        text: 'text-black',
+        bg: 'bg-yellow-100 dark:bg-yellow-900/40',
+        text: 'text-yellow-900 dark:text-yellow-200',
         label: 'Warning',
       };
     default:

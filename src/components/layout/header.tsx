@@ -84,7 +84,7 @@ export function Header() {
             <Button
               variant="ghost"
               size="icon"
-              className="h-9 w-9"
+              className="size-11 md:size-10"
               aria-label={t('common.toggleTheme', 'Toggle theme')}
             >
               {theme === UserThemes.LIGHT && <Sun className="h-4 w-4" />}
@@ -113,7 +113,7 @@ export function Header() {
             <Button
               variant="ghost"
               size="sm"
-              className="h-9 w-9 px-0 sm:w-auto sm:px-3"
+              className="size-11 px-0 sm:w-auto sm:px-3 md:h-10 md:min-h-10"
               aria-label={t('common.changeLanguage', 'Change language')}
             >
               <Languages className="h-4 w-4 sm:mr-2" />

@@ -59,7 +59,7 @@ export function ReminderItem({ reminder, onToggle, onEdit, onDelete }: ReminderI
       <div className="flex items-center gap-4 flex-1 min-w-0">
         <button
           onClick={() => onToggle(reminder.id, reminder.isCompleted)}
-          className="text-muted-foreground hover:text-primary transition-colors duration-200 shrink-0"
+          className="-ml-2 flex size-11 shrink-0 items-center justify-center text-muted-foreground transition-colors duration-200 hover:text-primary md:size-10"
           aria-label={toggleLabel}
           title={toggleLabel}
         >
@@ -122,7 +122,7 @@ export function ReminderItem({ reminder, onToggle, onEdit, onDelete }: ReminderI
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8 text-muted-foreground hover:text-foreground"
+              className="size-11 md:size-10 text-muted-foreground hover:text-foreground"
               aria-label={moreLabel}
               title={moreLabel}
             >

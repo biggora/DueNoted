@@ -94,7 +94,7 @@ export function DocumentTypesSettings() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-5 w-5 rounded-full hover:bg-destructive/20 hover:text-destructive"
+                    className="-my-2 -mr-2 size-11 rounded-full hover:bg-destructive/20 hover:text-destructive"
                     onClick={() => handleDelete(type.id)}
                   >
                     <Trash2 className="h-3 w-3" />

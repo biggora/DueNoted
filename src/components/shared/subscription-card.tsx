@@ -123,7 +123,7 @@ export function SubscriptionCard({
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8 -mr-2 text-muted-foreground hover:text-foreground"
+                className="-mr-2 size-11 md:size-10 text-muted-foreground hover:text-foreground"
                 aria-label={moreLabel}
                 title={moreLabel}
                 onClick={(event) => {

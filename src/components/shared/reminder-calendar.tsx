@@ -108,7 +108,7 @@ export function ReminderCalendar({ reminders, onToggle, onEdit }: ReminderCalend
             <Button
               variant="ghost"
               size="icon-sm"
-              className="rounded-lg h-8 w-8"
+              className="size-11 rounded-lg md:size-10"
               onClick={() => {
                 const prev = new Date(currentMonth);
                 prev.setMonth(prev.getMonth() - 1);
@@ -131,7 +131,7 @@ export function ReminderCalendar({ reminders, onToggle, onEdit }: ReminderCalend
             <Button
               variant="ghost"
               size="icon-sm"
-              className="rounded-lg h-8 w-8"
+              className="size-11 rounded-lg md:size-10"
               onClick={() => {
                 const next = new Date(currentMonth);
                 next.setMonth(next.getMonth() + 1);
@@ -262,7 +262,7 @@ export function ReminderCalendar({ reminders, onToggle, onEdit }: ReminderCalend
                           e.stopPropagation();
                           onToggle(reminder.id, reminder.isCompleted);
                         }}
-                        className="mt-0.5 flex-shrink-0"
+                        className="-ml-2 -mt-2 flex size-11 shrink-0 items-center justify-center"
                       >
                         {reminder.isCompleted ? (
                           <CheckCircle2 className="h-5 w-5 text-success" />

@@ -18,6 +18,12 @@ interface LocaleContextType {
 }
 
 const LocaleContext = createContext<LocaleContextType | undefined>(undefined);
+const LOCALE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
+
+function persistLocale(locale: LocaleCode) {
+  localStorage.setItem('locale', locale);
+  document.cookie = `locale=${locale}; path=/; max-age=${LOCALE_COOKIE_MAX_AGE}; samesite=lax`;
+}
 
 // Load translations
 const loadTranslations = async (locale: LocaleCode) => {
@@ -70,6 +76,8 @@ export function LocaleProvider({
       const savedLocale = localStorage.getItem('locale') as LocaleCode | null;
       const localeToLoad = savedLocale || defaultLocale;
 
+      persistLocale(localeToLoad);
+
       if (localeToLoad !== locale) {
         setLocaleState(localeToLoad);
       }
@@ -86,7 +94,7 @@ export function LocaleProvider({
   const setLocale = async (newLocale: LocaleCode) => {
     setIsLoaded(false);
     setLocaleState(newLocale);
-    localStorage.setItem('locale', newLocale);
+    persistLocale(newLocale);
     const trans = await loadTranslations(newLocale);
     setTranslations(trans);
     setIsLoaded(true);

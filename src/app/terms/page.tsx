@@ -16,6 +16,11 @@ export default function TermsPage() {
           <p className="text-sm text-muted-foreground">Last updated: Jan 27, 2026</p>
         </div>
 
+        <p className="rounded-md border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
+          This legal page is currently available in English only. Эта юридическая страница пока
+          доступна только на английском.
+        </p>
+
         <div className="space-y-4 text-sm text-muted-foreground">
           <p>
             Welcome to {APP_NAME}. By accessing or using the service, you agree to these Terms of
