@@ -6,7 +6,7 @@ import { differenceInDays, isSameDay, isSameWeek, isSameMonth, getHours, format 
 import { sendEmail, isEmailConfiguredAsync } from '@/lib/email';
 import { getReminderEmailTemplate } from '@/app/email-templates/reminder';
 import { ReminderRepeats } from '@/config';
-import { sendWebhook, createReminderWebhookPayload, isEventEnabled } from '@/lib/webhook';
+import { createReminderWebhookPayload, resolveWebhookConfig, sendWebhook } from '@/lib/webhook';
 import { sendAppriseNotification } from '@/lib/apprise';
 import { logger } from '@/lib/logger';
 
@@ -183,20 +183,24 @@ export async function processReminders(em: EntityManager): Promise<CronStreamSta
             entityName: reminder.title,
           };
 
-          const isReminderEventEnabled = await isEventEnabled('reminder');
-          if (isReminderEventEnabled) {
-            if (reminder.webhookUrl) {
-              const payload = {
-                ...webhookData,
-                content: `**${title}**\n${message}\nDate: ${format(targetDate, 'dd.MM.yyyy')}`,
-              };
-              await fetch(reminder.webhookUrl, {
-                method: 'POST',
-                body: JSON.stringify(payload),
-              }).catch((err) => logger.error({ err }, 'Failed to send webhook'));
-            } else {
+          if (reminder.webhookUrl) {
+            const payload = {
+              ...webhookData,
+              content: `**${title}**\n${message}\nDate: ${format(targetDate, 'dd.MM.yyyy')}`,
+            };
+            await fetch(reminder.webhookUrl, {
+              method: 'POST',
+              body: JSON.stringify(payload),
+            }).catch((err) => logger.error({ err }, 'Failed to send webhook'));
+          } else {
+            const webhookConfig = await resolveWebhookConfig(
+              'reminder',
+              reminder.user.notificationWebhook
+            );
+
+            if (webhookConfig) {
               const payload = createReminderWebhookPayload(webhookData);
-              await sendWebhook(payload);
+              await sendWebhook(payload, webhookConfig);
             }
           }
         }

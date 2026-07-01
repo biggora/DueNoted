@@ -61,7 +61,9 @@ test.describe('Localization and accessibility regressions', () => {
     }
   });
 
-  test('mobile notifications page uses ru lang and avoids horizontal overflow', async ({ page }) => {
+  test('mobile notifications page uses ru lang and avoids horizontal overflow', async ({
+    page,
+  }) => {
     await page.setViewportSize(MOBILE_VIEWPORT);
     await loginWithRussianLocale(page);
 

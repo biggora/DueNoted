@@ -132,7 +132,9 @@ export function DataTable<T extends Record<string, unknown>>({
         ) : data.length === 0 ? (
           <EmptyState
             title={emptyTitle || t('common.noFound', 'No items found')}
-            description={emptyDescription || t('common.adjustFilters', 'Try adjusting your filters.')}
+            description={
+              emptyDescription || t('common.adjustFilters', 'Try adjusting your filters.')
+            }
             compact
             className="border-0 rounded-none"
           />

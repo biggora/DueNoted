@@ -25,9 +25,7 @@ function ResetPasswordContent() {
             />
           </svg>
         </div>
-        <p className="text-muted-foreground">
-          {t('auth.invalidToken')}
-        </p>
+        <p className="text-muted-foreground">{t('auth.invalidToken')}</p>
         <Link
           href="/forgot-password"
           className="inline-block text-primary underline underline-offset-4 hover:text-primary/80"
@@ -45,10 +43,7 @@ export default function ResetPasswordPage() {
   const { t } = useLocale();
 
   return (
-    <AuthLayout
-      heading={t('auth.resetPassword')}
-      subheading={t('auth.resetPasswordSubtitle')}
-    >
+    <AuthLayout heading={t('auth.resetPassword')} subheading={t('auth.resetPasswordSubtitle')}>
       <Suspense fallback={<div className="text-center py-8">{t('common.loading')}</div>}>
         <ResetPasswordContent />
       </Suspense>

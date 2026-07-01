@@ -14,6 +14,8 @@ import {
   ReminderRepeats,
 } from '@/config';
 
+const NOTIFICATION_WEBHOOK_EVENTS = ['reminder', 'subscription', 'document'] as const;
+
 export const idSchema = z.string().uuid();
 export const emailSchema = z.string().email();
 
@@ -77,16 +79,19 @@ const dateSchema = z.preprocess((arg) => {
   return arg;
 }, z.date());
 
-const subscriptionAmountSchema = z.preprocess((arg) => {
-  if (arg === '' || arg === undefined) return undefined;
-  if (arg === null) return null;
+const subscriptionAmountSchema = z.preprocess(
+  (arg) => {
+    if (arg === '' || arg === undefined) return undefined;
+    if (arg === null) return null;
 
-  if (typeof arg === 'string' || typeof arg === 'number') {
-    return Number(arg);
-  }
+    if (typeof arg === 'string' || typeof arg === 'number') {
+      return Number(arg);
+    }
 
-  return arg;
-}, z.union([z.number().positive('Amount must be positive'), z.null()]).optional());
+    return arg;
+  },
+  z.union([z.number().positive('Amount must be positive'), z.null()]).optional()
+);
 
 const subscriptionBaseSchema = z.object({
   name: z.string().min(1, 'Name is required'),
@@ -105,7 +110,10 @@ const subscriptionBaseSchema = z.object({
   ]),
   startDate: dateSchema.optional(),
   nextBillingDate: dateSchema.optional(),
-  billingDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Billing date must be YYYY-MM-DD').optional(),
+  billingDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Billing date must be YYYY-MM-DD')
+    .optional(),
   isActive: z.boolean().default(true),
   url: z.union([z.string().url('Invalid URL'), z.literal('')]).optional(),
   notes: z.string().optional(),
@@ -154,29 +162,31 @@ export const createSubscriptionSchema = subscriptionBaseSchema.superRefine((data
   }
 });
 
-export const updateSubscriptionSchema = subscriptionBaseSchema.partial().superRefine((data, ctx) => {
-  const hasKnownAmount = typeof data.amount === 'number';
-  const hasUnknownAmount = data.amount === null || data.amountUnknown === true;
-  const touchesAmount =
-    Object.prototype.hasOwnProperty.call(data, 'amount') ||
-    Object.prototype.hasOwnProperty.call(data, 'amountUnknown');
+export const updateSubscriptionSchema = subscriptionBaseSchema
+  .partial()
+  .superRefine((data, ctx) => {
+    const hasKnownAmount = typeof data.amount === 'number';
+    const hasUnknownAmount = data.amount === null || data.amountUnknown === true;
+    const touchesAmount =
+      Object.prototype.hasOwnProperty.call(data, 'amount') ||
+      Object.prototype.hasOwnProperty.call(data, 'amountUnknown');
 
-  if (hasKnownAmount && data.amountUnknown === true) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: 'Amount cannot be marked unknown when a numeric amount is provided',
-      path: ['amountUnknown'],
-    });
-  }
+    if (hasKnownAmount && data.amountUnknown === true) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Amount cannot be marked unknown when a numeric amount is provided',
+        path: ['amountUnknown'],
+      });
+    }
 
-  if (touchesAmount && !hasKnownAmount && !hasUnknownAmount) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: 'Provide a positive amount or mark the amount as unknown',
-      path: ['amount'],
-    });
-  }
-});
+    if (touchesAmount && !hasKnownAmount && !hasUnknownAmount) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Provide a positive amount or mark the amount as unknown',
+        path: ['amount'],
+      });
+    }
+  });
 
 export const createDocumentSchema = z.object({
   name: z.string().min(1, 'Name is required'),
@@ -281,6 +291,36 @@ export const updateUserSchema = createUserSchema.partial().extend({
   password: z.string().min(8, 'Password must be at least 8 characters').optional(),
 });
 
+const notificationWebhookSchema = z
+  .object({
+    enabled: z.boolean(),
+    url: z.string().optional(),
+    secret: z.string().optional(),
+    events: z.array(z.enum(NOTIFICATION_WEBHOOK_EVENTS)),
+  })
+  .superRefine((data, ctx) => {
+    const url = data.url?.trim() ?? '';
+
+    if (url) {
+      const result = z.url().safeParse(url);
+      if (!result.success) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Invalid URL',
+          path: ['url'],
+        });
+      }
+    }
+
+    if (data.enabled && !url) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Webhook URL is required when webhook notifications are enabled',
+        path: ['url'],
+      });
+    }
+  });
+
 export const updateMeSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters').optional(),
   locale: z.enum(SUPPORTED_LOCALES as unknown as [string, ...string[]]).optional(),
@@ -318,6 +358,7 @@ export const updateMeSchema = z.object({
       ]),
     })
     .optional(),
+  notificationWebhook: notificationWebhookSchema.optional(),
 });
 
 export const changePasswordSchema = z.object({
@@ -363,7 +404,7 @@ export const webhookConfigSchema = z.object({
   enabled: z.boolean(),
   url: z.string().optional(),
   secret: z.string().optional(),
-  events: z.array(z.enum(['reminder', 'subscription', 'document'])),
+  events: z.array(z.enum(NOTIFICATION_WEBHOOK_EVENTS)),
 });
 
 export const appriseConfigSchema = z.object({

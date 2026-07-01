@@ -5,6 +5,26 @@ import { headers } from 'next/headers';
 import { apiHandler } from '@/lib/api-wrapper';
 import { AuthError, NotFoundError } from '@/lib/errors';
 import { updateMeSchema, validateBody } from '@/lib/validation';
+import { sanitizeNotificationWebhook } from '@/lib/webhook';
+
+function buildMeResponse(user: UserEntity) {
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    role: user.role,
+    locale: user.locale,
+    theme: user.theme,
+    currency: user.currency,
+    defaultReminderDays: user.defaultReminderDays || [30, 7, 1],
+    defaultSubscriptionReminder: user.defaultSubscriptionReminder || {
+      leadTime: 3,
+      repeat: 'once_daily',
+    },
+    defaultDocumentReminder: user.defaultDocumentReminder || { leadTime: '3m', repeat: 'weekly' },
+    notificationWebhook: sanitizeNotificationWebhook(user.notificationWebhook),
+  };
+}
 
 /**
  * @swagger
@@ -49,21 +69,7 @@ export const GET = apiHandler(async () => {
 
   return NextResponse.json({
     success: true,
-    data: {
-      id: user.id,
-      email: user.email,
-      name: user.name,
-      role: user.role,
-      locale: user.locale,
-      theme: user.theme,
-      currency: user.currency,
-      defaultReminderDays: user.defaultReminderDays || [30, 7, 1],
-      defaultSubscriptionReminder: user.defaultSubscriptionReminder || {
-        leadTime: 3,
-        repeat: 'once_daily',
-      },
-      defaultDocumentReminder: user.defaultDocumentReminder || { leadTime: '3m', repeat: 'weekly' },
-    },
+    data: buildMeResponse(user),
   });
 });
 
@@ -140,25 +146,26 @@ export const PATCH = apiHandler(async (request: Request) => {
     user.defaultSubscriptionReminder = validatedData.defaultSubscriptionReminder;
   if (validatedData.defaultDocumentReminder !== undefined)
     user.defaultDocumentReminder = validatedData.defaultDocumentReminder;
+  if (validatedData.notificationWebhook !== undefined) {
+    const existingSecret = user.notificationWebhook?.secret;
+    const nextSecret =
+      validatedData.notificationWebhook.secret === undefined ||
+      validatedData.notificationWebhook.secret === ''
+        ? existingSecret
+        : validatedData.notificationWebhook.secret;
+
+    user.notificationWebhook = {
+      enabled: validatedData.notificationWebhook.enabled,
+      url: validatedData.notificationWebhook.url?.trim() || '',
+      ...(nextSecret ? { secret: nextSecret } : {}),
+      events: validatedData.notificationWebhook.events,
+    };
+  }
 
   await em.flush();
 
   return NextResponse.json({
     success: true,
-    data: {
-      id: user.id,
-      email: user.email,
-      name: user.name,
-      role: user.role,
-      locale: user.locale,
-      theme: user.theme,
-      currency: user.currency,
-      defaultReminderDays: user.defaultReminderDays || [30, 7, 1],
-      defaultSubscriptionReminder: user.defaultSubscriptionReminder || {
-        leadTime: 3,
-        repeat: 'once_daily',
-      },
-      defaultDocumentReminder: user.defaultDocumentReminder || { leadTime: '3m', repeat: 'weekly' },
-    },
+    data: buildMeResponse(user),
   });
 });

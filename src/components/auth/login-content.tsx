@@ -9,10 +9,7 @@ export function LoginContent() {
   const { t } = useLocale();
 
   return (
-    <AuthLayout
-      heading={t('auth.welcomeBack')}
-      subheading={t('auth.loginSubtitle')}
-    >
+    <AuthLayout heading={t('auth.welcomeBack')} subheading={t('auth.loginSubtitle')}>
       {/* Form */}
       <LoginForm />
 

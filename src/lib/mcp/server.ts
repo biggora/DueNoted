@@ -5,12 +5,19 @@
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
-import { LATEST_PROTOCOL_VERSION, SUPPORTED_PROTOCOL_VERSIONS } from '@modelcontextprotocol/sdk/types.js';
+import {
+  LATEST_PROTOCOL_VERSION,
+  SUPPORTED_PROTOCOL_VERSIONS,
+} from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import type { McpAuthResult } from '@/lib/mcp/auth';
 import { APP_NAME } from '@/lib/constants';
 import { logger } from '@/lib/logger';
-import { registerDocumentTools, registerReminderTools, registerSubscriptionTools } from '@/lib/mcp/tools';
+import {
+  registerDocumentTools,
+  registerReminderTools,
+  registerSubscriptionTools,
+} from '@/lib/mcp/tools';
 import { registerUtilityTools } from '@/lib/mcp/tools/utility';
 
 type JsonRpcId = string | number | null | undefined;

@@ -10,11 +10,7 @@ import { ReminderEntity, ReminderPriority, NotifyVia } from '@/entities/Reminder
 import { logger } from '@/lib/logger';
 import { NotFoundError } from '@/lib/errors';
 import { FilterQuery, QueryOrder } from '@mikro-orm/core';
-import {
-  createStructuredToolResult,
-  createToolAnnotations,
-  getMcpContext,
-} from './common';
+import { createStructuredToolResult, createToolAnnotations, getMcpContext } from './common';
 
 export function registerReminderTools(server: McpServer): void {
   /**

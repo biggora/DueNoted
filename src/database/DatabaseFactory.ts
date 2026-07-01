@@ -20,6 +20,8 @@ import { SettingSchema } from '@/entities/Setting.entity';
 
 // Import migrations
 import { InitialSchema } from '../../migrations/InitialSchema';
+import { AddSubscriptionAmountUnknown } from '../../migrations/AddSubscriptionAmountUnknown';
+import { AddUserNotificationWebhook } from '../../migrations/AddUserNotificationWebhook';
 
 const ALL_ENTITIES = [
   UserSchema,
@@ -37,6 +39,8 @@ const ALL_ENTITIES = [
   DocumentTypeSchema,
   SettingSchema,
 ];
+
+const ALL_MIGRATIONS = [InitialSchema, AddSubscriptionAmountUnknown, AddUserNotificationWebhook];
 
 /**
  * Factory for creating database configurations
@@ -61,7 +65,7 @@ export class DatabaseFactory {
           dbName: config.path,
           driver: SqliteDriver,
           migrations: {
-            migrationsList: [InitialSchema],
+            migrationsList: ALL_MIGRATIONS,
           },
           seeder: {
             path: 'dist/seeders',
@@ -82,7 +86,7 @@ export class DatabaseFactory {
           password: config.password,
           schema: config.schema || 'public',
           migrations: {
-            migrationsList: [InitialSchema],
+            migrationsList: ALL_MIGRATIONS,
           },
           seeder: {
             path: 'dist/seeders',
@@ -102,7 +106,7 @@ export class DatabaseFactory {
           user: config.user,
           password: config.password,
           migrations: {
-            migrationsList: [InitialSchema],
+            migrationsList: ALL_MIGRATIONS,
           },
           seeder: {
             path: 'dist/seeders',

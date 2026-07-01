@@ -11,10 +11,7 @@ export default function RegisterPage() {
   useDocumentTitle(t('auth.register', 'Register'));
 
   return (
-    <AuthLayout
-      heading={t('auth.createAccount')}
-      subheading={t('auth.registerSubtitle')}
-    >
+    <AuthLayout heading={t('auth.createAccount')} subheading={t('auth.registerSubtitle')}>
       {/* Form */}
       <RegisterForm />
 

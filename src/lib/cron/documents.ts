@@ -8,6 +8,7 @@ import { getReminderEmailTemplate } from '@/app/email-templates/reminder';
 import { getDocumentLeadTimeDays, DocumentReminderLeadTime } from '@/config/reminder';
 import { sendAppriseNotification } from '@/lib/apprise';
 import { t } from '@/lib/i18n';
+import { createDocumentWebhookPayload, resolveWebhookConfig, sendWebhook } from '@/lib/webhook';
 
 const DEFAULT_LEAD_TIME_DAYS = 7;
 
@@ -95,6 +96,20 @@ export async function processDocuments(em: EntityManager): Promise<CronStreamSta
             html: emailTemplate.html,
             text: emailTemplate.text,
           });
+        }
+
+        const webhookConfig = await resolveWebhookConfig('document', doc.user.notificationWebhook);
+        if (webhookConfig) {
+          const payload = createDocumentWebhookPayload({
+            action: 'expiring',
+            documentId: doc.id,
+            name: doc.name,
+            type: doc.type,
+            expiryDate: targetDate,
+            daysUntil,
+          });
+
+          await sendWebhook(payload, webhookConfig);
         }
 
         // Send Apprise

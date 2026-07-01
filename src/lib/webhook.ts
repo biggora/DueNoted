@@ -1,7 +1,12 @@
 import { createHmac } from 'crypto';
-import { getWebhookConfig, WebhookConfig } from '@/lib/settings';
+import { getWebhookConfig } from '@/lib/settings';
 import { format } from 'date-fns';
 import { APP_NAME } from './constants';
+import {
+  NotificationWebhookEvent,
+  NotificationWebhookEvents,
+  UserNotificationWebhookConfig,
+} from '@/entities/User.entity';
 
 export interface WebhookPayload {
   event: string;
@@ -16,6 +21,54 @@ export interface WebhookResult {
   error?: string;
 }
 
+export interface SanitizedNotificationWebhookConfig {
+  enabled: boolean;
+  url: string;
+  hasSecret: boolean;
+  events: NotificationWebhookEvent[];
+}
+
+export interface WebhookDispatchConfig {
+  enabled: boolean;
+  url: string;
+  secret?: string;
+  events: string[];
+}
+
+function isDiscordWebhookUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    const hostname = parsed.hostname.toLowerCase();
+    return (
+      (hostname === 'discord.com' || hostname === 'discordapp.com') &&
+      parsed.pathname.startsWith('/api/webhooks/')
+    );
+  } catch {
+    return false;
+  }
+}
+
+function getPayloadContent(payload: WebhookPayload): string {
+  const content = payload.data.content ?? payload.data.text ?? payload.data.message;
+
+  if (typeof content === 'string' && content.trim()) {
+    return content.slice(0, 2000);
+  }
+
+  return `${APP_NAME} ${payload.event} notification`.slice(0, 2000);
+}
+
+function createRequestBody(payload: WebhookPayload, url: string): string {
+  if (!isDiscordWebhookUrl(url)) {
+    return JSON.stringify(payload);
+  }
+
+  return JSON.stringify({
+    content: getPayloadContent(payload),
+    allowed_mentions: { parse: [] },
+  });
+}
+
 /**
  * Sign a payload using HMAC-SHA256
  */
@@ -23,12 +76,26 @@ export function signPayload(payload: string, secret: string): string {
   return createHmac('sha256', secret).update(payload).digest('hex');
 }
 
+export function sanitizeNotificationWebhook(
+  config?: UserNotificationWebhookConfig | null
+): SanitizedNotificationWebhookConfig {
+  return {
+    enabled: config?.enabled ?? false,
+    url: config?.url ?? '',
+    hasSecret: Boolean(config?.secret),
+    events:
+      config?.events && config.events.length > 0
+        ? [...config.events]
+        : [...NotificationWebhookEvents],
+  };
+}
+
 /**
  * Send a webhook notification
  */
 export async function sendWebhook(
   payload: WebhookPayload,
-  config?: WebhookConfig | null
+  config?: WebhookDispatchConfig | null
 ): Promise<WebhookResult> {
   const webhookConfig = config ?? (await getWebhookConfig());
 
@@ -42,7 +109,7 @@ export async function sendWebhook(
   const startTime = Date.now();
 
   try {
-    const body = JSON.stringify(payload);
+    const body = createRequestBody(payload, webhookConfig.url);
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       'X-Webhook-Event': payload.event,
@@ -82,8 +149,11 @@ export async function sendWebhook(
 /**
  * Send a test webhook
  */
-export async function sendTestWebhook(url?: string): Promise<WebhookResult> {
-  const webhookConfig = await getWebhookConfig();
+export async function sendTestWebhook(
+  url?: string,
+  config?: WebhookDispatchConfig | null
+): Promise<WebhookResult> {
+  const webhookConfig = config ?? (await getWebhookConfig());
 
   const targetUrl = url || webhookConfig?.url;
   if (!targetUrl) {
@@ -103,14 +173,47 @@ export async function sendTestWebhook(url?: string): Promise<WebhookResult> {
   };
 
   // Use temporary config for test if URL is provided
-  const config: WebhookConfig = {
+  const testConfig: WebhookDispatchConfig = {
     enabled: true,
     url: targetUrl,
     secret: webhookConfig?.secret || '',
     events: ['test'],
   };
 
-  return sendWebhook(testPayload, config);
+  return sendWebhook(testPayload, testConfig);
+}
+
+export async function resolveWebhookConfig(
+  eventType: NotificationWebhookEvent,
+  userConfig?: UserNotificationWebhookConfig | null
+): Promise<WebhookDispatchConfig | null> {
+  if (userConfig?.enabled) {
+    if (!userConfig.events.includes(eventType)) {
+      return null;
+    }
+
+    if (!userConfig.url) {
+      return null;
+    }
+
+    return {
+      enabled: true,
+      url: userConfig.url,
+      secret: userConfig.secret,
+      events: [...userConfig.events],
+    };
+  }
+
+  const globalConfig = await getWebhookConfig();
+  if (!globalConfig || !globalConfig.enabled || !globalConfig.url) {
+    return null;
+  }
+
+  if (!globalConfig.events.includes(eventType)) {
+    return null;
+  }
+
+  return globalConfig;
 }
 
 /**

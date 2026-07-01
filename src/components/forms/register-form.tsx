@@ -134,11 +134,7 @@ export function RegisterForm() {
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    aria-label={
-                      showPassword
-                        ? t('auth.hidePassword')
-                        : t('auth.showPassword')
-                    }
+                    aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
                     className="absolute right-1 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center text-muted-foreground hover:text-foreground"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -159,9 +155,7 @@ export function RegisterForm() {
           className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-medium py-3"
         >
           {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-          {loading
-            ? t('auth.creatingAccount')
-            : t('auth.registerButton')}
+          {loading ? t('auth.creatingAccount') : t('auth.registerButton')}
         </Button>
 
         {hasProviders ? (

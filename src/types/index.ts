@@ -36,6 +36,16 @@ export interface User {
     repeat: string;
   };
   defaultReminderDays?: number[];
+  notificationWebhook?: NotificationWebhookPublic;
+}
+
+export type NotificationWebhookEvent = 'reminder' | 'subscription' | 'document';
+
+export interface NotificationWebhookPublic {
+  enabled: boolean;
+  url: string;
+  hasSecret: boolean;
+  events: NotificationWebhookEvent[];
 }
 
 export interface Category {

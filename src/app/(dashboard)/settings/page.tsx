@@ -17,6 +17,7 @@ import { DEFAULT_CURRENCY } from '@/lib/constants';
 import { UserThemes, type LocaleCode } from '@/config';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/use-auth';
+import type { NotificationWebhookEvent, NotificationWebhookPublic } from '@/types';
 
 interface SubscriptionReminderDefault {
   leadTime: number;
@@ -36,7 +37,17 @@ interface UserSettings {
   defaultReminderDays: number[];
   defaultSubscriptionReminder: SubscriptionReminderDefault;
   defaultDocumentReminder: DocumentReminderDefault;
+  notificationWebhook: NotificationWebhookPublic & {
+    secret: string;
+  };
 }
+
+const DEFAULT_NOTIFICATION_WEBHOOK: NotificationWebhookPublic = {
+  enabled: false,
+  url: '',
+  hasSecret: false,
+  events: ['reminder', 'subscription', 'document'],
+};
 
 export default function SettingsPage() {
   const { t, setLocale, locale: currentLocale } = useLocale();
@@ -58,6 +69,13 @@ export default function SettingsPage() {
       leadTime: '3m',
       repeat: 'weekly',
     },
+    notificationWebhook: {
+      ...(user?.notificationWebhook || DEFAULT_NOTIFICATION_WEBHOOK),
+      events:
+        user?.notificationWebhook?.events ||
+        (DEFAULT_NOTIFICATION_WEBHOOK.events as NotificationWebhookEvent[]),
+      secret: '',
+    },
   });
 
   const [settings, setSettings] = useState<UserSettings>(getInitialSettings);
@@ -78,6 +96,7 @@ export default function SettingsPage() {
     user?.defaultReminderDays,
     user?.defaultSubscriptionReminder,
     user?.defaultDocumentReminder,
+    user?.notificationWebhook,
   ]);
 
   const handleSave = async () => {
@@ -159,6 +178,7 @@ export default function SettingsPage() {
               subscriptionReminder={settings.defaultSubscriptionReminder}
               documentReminder={settings.defaultDocumentReminder}
               reminderDays={settings.defaultReminderDays}
+              notificationWebhook={settings.notificationWebhook}
               onSubscriptionReminderChange={(value) =>
                 updateSettings({ defaultSubscriptionReminder: value })
               }
@@ -166,7 +186,23 @@ export default function SettingsPage() {
                 updateSettings({ defaultDocumentReminder: value })
               }
               onReminderDaysChange={(days) => updateSettings({ defaultReminderDays: days })}
+              onNotificationWebhookChange={(value) =>
+                updateSettings({ notificationWebhook: value })
+              }
             />
+            <Button onClick={handleSave} disabled={isSaving} className="w-full">
+              {isSaving ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  {t('settings.saving', 'Saving...')}
+                </>
+              ) : (
+                <>
+                  <Save className="h-4 w-4 mr-2" />
+                  {t('settings.save', 'Save Settings')}
+                </>
+              )}
+            </Button>
           </ContentBlock>
 
           {/* Change Password */}

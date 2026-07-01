@@ -20,6 +20,17 @@ export const UserRole = {
 
 export type UserRole = (typeof UserRole)[keyof typeof UserRole];
 
+export const NotificationWebhookEvents = ['reminder', 'subscription', 'document'] as const;
+
+export type NotificationWebhookEvent = (typeof NotificationWebhookEvents)[number];
+
+export interface UserNotificationWebhookConfig {
+  enabled: boolean;
+  url: string;
+  secret?: string;
+  events: NotificationWebhookEvent[];
+}
+
 /**
  * User entity representing application users
  */
@@ -67,6 +78,9 @@ export class UserEntity extends BaseEntity {
     repeat: string;
   };
 
+  /** User-specific webhook configuration for notifications */
+  notificationWebhook?: UserNotificationWebhookConfig;
+
   /** User's categories */
   categories = new Collection<CategoryEntity>(this);
 
@@ -113,6 +127,7 @@ export const UserSchema = new EntitySchema<UserEntity>({
     defaultReminderDays: { type: 'json', nullable: true },
     defaultSubscriptionReminder: { type: 'json', nullable: true },
     defaultDocumentReminder: { type: 'json', nullable: true },
+    notificationWebhook: { type: 'json', nullable: true },
     categories: { kind: '1:m', entity: () => CategoryEntity, mappedBy: 'user' },
     subscriptions: { kind: '1:m', entity: () => SubscriptionEntity, mappedBy: 'user' },
     documents: { kind: '1:m', entity: () => DocumentEntity, mappedBy: 'user' },

@@ -3,6 +3,7 @@ import { processSubscriptions } from './subscriptions';
 import { SubscriptionEntity } from '@/entities/Subscription.entity';
 import { UserEntity } from '@/entities/User.entity';
 import { EntityManager } from '@mikro-orm/core';
+import { createSubscriptionWebhookPayload, resolveWebhookConfig, sendWebhook } from '@/lib/webhook';
 
 // Mock DB and Email
 const persistMock = vi.fn();
@@ -24,6 +25,23 @@ vi.mock('@/lib/email', () => ({
 
 vi.mock('@/lib/apprise', () => ({
   sendAppriseNotification: vi.fn(() => Promise.resolve({ success: true })),
+}));
+
+vi.mock('@/lib/webhook', () => ({
+  sendWebhook: vi.fn(() => Promise.resolve({ success: true, statusCode: 200, responseTime: 10 })),
+  resolveWebhookConfig: vi.fn(() =>
+    Promise.resolve({
+      enabled: true,
+      url: 'https://hooks.example.com/subscriptions',
+      secret: 'secret',
+      events: ['subscription'],
+    })
+  ),
+  createSubscriptionWebhookPayload: vi.fn((data) => ({
+    event: 'subscription',
+    timestamp: '2026-06-10T10:00:00.000Z',
+    data,
+  })),
 }));
 
 describe('processSubscriptions', () => {
@@ -189,5 +207,62 @@ describe('processSubscriptions', () => {
     // Assert
     expect(stats.sent).toBe(1);
     expect(mockSub.lastReminderSentAt).toEqual(today);
+  });
+
+  it('should send a subscription webhook payload for payment due reminders', async () => {
+    const today = new Date('2026-06-10T10:00:00Z');
+    vi.setSystemTime(today);
+
+    const nextBilling = new Date('2026-06-12T10:00:00Z');
+    const mockUser = {
+      name: 'John Doe',
+      email: 'john@example.com',
+      notificationWebhook: {
+        enabled: true,
+        url: 'https://user.example.com/hook',
+        events: ['subscription'],
+      },
+    } as UserEntity;
+
+    const mockSub = {
+      id: 'sub-webhook',
+      name: 'Netflix',
+      amount: 9.99,
+      currency: 'USD',
+      isActive: true,
+      isArchived: false,
+      nextBillingDate: nextBilling,
+      reminderLeadTime: 7,
+      lastReminderSentAt: null,
+      user: mockUser,
+    } as unknown as SubscriptionEntity;
+
+    findMock.mockResolvedValue([mockSub]);
+
+    const stats = await processSubscriptions(mockEm);
+
+    expect(stats.sent).toBe(1);
+    expect(resolveWebhookConfig).toHaveBeenCalledWith('subscription', mockUser.notificationWebhook);
+    expect(createSubscriptionWebhookPayload).toHaveBeenCalledWith({
+      action: 'payment_due',
+      subscriptionId: 'sub-webhook',
+      name: 'Netflix',
+      amount: 9.99,
+      currency: 'USD',
+      nextBillingDate: nextBilling,
+      daysUntil: 2,
+    });
+    expect(sendWebhook).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: 'subscription',
+        data: expect.objectContaining({
+          action: 'payment_due',
+          subscriptionId: 'sub-webhook',
+        }),
+      }),
+      expect.objectContaining({
+        url: 'https://hooks.example.com/subscriptions',
+      })
+    );
   });
 });

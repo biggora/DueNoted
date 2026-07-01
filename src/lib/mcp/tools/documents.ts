@@ -14,11 +14,7 @@ import { logger } from '@/lib/logger';
 import { NotFoundError, ValidationError } from '@/lib/errors';
 import { FilterQuery, QueryOrder } from '@mikro-orm/core';
 import { subDays } from 'date-fns';
-import {
-  createStructuredToolResult,
-  createToolAnnotations,
-  getMcpContext,
-} from './common';
+import { createStructuredToolResult, createToolAnnotations, getMcpContext } from './common';
 
 export function registerDocumentTools(server: McpServer): void {
   /**

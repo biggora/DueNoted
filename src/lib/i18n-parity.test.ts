@@ -17,11 +17,7 @@ function flattenLocale(
   for (const [key, nestedValue] of Object.entries(value)) {
     const nextKey = prefix ? `${prefix}.${key}` : key;
 
-    if (
-      nestedValue !== null &&
-      typeof nestedValue === 'object' &&
-      !Array.isArray(nestedValue)
-    ) {
+    if (nestedValue !== null && typeof nestedValue === 'object' && !Array.isArray(nestedValue)) {
       Object.assign(result, flattenLocale(nestedValue as Record<string, unknown>, nextKey));
       continue;
     }

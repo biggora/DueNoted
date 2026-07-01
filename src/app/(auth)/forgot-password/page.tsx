@@ -9,10 +9,7 @@ export default function ForgotPasswordPage() {
   const { t } = useLocale();
 
   return (
-    <AuthLayout
-      heading={t('auth.forgotPassword')}
-      subheading={t('auth.forgotPasswordSubtitle')}
-    >
+    <AuthLayout heading={t('auth.forgotPassword')} subheading={t('auth.forgotPasswordSubtitle')}>
       <ForgotPasswordForm />
 
       <div className="mt-6 text-center text-sm">

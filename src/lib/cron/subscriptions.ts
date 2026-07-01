@@ -6,6 +6,7 @@ import { subDays, isAfter, differenceInDays, format } from 'date-fns';
 import { sendEmail, isEmailConfiguredAsync } from '@/lib/email';
 import { getReminderEmailTemplate } from '@/app/email-templates/reminder';
 import { sendAppriseNotification } from '@/lib/apprise';
+import { createSubscriptionWebhookPayload, resolveWebhookConfig, sendWebhook } from '@/lib/webhook';
 
 const DEFAULT_LEAD_TIME = 7;
 
@@ -87,6 +88,24 @@ export async function processSubscriptions(em: EntityManager): Promise<CronStrea
             html: emailTemplate.html,
             text: emailTemplate.text,
           });
+        }
+
+        const webhookConfig = await resolveWebhookConfig(
+          'subscription',
+          sub.user.notificationWebhook
+        );
+        if (webhookConfig) {
+          const payload = createSubscriptionWebhookPayload({
+            action: 'payment_due',
+            subscriptionId: sub.id,
+            name: sub.name,
+            amount: sub.amountUnknown ? undefined : sub.amount,
+            currency: sub.currency,
+            nextBillingDate: targetDate,
+            daysUntil,
+          });
+
+          await sendWebhook(payload, webhookConfig);
         }
 
         // Send Apprise

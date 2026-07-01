@@ -5,6 +5,8 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
 import {
   Select,
   SelectContent,
@@ -12,14 +14,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Plus, X } from 'lucide-react';
+import { Loader2, Plus, Send, X } from 'lucide-react';
 import { useLocale } from '@/providers/locale-provider';
+import { toast } from 'sonner';
 import {
   SUBSCRIPTION_REMINDER_DAYS_OPTIONS,
   SUBSCRIPTION_REMINDER_REPEAT_OPTIONS,
   DOCUMENT_REMINDER_LEAD_TIME_OPTIONS,
   DOCUMENT_REMINDER_REPEAT_OPTIONS,
 } from '@/config';
+import type { NotificationWebhookEvent, NotificationWebhookPublic } from '@/types';
 
 interface SubscriptionReminderDefault {
   leadTime: number;
@@ -38,7 +42,25 @@ interface NotificationPreferencesProps {
   onDocumentReminderChange: (value: DocumentReminderDefault) => void;
   reminderDays: number[];
   onReminderDaysChange: (days: number[]) => void;
+  notificationWebhook: NotificationWebhookPublic & {
+    secret: string;
+  };
+  onNotificationWebhookChange: (
+    value: NotificationWebhookPublic & {
+      secret: string;
+    }
+  ) => void;
 }
+
+const webhookEvents: Array<{ id: NotificationWebhookEvent; labelKey: string; fallback: string }> = [
+  { id: 'reminder', labelKey: 'settings.personalWebhook.events.reminder', fallback: 'Reminder' },
+  {
+    id: 'subscription',
+    labelKey: 'settings.personalWebhook.events.subscription',
+    fallback: 'Subscription',
+  },
+  { id: 'document', labelKey: 'settings.personalWebhook.events.document', fallback: 'Document' },
+];
 
 export function NotificationPreferences({
   subscriptionReminder,
@@ -47,8 +69,11 @@ export function NotificationPreferences({
   onDocumentReminderChange,
   reminderDays,
   onReminderDaysChange,
+  notificationWebhook,
+  onNotificationWebhookChange,
 }: NotificationPreferencesProps) {
   const { t } = useLocale();
+  const [isTestingWebhook, setIsTestingWebhook] = useState(false);
 
   const addReminderDay = (day: number) => {
     if (reminderDays.includes(day)) return;
@@ -57,6 +82,62 @@ export function NotificationPreferences({
 
   const removeReminderDay = (day: number) => {
     onReminderDaysChange(reminderDays.filter((d) => d !== day));
+  };
+
+  const updateNotificationWebhook = (
+    updates: Partial<
+      NotificationWebhookPublic & {
+        secret: string;
+      }
+    >
+  ) => {
+    onNotificationWebhookChange({
+      ...notificationWebhook,
+      ...updates,
+    });
+  };
+
+  const toggleWebhookEvent = (eventId: NotificationWebhookEvent) => {
+    const nextEvents = notificationWebhook.events.includes(eventId)
+      ? notificationWebhook.events.filter((event) => event !== eventId)
+      : [...notificationWebhook.events, eventId];
+
+    updateNotificationWebhook({ events: nextEvents });
+  };
+
+  const handleSendTest = async () => {
+    setIsTestingWebhook(true);
+
+    try {
+      const response = await fetch('/api/auth/me/webhook/test', {
+        method: 'POST',
+      });
+      const payload = await response.json();
+      const testResult = payload?.data;
+
+      if (response.ok && testResult?.success) {
+        toast.success(
+          t(
+            'settings.personalWebhook.testSuccess',
+            {
+              statusCode: String(testResult.statusCode ?? response.status),
+            },
+            'Test webhook sent successfully (HTTP {statusCode})'
+          )
+        );
+        return;
+      }
+
+      toast.error(
+        payload?.message ||
+          payload?.error ||
+          t('settings.personalWebhook.testError', 'Failed to send test webhook')
+      );
+    } catch {
+      toast.error(t('settings.personalWebhook.testError', 'Failed to send test webhook'));
+    } finally {
+      setIsTestingWebhook(false);
+    }
   };
 
   return (
@@ -157,6 +238,128 @@ export function NotificationPreferences({
                 ))}
               </SelectContent>
             </Select>
+          </div>
+        </div>
+      </div>
+
+      <div className="space-y-4 border-t pt-4">
+        <div className="flex items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h3 className="text-sm font-medium">
+              {t('settings.personalWebhook.title', 'Personal Webhook')}
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              {t(
+                'settings.personalWebhook.description',
+                'Send your own reminder, subscription, and document events to a private webhook endpoint.'
+              )}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Switch
+              id="personal-webhook-enabled"
+              checked={notificationWebhook.enabled}
+              onCheckedChange={(checked) => updateNotificationWebhook({ enabled: checked })}
+            />
+            <Label htmlFor="personal-webhook-enabled">
+              {t('settings.personalWebhook.enable', 'Enable personal webhook')}
+            </Label>
+          </div>
+        </div>
+
+        <div className={!notificationWebhook.enabled ? 'pointer-events-none opacity-50' : ''}>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="space-y-2 md:col-span-2">
+              <Label htmlFor="personal-webhook-url">
+                {t('settings.personalWebhook.url', 'Webhook URL')}
+              </Label>
+              <Input
+                id="personal-webhook-url"
+                value={notificationWebhook.url}
+                onChange={(event) => updateNotificationWebhook({ url: event.target.value })}
+                placeholder={t(
+                  'settings.personalWebhook.urlPlaceholder',
+                  'https://hooks.example.com/...'
+                )}
+                className="bg-background"
+                disabled={!notificationWebhook.enabled}
+              />
+            </div>
+
+            <div className="space-y-2 md:col-span-2">
+              <Label htmlFor="personal-webhook-secret">
+                {t('settings.personalWebhook.secret', 'Signing Secret')}
+              </Label>
+              <Input
+                id="personal-webhook-secret"
+                type="password"
+                value={notificationWebhook.secret}
+                onChange={(event) => updateNotificationWebhook({ secret: event.target.value })}
+                placeholder={
+                  notificationWebhook.hasSecret
+                    ? t(
+                        'settings.personalWebhook.secretConfiguredPlaceholder',
+                        'Secret already configured. Leave blank to keep it.'
+                      )
+                    : t('settings.personalWebhook.secretPlaceholder', 'Optional signing secret')
+                }
+                className="bg-background"
+                disabled={!notificationWebhook.enabled}
+              />
+              <p className="text-xs text-muted-foreground">
+                {t(
+                  'settings.personalWebhook.secretHint',
+                  'The stored secret is never shown here. Leave this empty to keep the current value.'
+                )}
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-2 pt-4">
+            <Label>{t('settings.personalWebhook.eventsLabel', 'Event Types')}</Label>
+            <div className="flex flex-wrap gap-4">
+              {webhookEvents.map((event) => (
+                <div key={event.id} className="flex items-center space-x-2">
+                  <Checkbox
+                    id={`personal-webhook-event-${event.id}`}
+                    checked={notificationWebhook.events.includes(event.id)}
+                    onCheckedChange={() => toggleWebhookEvent(event.id)}
+                    disabled={!notificationWebhook.enabled}
+                  />
+                  <Label
+                    htmlFor={`personal-webhook-event-${event.id}`}
+                    className="cursor-pointer text-sm"
+                    onClick={(clickEvent) => {
+                      clickEvent.preventDefault();
+                      toggleWebhookEvent(event.id);
+                    }}
+                  >
+                    {t(event.labelKey, event.fallback)}
+                  </Label>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleSendTest}
+              disabled={
+                !notificationWebhook.enabled || !notificationWebhook.url.trim() || isTestingWebhook
+              }
+            >
+              {isTestingWebhook ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Send className="mr-2 h-4 w-4" />
+              )}
+              {isTestingWebhook
+                ? t('settings.personalWebhook.testing', 'Testing...')
+                : t('settings.personalWebhook.sendTest', 'Send test')}
+            </Button>
           </div>
         </div>
       </div>

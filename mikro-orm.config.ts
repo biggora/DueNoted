@@ -16,6 +16,8 @@ import { ApiKeySchema } from '@/entities/ApiKey.entity';
 import { AuthProviderSchema } from '@/entities/AuthProvider.entity';
 import { UserIdentitySchema } from '@/entities/UserIdentity.entity';
 import { InitialSchema } from './migrations/InitialSchema';
+import { AddSubscriptionAmountUnknown } from './migrations/AddSubscriptionAmountUnknown';
+import { AddUserNotificationWebhook } from './migrations/AddUserNotificationWebhook';
 import { isProd } from '@/lib/env';
 
 export default defineConfig({
@@ -41,7 +43,7 @@ export default defineConfig({
   baseDir: process.cwd(),
   extensions: [Migrator, SeedManager],
   migrations: {
-    migrationsList: [InitialSchema],
+    migrationsList: [InitialSchema, AddSubscriptionAmountUnknown, AddUserNotificationWebhook],
   },
   seeder: {
     path: 'dist/seeders',

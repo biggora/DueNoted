@@ -12,11 +12,7 @@ import { DocumentEntity } from '@/entities/Document.entity';
 import { CategoryEntity } from '@/entities/Category.entity';
 import { logger } from '@/lib/logger';
 import { FilterQuery } from '@mikro-orm/core';
-import {
-  createStructuredToolResult,
-  createToolAnnotations,
-  getMcpContext,
-} from './common';
+import { createStructuredToolResult, createToolAnnotations, getMcpContext } from './common';
 
 export function registerUtilityTools(server: McpServer): void {
   /**

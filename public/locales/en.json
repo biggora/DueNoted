@@ -529,6 +529,27 @@
     "exportCsv": "Export CSV",
     "exportDocs": "Export Documents",
     "exportDocsDesc": "Download documents as a CSV file.",
+    "personalWebhook": {
+      "title": "Personal Webhook",
+      "description": "Send your own reminder, subscription, and document events to a private webhook endpoint.",
+      "enable": "Enable personal webhook",
+      "url": "Webhook URL",
+      "urlPlaceholder": "https://hooks.example.com/...",
+      "secret": "Signing Secret",
+      "secretPlaceholder": "Optional signing secret",
+      "secretConfiguredPlaceholder": "Secret already configured. Leave blank to keep it.",
+      "secretHint": "The stored secret is never shown here. Leave this empty to keep the current value.",
+      "eventsLabel": "Event Types",
+      "events": {
+        "reminder": "Reminder",
+        "subscription": "Subscription",
+        "document": "Document"
+      },
+      "sendTest": "Send test",
+      "testing": "Testing...",
+      "testSuccess": "Test webhook sent successfully (HTTP {statusCode})",
+      "testError": "Failed to send test webhook"
+    },
     "day": "day",
     "days": "days",
     "toasts": {

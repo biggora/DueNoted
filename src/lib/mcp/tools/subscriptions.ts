@@ -14,11 +14,7 @@ import { NotFoundError, ValidationError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
 import { calculateNextBillingDate } from '@/lib/billing';
 import { createSubscriptionSchema, updateSubscriptionSchema } from '@/lib/validation';
-import {
-  createStructuredToolResult,
-  createToolAnnotations,
-  getMcpContext,
-} from './common';
+import { createStructuredToolResult, createToolAnnotations, getMcpContext } from './common';
 
 const BillingCycleSchema = z.enum([
   'daily',
@@ -69,11 +65,7 @@ async function findOwnedSubscription(
 
 async function reloadSubscription(id: string): Promise<SubscriptionEntity> {
   const em = await getEM();
-  const subscription = await em.findOne(
-    SubscriptionEntity,
-    { id },
-    { populate: ['category'] }
-  );
+  const subscription = await em.findOne(SubscriptionEntity, { id }, { populate: ['category'] });
 
   if (!subscription) {
     throw new NotFoundError('Subscription not found');
@@ -239,11 +231,7 @@ export function registerSubscriptionTools(server: McpServer): void {
           .optional()
           .default('nextBillingDate')
           .describe('Field to sort by.'),
-        sortOrder: z
-          .enum(['asc', 'desc'])
-          .optional()
-          .default('asc')
-          .describe('Sort direction.'),
+        sortOrder: z.enum(['asc', 'desc']).optional().default('asc').describe('Sort direction.'),
         limit: z
           .number()
           .int()
@@ -377,7 +365,11 @@ export function registerSubscriptionTools(server: McpServer): void {
         reminderRepeat: SubscriptionReminderRepeatSchema.nullable()
           .optional()
           .describe('Optional reminder repeat frequency.'),
-        isActive: z.boolean().optional().default(true).describe('Whether the subscription is active.'),
+        isActive: z
+          .boolean()
+          .optional()
+          .default(true)
+          .describe('Whether the subscription is active.'),
       },
       outputSchema: SubscriptionToolOutputSchema,
     },
@@ -621,12 +613,7 @@ export function registerSubscriptionTools(server: McpServer): void {
         return createStructuredToolResult({ mode: 'update' as const, subscription });
       }
 
-      if (
-        args.amount === undefined ||
-        !args.currency ||
-        !args.billingCycle ||
-        !args.startDate
-      ) {
+      if (args.amount === undefined || !args.currency || !args.billingCycle || !args.startDate) {
         throw new ValidationError(
           'Create mode requires name, amount, currency, billingCycle, and startDate'
         );
