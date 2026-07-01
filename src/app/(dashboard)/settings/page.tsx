@@ -2,13 +2,14 @@
 
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Loader2, Save, User, Bell, Lock, Download } from 'lucide-react';
+import { Loader2, Save, User, Bell, Lock, Download, Upload } from 'lucide-react';
 import { DocumentTypesSettings } from '@/components/settings/document-types-settings';
 import ContentBlock from '@/components/ui/content-block';
 import { ProfileSettings } from '@/components/settings/profile-settings';
 import { NotificationPreferences } from '@/components/settings/notification-preferences';
 import { PasswordChange } from '@/components/settings/password-change';
 import { DataExport } from '@/components/settings/data-export';
+import { ImportDataForm } from '@/components/settings/import-data-form';
 import { ApiKeysSettings } from '@/components/settings/api-keys-settings';
 import { useLocale } from '@/providers/locale-provider';
 import { useDocumentTitle } from '@/hooks/use-document-title';
@@ -219,11 +220,25 @@ export default function SettingsPage() {
         <div className="space-y-8">
           <ApiKeysSettings />
           <ContentBlock
-            icon={<Download className="h-5 w-5" />}
+            icon={<Upload className="h-5 w-5" />}
             title={t('settings.dataManagement', 'Data Management')}
             contentClassName="space-y-6"
           >
             <DataExport />
+            <div className="border-t pt-6 space-y-4">
+              <div>
+                <h3 className="font-medium text-foreground">
+                  {t('admin.importData', 'Import Data')}
+                </h3>
+                <p className="text-sm text-muted-foreground mt-1">
+                  {t(
+                    'admin.importDataDesc',
+                    'Import data from JSON or CSV files. Supported CSV formats: Subscriptions, Documents.'
+                  )}
+                </p>
+              </div>
+              <ImportDataForm />
+            </div>
           </ContentBlock>
         </div>
       </div>

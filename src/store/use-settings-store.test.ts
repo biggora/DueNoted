@@ -198,6 +198,10 @@ describe('useSettingsStore', () => {
 
     const result = await useSettingsStore.getState().importData(formData);
     expect(result.success).toBe(true);
+    expect(global.fetch).toHaveBeenCalledWith('/api/import', {
+      method: 'POST',
+      body: formData,
+    });
   });
 
   it('should handle import data failure', async () => {

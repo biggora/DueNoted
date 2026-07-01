@@ -11,7 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Download, Loader2 } from 'lucide-react';
+import { Loader2, Upload } from 'lucide-react';
 import { useLocale } from '@/providers/locale-provider';
 import { toast } from 'sonner';
 import { useSettings } from '@/hooks/use-settings';
@@ -91,7 +91,7 @@ export function ImportDataForm() {
           </>
         ) : (
           <>
-            <Download className="mr-2 h-4 w-4" />
+            <Upload className="mr-2 h-4 w-4" />
             {t('actions.import', 'Import')}
           </>
         )}
