@@ -265,4 +265,157 @@ describe('processSubscriptions', () => {
       })
     );
   });
+
+  it('should let item repeat override the user default repeat', async () => {
+    const today = new Date('2026-06-10T10:00:00Z');
+    vi.setSystemTime(today);
+
+    const mockSub = {
+      id: 'sub-repeat-item',
+      name: 'Item Override',
+      isActive: true,
+      isArchived: false,
+      nextBillingDate: new Date('2026-06-15T10:00:00Z'),
+      reminderLeadTime: 7,
+      reminderRepeat: 'none',
+      lastReminderSentAt: new Date('2026-06-09T10:00:00Z'),
+      user: {
+        name: 'John Doe',
+        email: 'john@example.com',
+        defaultSubscriptionReminder: { leadTime: 7, repeat: 'once_daily' },
+      },
+    } as unknown as SubscriptionEntity;
+
+    findMock.mockResolvedValue([mockSub]);
+
+    const stats = await processSubscriptions(mockEm);
+
+    expect(stats.sent).toBe(0);
+    expect(persistMock).not.toHaveBeenCalled();
+  });
+
+  it('should use user default repeat when subscription repeat is missing', async () => {
+    const today = new Date('2026-06-10T10:00:00Z');
+    vi.setSystemTime(today);
+
+    const mockSub = {
+      id: 'sub-repeat-default',
+      name: 'Default Repeat',
+      isActive: true,
+      isArchived: false,
+      nextBillingDate: new Date('2026-06-15T10:00:00Z'),
+      reminderLeadTime: 7,
+      lastReminderSentAt: new Date('2026-06-09T10:00:00Z'),
+      user: {
+        name: 'John Doe',
+        email: 'john@example.com',
+        defaultSubscriptionReminder: { leadTime: 7, repeat: 'once_daily' },
+      },
+    } as unknown as SubscriptionEntity;
+
+    findMock.mockResolvedValue([mockSub]);
+
+    const stats = await processSubscriptions(mockEm);
+
+    expect(stats.sent).toBe(1);
+    expect(mockSub.lastReminderSentAt).toEqual(today);
+  });
+
+  it('should send once_daily subscriptions again on a new day inside the billing window', async () => {
+    const today = new Date('2026-06-10T10:00:00Z');
+    vi.setSystemTime(today);
+
+    const mockSub = {
+      id: 'sub-once-daily',
+      name: 'Daily Sub',
+      isActive: true,
+      isArchived: false,
+      nextBillingDate: new Date('2026-06-15T10:00:00Z'),
+      reminderLeadTime: 7,
+      reminderRepeat: 'once_daily',
+      lastReminderSentAt: new Date('2026-06-09T10:00:00Z'),
+      user: { name: 'John Doe', email: 'john@example.com' },
+    } as unknown as SubscriptionEntity;
+
+    findMock.mockResolvedValue([mockSub]);
+
+    const stats = await processSubscriptions(mockEm);
+
+    expect(stats.sent).toBe(1);
+  });
+
+  it('should send twice_daily subscriptions again in the opposite half-day', async () => {
+    const today = new Date('2026-06-10T14:00:00Z');
+    vi.setSystemTime(today);
+
+    const mockSub = {
+      id: 'sub-twice-daily',
+      name: 'Twice Daily Sub',
+      isActive: true,
+      isArchived: false,
+      nextBillingDate: new Date('2026-06-15T10:00:00Z'),
+      reminderLeadTime: 7,
+      reminderRepeat: 'twice_daily',
+      lastReminderSentAt: new Date('2026-06-10T09:00:00Z'),
+      user: { name: 'John Doe', email: 'john@example.com' },
+    } as unknown as SubscriptionEntity;
+
+    findMock.mockResolvedValue([mockSub]);
+
+    const stats = await processSubscriptions(mockEm);
+
+    expect(stats.sent).toBe(1);
+  });
+
+  it('should not keep repeating overdue subscriptions after catch-up was sent', async () => {
+    const today = new Date('2026-06-17T10:00:00Z');
+    vi.setSystemTime(today);
+
+    const mockSub = {
+      id: 'sub-overdue-repeat',
+      name: 'Overdue Sub',
+      isActive: true,
+      isArchived: false,
+      nextBillingDate: new Date('2026-06-15T10:00:00Z'),
+      reminderLeadTime: 7,
+      reminderRepeat: 'once_daily',
+      lastReminderSentAt: new Date('2026-06-16T10:00:00Z'),
+      user: { name: 'John Doe', email: 'john@example.com' },
+    } as unknown as SubscriptionEntity;
+
+    findMock.mockResolvedValue([mockSub]);
+
+    const stats = await processSubscriptions(mockEm);
+
+    expect(stats.sent).toBe(0);
+    expect(persistMock).not.toHaveBeenCalled();
+  });
+
+  it('should treat cross-domain subscription repeat values as none', async () => {
+    const today = new Date('2026-06-10T10:00:00Z');
+    vi.setSystemTime(today);
+
+    const mockSub = {
+      id: 'sub-invalid-repeat',
+      name: 'Invalid Repeat Sub',
+      isActive: true,
+      isArchived: false,
+      nextBillingDate: new Date('2026-06-15T10:00:00Z'),
+      reminderLeadTime: 7,
+      reminderRepeat: 'daily',
+      lastReminderSentAt: new Date('2026-06-09T10:00:00Z'),
+      user: {
+        name: 'John Doe',
+        email: 'john@example.com',
+        defaultSubscriptionReminder: { leadTime: 7, repeat: 'once_daily' },
+      },
+    } as unknown as SubscriptionEntity;
+
+    findMock.mockResolvedValue([mockSub]);
+
+    const stats = await processSubscriptions(mockEm);
+
+    expect(stats.sent).toBe(0);
+    expect(persistMock).not.toHaveBeenCalled();
+  });
 });

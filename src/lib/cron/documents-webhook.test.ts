@@ -105,4 +105,172 @@ describe('processDocuments webhook delivery', () => {
       })
     );
   });
+
+  it('should send daily document reminders again on a new day inside the expiry window', async () => {
+    const user = {
+      name: 'John Doe',
+      email: 'john@example.com',
+      locale: 'en',
+    } as UserEntity;
+
+    const document = {
+      id: 'doc-daily-repeat',
+      name: 'Passport',
+      type: 'passport',
+      isActive: true,
+      expiryDate: new Date('2026-06-15T10:00:00Z'),
+      reminderLeadTime: '1w',
+      reminderRepeat: 'daily',
+      lastReminderSentAt: new Date('2026-06-09T10:00:00Z'),
+      user,
+    } as unknown as DocumentEntity;
+
+    findMock.mockResolvedValue([document]);
+
+    const stats = await processDocuments(mockEm);
+
+    expect(stats.sent).toBe(1);
+    expect(document.lastReminderSentAt).toEqual(new Date('2026-06-10T10:00:00Z'));
+  });
+
+  it('should let document repeat override the user default repeat', async () => {
+    const user = {
+      name: 'John Doe',
+      email: 'john@example.com',
+      locale: 'en',
+      defaultDocumentReminder: { leadTime: '1w', repeat: 'daily' },
+    } as UserEntity;
+
+    const document = {
+      id: 'doc-repeat-item',
+      name: 'Passport',
+      type: 'passport',
+      isActive: true,
+      expiryDate: new Date('2026-06-15T10:00:00Z'),
+      reminderLeadTime: '1w',
+      reminderRepeat: 'none',
+      lastReminderSentAt: new Date('2026-06-09T10:00:00Z'),
+      user,
+    } as unknown as DocumentEntity;
+
+    findMock.mockResolvedValue([document]);
+
+    const stats = await processDocuments(mockEm);
+
+    expect(stats.sent).toBe(0);
+    expect(persistMock).not.toHaveBeenCalled();
+  });
+
+  it('should use user default document repeat when item repeat is missing', async () => {
+    vi.setSystemTime(new Date('2026-06-15T10:00:00Z'));
+
+    const user = {
+      name: 'John Doe',
+      email: 'john@example.com',
+      locale: 'en',
+      defaultDocumentReminder: { leadTime: '1w', repeat: 'weekly' },
+    } as UserEntity;
+
+    const document = {
+      id: 'doc-repeat-default',
+      name: 'Passport',
+      type: 'passport',
+      isActive: true,
+      expiryDate: new Date('2026-06-15T10:00:00Z'),
+      reminderLeadTime: '1w',
+      lastReminderSentAt: new Date('2026-06-08T10:00:00Z'),
+      user,
+    } as unknown as DocumentEntity;
+
+    findMock.mockResolvedValue([document]);
+
+    const stats = await processDocuments(mockEm);
+
+    expect(stats.sent).toBe(1);
+  });
+
+  it('should send monthly document reminders again in a new month inside a long expiry window', async () => {
+    vi.setSystemTime(new Date('2026-07-01T10:00:00Z'));
+
+    const user = {
+      name: 'John Doe',
+      email: 'john@example.com',
+      locale: 'en',
+    } as UserEntity;
+
+    const document = {
+      id: 'doc-monthly-repeat',
+      name: 'Passport',
+      type: 'passport',
+      isActive: true,
+      expiryDate: new Date('2026-07-15T10:00:00Z'),
+      reminderLeadTime: '2m',
+      reminderRepeat: 'monthly',
+      lastReminderSentAt: new Date('2026-06-20T10:00:00Z'),
+      user,
+    } as unknown as DocumentEntity;
+
+    findMock.mockResolvedValue([document]);
+
+    const stats = await processDocuments(mockEm);
+
+    expect(stats.sent).toBe(1);
+  });
+
+  it('should send one overdue document catch-up only when no current-window send exists', async () => {
+    vi.setSystemTime(new Date('2026-06-16T10:00:00Z'));
+
+    const user = {
+      name: 'John Doe',
+      email: 'john@example.com',
+      locale: 'en',
+    } as UserEntity;
+
+    const document = {
+      id: 'doc-overdue-catch-up',
+      name: 'Passport',
+      type: 'passport',
+      isActive: true,
+      expiryDate: new Date('2026-06-15T10:00:00Z'),
+      reminderLeadTime: '1w',
+      reminderRepeat: 'daily',
+      lastReminderSentAt: new Date('2026-06-01T10:00:00Z'),
+      user,
+    } as unknown as DocumentEntity;
+
+    findMock.mockResolvedValue([document]);
+
+    const stats = await processDocuments(mockEm);
+
+    expect(stats.sent).toBe(1);
+  });
+
+  it('should treat cross-domain document repeat values as none', async () => {
+    const user = {
+      name: 'John Doe',
+      email: 'john@example.com',
+      locale: 'en',
+    } as UserEntity;
+
+    user.defaultDocumentReminder = { leadTime: '1w', repeat: 'daily' };
+
+    const document = {
+      id: 'doc-invalid-repeat',
+      name: 'Passport',
+      type: 'passport',
+      isActive: true,
+      expiryDate: new Date('2026-06-15T10:00:00Z'),
+      reminderLeadTime: '1w',
+      reminderRepeat: 'once_daily',
+      lastReminderSentAt: new Date('2026-06-09T10:00:00Z'),
+      user,
+    } as unknown as DocumentEntity;
+
+    findMock.mockResolvedValue([document]);
+
+    const stats = await processDocuments(mockEm);
+
+    expect(stats.sent).toBe(0);
+    expect(persistMock).not.toHaveBeenCalled();
+  });
 });

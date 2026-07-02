@@ -92,7 +92,7 @@ interface CronStreamStats {
 | -------------------- | ------------------------------------ | --------------------------------- |
 | `expiryDate`         | Date                                 | Target date for expiry monitoring |
 | `reminderLeadTime`   | `1w`\|`2w`\|`3w`\|`1m`..`6m`         | When to start notifications       |
-| `reminderRepeat`     | `NONE`\|`DAILY`\|`WEEKLY`\|`MONTHLY` | Notification frequency            |
+| `reminderRepeat`     | `none`\|`daily`\|`weekly`\|`monthly` | Notification frequency            |
 | `lastReminderSentAt` | Date                                 | Idempotency tracking              |
 
 **Lead Time Mapping:**
@@ -106,7 +106,7 @@ interface CronStreamStats {
 | -------------------- | ----------------------------------- | ----------------------------- |
 | `nextBillingDate`    | Date                                | Next billing cycle date       |
 | `reminderLeadTime`   | Number (1-10)                       | Days before billing to notify |
-| `reminderRepeat`     | `NONE`\|`ONCE_DAILY`\|`TWICE_DAILY` | Notification frequency        |
+| `reminderRepeat`     | `none`\|`once_daily`\|`twice_daily` | Notification frequency        |
 | `lastReminderSentAt` | Date                                | Idempotency tracking          |
 
 ### Reminder (Manual)
@@ -115,9 +115,9 @@ interface CronStreamStats {
 | -------------------- | --------------------------------------------------- | ------------------------------------------ |
 | `dueDate`            | Date                                                | Target reminder date                       |
 | `reminderLeadTime`   | Number                                              | Days before to start notifications         |
-| `reminderRepeat`     | `NONE`\|`DAILY`\|`TWICE_DAILY`\|`WEEKLY`\|`MONTHLY` | Frequency                                  |
+| `reminderRepeat`     | `none`\|`once_daily`\|`twice_daily`\|`daily`\|`weekly`\|`monthly` | Frequency                                  |
 | `lastReminderSentAt` | Date                                                | Idempotency tracking                       |
-| `notifyVia`          | `APP`\|`EMAIL`\|`WEBHOOK`                           | Delivery channel                           |
+| `notifyVia`          | `app`\|`email`\|`webhook`                           | Delivery channel                           |
 | `webhookUrl`         | String                                              | Optional custom webhook                    |
 | `entityType`         | `manual`                                            | Always "manual" for user-created reminders |
 
@@ -132,10 +132,11 @@ interface CronStreamStats {
 ```
 For each active document with expiryDate:
   1. Calculate dangerZoneStart = expiryDate - leadTimeDays
-  2. Check if now >= dangerZoneStart (in danger zone)
-  3. Check if lastSentAt < dangerZoneStart (not sent for this cycle)
-  4. If both true → send notification
-  5. Apply repeat logic for subsequent notifications
+  2. Skip if now is before dangerZoneStart
+  3. Resolve repeat = document.reminderRepeat ?? user.defaultDocumentReminder.repeat ?? 'none'
+  4. Normalize repeat to document values: 'none', 'daily', 'weekly', 'monthly'
+  5. Use repeat-aware eligibility with lastReminderSentAt
+  6. If eligible → create notifications for all configured channels and update lastReminderSentAt
 ```
 
 **Notification Priority:**
@@ -152,10 +153,11 @@ For each active document with expiryDate:
 ```
 For each active, non-archived subscription:
   1. Calculate dangerZoneStart = nextBillingDate - leadTimeDays
-  2. Check if now >= dangerZoneStart (in danger zone)
-  3. Check if lastSentAt < dangerZoneStart (not sent for this cycle)
-  4. If both true → send notification
-  5. Apply repeat logic for subsequent notifications
+  2. Skip if now is before dangerZoneStart
+  3. Resolve repeat = subscription.reminderRepeat ?? user.defaultSubscriptionReminder.repeat ?? 'none'
+  4. Normalize repeat to subscription values: 'none', 'once_daily', 'twice_daily'
+  5. Use repeat-aware eligibility with lastReminderSentAt
+  6. If eligible → create notifications for all configured channels and update lastReminderSentAt
 ```
 
 **Notification Priority:**
@@ -179,13 +181,19 @@ For each active, non-completed manual reminder:
 
 **Repeat Logic:**
 
-| Pattern       | Condition                                      |
-| ------------- | ---------------------------------------------- |
-| `NONE`        | Send once when entering lead time window       |
-| `DAILY`       | Send if different calendar day since last sent |
-| `TWICE_DAILY` | Send if different day OR (now=PM and last=AM)  |
-| `WEEKLY`      | Send if different ISO week (Monday start)      |
-| `MONTHLY`     | Send if different calendar month               |
+Document and subscription cron processors share the same repeat eligibility gate. This gate controls all delivery channels produced by those processors: in-app, email, webhook, and Apprise.
+
+| Pattern                  | Condition                                      |
+| ------------------------ | ---------------------------------------------- |
+| `none`                   | Send once per lead-time window                 |
+| `daily` / `once_daily`   | Send if different calendar day since last sent |
+| `twice_daily`            | Send if different day OR now is PM and last was AM |
+| `weekly`                 | Send if different ISO week (Monday start)      |
+| `monthly`                | Send if different calendar month               |
+
+Document repeat accepts only `none`, `daily`, `weekly`, and `monthly`. Subscription repeat accepts only `none`, `once_daily`, and `twice_daily`. Unknown values and values from the wrong domain are treated as `none`.
+
+The target calendar date is still inside the notification window. After the target calendar date, cron sends one catch-up notification only when nothing was sent during the current window. Once any notification has been sent in that window, overdue document/subscription notifications do not keep repeating for the same cycle.
 
 ---
 
@@ -263,22 +271,34 @@ entity.lastReminderSentAt = new Date();
 await em.flush();
 ```
 
-### Danger Zone Check
+### Repeat-Aware Eligibility
 
 ```typescript
-function shouldNotify(entity): boolean {
-  const targetDate = entity.expiryDate || entity.nextBillingDate;
-  const dangerZoneStart = subDays(targetDate, leadTimeDays);
+function shouldSendRepeatNotification({ now, targetDate, windowStart, lastSent, repeat }) {
+  if (now < windowStart) return false;
 
-  // Must be in danger zone
-  if (!isAfter(new Date(), dangerZoneStart)) return false;
+  const sentInCurrentWindow = lastSent && lastSent >= windowStart;
+  const afterTargetCalendarDate = now > targetDate && !isSameDay(now, targetDate);
 
-  // Must not have sent for this cycle
-  if (entity.lastReminderSentAt && isAfter(entity.lastReminderSentAt, dangerZoneStart)) {
-    return false;
+  if (afterTargetCalendarDate) {
+    return !sentInCurrentWindow;
   }
 
-  return true;
+  if (!sentInCurrentWindow) return true;
+
+  switch (repeat) {
+    case 'none':
+      return false;
+    case 'daily':
+    case 'once_daily':
+      return !isSameDay(now, lastSent);
+    case 'twice_daily':
+      return !isSameDay(now, lastSent) || (isPM(now) && isAM(lastSent));
+    case 'weekly':
+      return !isSameISOWeek(now, lastSent);
+    case 'monthly':
+      return !isSameMonth(now, lastSent);
+  }
 }
 ```
 
@@ -358,11 +378,11 @@ Users can set default notification preferences:
 ```typescript
 defaultSubscriptionReminder?: {
   leadTime: number;     // Days (1-10)
-  repeat: string;       // NONE | ONCE_DAILY | TWICE_DAILY
+  repeat: string;       // 'none' | 'once_daily' | 'twice_daily'
 };
 defaultDocumentReminder?: {
   leadTime: string;     // 1w | 2w | ... | 6m
-  repeat: string;       // NONE | DAILY | WEEKLY | MONTHLY
+  repeat: string;       // 'none' | 'daily' | 'weekly' | 'monthly'
 };
 ```
 

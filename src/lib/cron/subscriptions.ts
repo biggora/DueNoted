@@ -7,6 +7,7 @@ import { sendEmail, isEmailConfiguredAsync } from '@/lib/email';
 import { getReminderEmailTemplate } from '@/app/email-templates/reminder';
 import { sendAppriseNotification } from '@/lib/apprise';
 import { createSubscriptionWebhookPayload, resolveWebhookConfig, sendWebhook } from '@/lib/webhook';
+import { normalizeSubscriptionRepeat, shouldSendRepeatNotification } from './repeat';
 
 const DEFAULT_LEAD_TIME = 7;
 
@@ -45,12 +46,19 @@ export async function processSubscriptions(em: EntityManager): Promise<CronStrea
           continue;
         }
 
-        // Condition 2: Idempotency - Have we sent it for THIS cycle?
-        // If lastSent is strictly AFTER windowStart, we consider it done for this window.
-        const lastSent = sub.lastReminderSentAt;
-        const alreadySentForThisCycle = lastSent && isAfter(lastSent, windowStart);
+        const repeat = normalizeSubscriptionRepeat(
+          sub.reminderRepeat ?? sub.user.defaultSubscriptionReminder?.repeat
+        );
 
-        if (alreadySentForThisCycle) {
+        if (
+          !shouldSendRepeatNotification({
+            now,
+            targetDate,
+            windowStart,
+            lastSent: sub.lastReminderSentAt,
+            repeat,
+          })
+        ) {
           continue;
         }
 

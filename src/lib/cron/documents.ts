@@ -9,6 +9,7 @@ import { getDocumentLeadTimeDays, DocumentReminderLeadTime } from '@/config/remi
 import { sendAppriseNotification } from '@/lib/apprise';
 import { t } from '@/lib/i18n';
 import { createDocumentWebhookPayload, resolveWebhookConfig, sendWebhook } from '@/lib/webhook';
+import { normalizeDocumentRepeat, shouldSendRepeatNotification } from './repeat';
 
 const DEFAULT_LEAD_TIME_DAYS = 7;
 
@@ -45,12 +46,19 @@ export async function processDocuments(em: EntityManager): Promise<CronStreamSta
           continue;
         }
 
-        // Condition 2: Idempotency - Have we sent it for THIS cycle?
-        // If lastSent is strictly AFTER windowStart, we consider it done for this window.
-        const lastSent = doc.lastReminderSentAt;
-        const alreadySentForThisCycle = lastSent && isAfter(lastSent, windowStart);
+        const repeat = normalizeDocumentRepeat(
+          doc.reminderRepeat ?? doc.user.defaultDocumentReminder?.repeat
+        );
 
-        if (alreadySentForThisCycle) {
+        if (
+          !shouldSendRepeatNotification({
+            now,
+            targetDate,
+            windowStart,
+            lastSent: doc.lastReminderSentAt,
+            repeat,
+          })
+        ) {
           continue;
         }
 
