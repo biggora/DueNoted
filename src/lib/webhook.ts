@@ -260,7 +260,33 @@ export function createSubscriptionWebhookPayload(data: {
   currency?: string;
   nextBillingDate?: Date;
   daysUntil?: number;
+  categoryName?: string;
+  url?: string;
 }): WebhookPayload {
+  const formattedNextBillingDate = data.nextBillingDate
+    ? format(data.nextBillingDate, 'dd.MM.yyyy')
+    : undefined;
+
+  const contentLines = [`Subscription ${data.action}: ${data.name}`];
+
+  if (formattedNextBillingDate) {
+    contentLines.push(`Date: ${formattedNextBillingDate}`);
+  }
+
+  if (data.categoryName) {
+    contentLines.push(`Category: ${data.categoryName}`);
+  }
+
+  if (data.amount !== undefined) {
+    contentLines.push(`Amount: ${data.amount}${data.currency ? ` ${data.currency}` : ''}`);
+  } else {
+    contentLines.push('Amount: Unknown');
+  }
+
+  if (data.url) {
+    contentLines.push(`Link: ${data.url}`);
+  }
+
   return {
     event: 'subscription',
     timestamp: new Date().toISOString(),
@@ -271,8 +297,11 @@ export function createSubscriptionWebhookPayload(data: {
       amount: data.amount,
       currency: data.currency,
       nextBillingDate: data.nextBillingDate?.toISOString(),
+      formattedNextBillingDate,
       daysUntil: data.daysUntil,
-      content: `Subscription ${data.action}: ${data.name}`,
+      categoryName: data.categoryName,
+      url: data.url,
+      content: contentLines.join('\n'),
     },
   };
 }

@@ -175,18 +175,29 @@ describe('webhook', () => {
       expect(payload.data.content).toContain('**Title**');
     });
 
-    it('should create valid subscription payload', () => {
+    it('should create valid subscription payload for payment due reminders with message details', () => {
       const payload = createSubscriptionWebhookPayload({
         action: 'payment_due',
-        subscriptionId: 'sub_123',
-        name: 'Netflix',
-        amount: 9.99,
-        currency: 'USD',
+        subscriptionId: 'sub_hetzner',
+        name: 'Hetzner VPS',
+        amount: 4.99,
+        currency: 'EUR',
+        nextBillingDate: new Date('2026-06-12T10:00:00Z'),
+        categoryName: 'Infrastructure',
+        url: 'https://console.hetzner.cloud/projects/123',
       });
 
       expect(payload.event).toBe('subscription');
       expect(payload.data.action).toBe('payment_due');
-      expect(payload.data.name).toBe('Netflix');
+      expect(payload.data.name).toBe('Hetzner VPS');
+      expect(payload.data.categoryName).toBe('Infrastructure');
+      expect(payload.data.url).toBe('https://console.hetzner.cloud/projects/123');
+      expect(payload.data.formattedNextBillingDate).toBe('12.06.2026');
+      expect(payload.data.content).toContain('Subscription payment_due: Hetzner VPS');
+      expect(payload.data.content).toContain('Date: 12.06.2026');
+      expect(payload.data.content).toContain('Category: Infrastructure');
+      expect(payload.data.content).toContain('Amount: 4.99 EUR');
+      expect(payload.data.content).toContain('Link: https://console.hetzner.cloud/projects/123');
     });
 
     it('should create valid document payload', () => {

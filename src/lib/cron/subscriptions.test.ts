@@ -229,6 +229,8 @@ describe('processSubscriptions', () => {
       name: 'Netflix',
       amount: 9.99,
       currency: 'USD',
+      url: 'https://console.hetzner.cloud/projects/123',
+      category: { name: 'Infrastructure' },
       isActive: true,
       isArchived: false,
       nextBillingDate: nextBilling,
@@ -251,6 +253,8 @@ describe('processSubscriptions', () => {
       currency: 'USD',
       nextBillingDate: nextBilling,
       daysUntil: 2,
+      categoryName: 'Infrastructure',
+      url: 'https://console.hetzner.cloud/projects/123',
     });
     expect(sendWebhook).toHaveBeenCalledWith(
       expect.objectContaining({

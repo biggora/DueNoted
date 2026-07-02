@@ -21,7 +21,7 @@ export async function processSubscriptions(em: EntityManager): Promise<CronStrea
         isActive: true,
         isArchived: false,
       },
-      { populate: ['user'] }
+      { populate: ['user', 'category'] }
     );
 
     const now = new Date();
@@ -111,6 +111,8 @@ export async function processSubscriptions(em: EntityManager): Promise<CronStrea
             currency: sub.currency,
             nextBillingDate: targetDate,
             daysUntil,
+            categoryName: sub.category?.name,
+            url: sub.url,
           });
 
           await sendWebhook(payload, webhookConfig);
