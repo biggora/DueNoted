@@ -24,7 +24,7 @@ Add the following to your Claude Desktop configuration file:
     "duenoted": {
       "url": "https://your-duenoted-instance.com/api/mcp",
       "headers": {
-        "x-api-key": "sk_your_api_key_here"
+        "x-api-key": "sk_your_key"
       }
     }
   }
@@ -37,9 +37,9 @@ For local development:
 {
   "mcpServers": {
     "duenoted": {
-      "url": "http://localhost:3000/api/mcp",
+      "url": "http://localhost:3100/api/mcp",
       "headers": {
-        "x-api-key": "sk_your_api_key_here"
+        "x-api-key": "sk_your_key"
       }
     }
   }
@@ -142,7 +142,7 @@ The MCP Server respects your API key permissions:
 
 - **URL:** `/api/mcp`
 - **Methods:** `GET`, `POST`, `DELETE`
-- **Authentication:** Bearer token via `x-api-key` header
+- **Authentication:** Send your API key in the `x-api-key` header
 
 ---
 
@@ -159,6 +159,10 @@ The MCP Server respects your API key permissions:
 - Check that your DueNoted instance is running
 - Verify the URL in your config matches your instance URL
 - Check network/firewall settings
+
+### `405 Method Not Allowed` on an SSE probe
+
+Some streamable HTTP clients probe the endpoint with `GET` and `Accept: text/event-stream`. DueNoted does not support standalone SSE on `/api/mcp`, so this request intentionally returns `405 Method Not Allowed` with `Allow: POST, DELETE`. Continue using POST JSON-RPC requests.
 
 ### Tools not appearing in Claude
 
@@ -182,10 +186,10 @@ For local development, you can test the MCP server using curl:
 
 ```bash
 # Get server info
-curl -H "x-api-key: sk_your_key" http://localhost:3000/api/mcp
+curl -H "x-api-key: sk_your_key" http://localhost:3100/api/mcp
 
 # Initialize connection
-curl -X POST http://localhost:3000/api/mcp \
+curl -X POST http://localhost:3100/api/mcp \
   -H "x-api-key: sk_your_key" \
   -H "Content-Type: application/json" \
   -d '{
@@ -198,8 +202,17 @@ curl -X POST http://localhost:3000/api/mcp \
     "id": 1
   }'
 
+# Send initialized notification (returns HTTP 202 with an empty body)
+curl -i -X POST http://localhost:3100/api/mcp \
+  -H "x-api-key: sk_your_key" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "jsonrpc": "2.0",
+    "method": "notifications/initialized"
+  }'
+
 # List available tools
-curl -X POST http://localhost:3000/api/mcp \
+curl -X POST http://localhost:3100/api/mcp \
   -H "x-api-key: sk_your_key" \
   -H "Content-Type: application/json" \
   -d '{
@@ -207,6 +220,11 @@ curl -X POST http://localhost:3000/api/mcp \
     "method": "tools/list",
     "id": 2
   }'
+
+# SSE probe example (returns HTTP 405 and Allow: POST, DELETE)
+curl -i http://localhost:3100/api/mcp \
+  -H "x-api-key: sk_your_key" \
+  -H "Accept: text/event-stream"
 ```
 
 ---
