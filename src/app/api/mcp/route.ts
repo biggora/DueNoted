@@ -9,7 +9,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { canWrite, hasMcpScope, type McpScope, validateMcpAuth } from '@/lib/mcp/auth';
-import { extractSessionId, closeSession } from '@/lib/mcp/transport';
+import { closeSession } from '@/lib/mcp/transport';
 import {
   getMcpServerInfo,
   invokeMcpMethod,
@@ -115,8 +115,7 @@ export const POST = async function (req: NextRequest) {
     return createErrorResponse(undefined, -32600, 'Invalid JSON-RPC request', 400);
   }
 
-  const sessionId =
-    extractSessionId(req as unknown as import('http').IncomingMessage) || body.sessionId;
+  const sessionId = req.headers.get('mcp-session-id') || body.sessionId;
 
   logger.info({
     msg: 'MCP request received',
@@ -134,8 +133,7 @@ export const POST = async function (req: NextRequest) {
         break;
       case 'initialized':
       case 'notifications/initialized':
-        result = {};
-        break;
+        return new NextResponse(null, { status: 202 });
       case 'tools/list': {
         const toolListResult = await invokeMcpMethod(body, auth, sessionId);
         result =
@@ -225,6 +223,15 @@ export const POST = async function (req: NextRequest) {
 };
 
 export const GET = async function (req: NextRequest) {
+  if (req.headers.get('accept')?.includes('text/event-stream')) {
+    return new NextResponse(null, {
+      status: 405,
+      headers: {
+        Allow: 'POST, DELETE',
+      },
+    });
+  }
+
   const auth = await validateMcpAuth(req);
   if (!auth) {
     return NextResponse.json(
@@ -249,7 +256,7 @@ export const DELETE = async function (req: NextRequest) {
     return createErrorResponse(undefined, -32001, 'Invalid or missing MCP credentials', 401);
   }
 
-  const sessionId = extractSessionId(req as unknown as import('http').IncomingMessage);
+  const sessionId = req.headers.get('mcp-session-id');
   if (sessionId) {
     closeSession(sessionId);
     logger.info({

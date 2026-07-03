@@ -41,10 +41,24 @@ test.beforeAll(async () => {
 });
 
 test.describe('MCP API', () => {
-  test('GET /api/mcp should return 401 without authentication', async ({ apiClient }) => {
+  test('GET /api/mcp should return 401 without authentication for standard requests', async ({
+    apiClient,
+  }) => {
     const response = await apiClient.get('/api/mcp');
 
     expect(response.status()).toBe(401);
+  });
+
+  test('GET /api/mcp should reject SSE handshake without authentication challenge', async ({
+    apiClient,
+  }) => {
+    const response = await apiClient.get('/api/mcp', {
+      headers: { Accept: 'text/event-stream' },
+    });
+
+    expect(response.status()).toBe(405);
+    expect(response.headers()['allow']).toContain('POST');
+    expect(response.headers()['allow']).toContain('DELETE');
   });
 
   test('GET /api/mcp health check returns MCP metadata with authentication', async ({
@@ -89,7 +103,7 @@ test.describe('MCP API', () => {
       },
     });
 
-    expect(initializeResponse.ok()).toBeTruthy();
+    expect(initializeResponse.status()).toBe(200);
     const initializeBody = await initializeResponse.json();
     expect(initializeBody).toMatchObject({
       jsonrpc: '2.0',
@@ -106,6 +120,17 @@ test.describe('MCP API', () => {
         },
       },
     });
+
+    const initializedResponse = await apiClient.post('/api/mcp', {
+      headers: commonHeaders,
+      data: {
+        jsonrpc: '2.0',
+        method: 'notifications/initialized',
+      },
+    });
+
+    expect(initializedResponse.status()).toBe(202);
+    expect(await initializedResponse.text()).toBe('');
 
     const toolsResponse = await apiClient.post('/api/mcp', {
       headers: commonHeaders,
