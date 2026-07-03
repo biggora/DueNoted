@@ -66,8 +66,8 @@ export default function DocumentDetailsPage() {
     const payload: Partial<Document> = {
       ...values,
       type: values.type as DocumentType,
-      issueDate: values.issueDate?.toISOString(),
-      expiryDate: values.expiryDate.toISOString(),
+      issueDate: values.issueDate ? format(values.issueDate, 'yyyy-MM-dd') : undefined,
+      expiryDate: format(values.expiryDate, 'yyyy-MM-dd'),
     };
     const updated = await updateDocument(id, payload);
     if (updated) {

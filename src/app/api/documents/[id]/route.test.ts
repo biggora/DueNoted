@@ -13,6 +13,7 @@ describe('/api/documents/[id]', () => {
   const mockEM = {
     findOne: vi.fn(),
     flush: vi.fn(),
+    nativeDelete: vi.fn(),
     remove: vi.fn(() => ({ flush: mockDeleteFlush })),
   };
 

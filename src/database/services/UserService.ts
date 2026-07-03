@@ -1,5 +1,13 @@
 import { NotFoundError, ValidationError } from '@/lib/errors';
 import { UserEntity, UserRole } from '@/entities/User.entity';
+import { SubscriptionEntity } from '@/entities/Subscription.entity';
+import { DocumentEntity } from '@/entities/Document.entity';
+import { ReminderEntity } from '@/entities/Reminder.entity';
+import { NotificationEntity } from '@/entities/Notification.entity';
+import { RefreshTokenEntity } from '@/entities/RefreshToken.entity';
+import { ApiKeyEntity } from '@/entities/ApiKey.entity';
+import { UserIdentityEntity } from '@/entities/UserIdentity.entity';
+import { PasswordResetTokenEntity } from '@/entities/PasswordResetToken.entity';
 import { hashPassword } from '@/lib/password';
 import { BaseService } from '@/database/services/BaseService';
 import { PaginationParams } from '@/database/repositories/BaseRepository';
@@ -83,13 +91,28 @@ export class UserService extends BaseService {
   }
 
   /**
-   * Delete user
+   * Delete user and all owned child rows in a single transaction.
+   *
+   * Child tables have NOT NULL FKs to user with no ON DELETE action, so they
+   * must be removed before the user to avoid foreign key constraint violations.
    */
   async deleteUser(id: string): Promise<void> {
-    const repos = await this.getRepositories();
+    // Ensure the user exists (throws NotFoundError otherwise)
+    await this.getUserById(id);
 
-    const user = await this.getUserById(id);
-    await repos.user.delete(user);
+    await this.db.transaction(async (tem) => {
+      // Delete children before the parent, respecting FK dependencies.
+      await tem.nativeDelete(NotificationEntity, { user: id });
+      await tem.nativeDelete(ReminderEntity, { user: id });
+      await tem.nativeDelete(SubscriptionEntity, { user: id });
+      await tem.nativeDelete(DocumentEntity, { user: id });
+      await tem.nativeDelete(RefreshTokenEntity, { user: id });
+      await tem.nativeDelete(ApiKeyEntity, { user: id });
+      await tem.nativeDelete(UserIdentityEntity, { user: id });
+      await tem.nativeDelete(PasswordResetTokenEntity, { user: id });
+
+      await tem.nativeDelete(UserEntity, { id });
+    });
   }
 
   /**

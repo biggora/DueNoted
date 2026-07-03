@@ -54,5 +54,21 @@ export class ReminderService extends BaseService {
     });
   }
 
-  // Additional methods can be added as needed
+  /**
+   * Delete all reminders linked to a given entity (subscription/document) for a user.
+   *
+   * Reminders reference their source entity via loose `entityType` + `entityId`
+   * strings (no FK), so deleting the source entity leaves orphaned reminders that
+   * the cron keeps firing. Call this from the entity's DELETE handler to clean them up.
+   *
+   * @returns The number of reminders deleted.
+   */
+  async deleteByEntity(entityType: string, entityId: string, userId: string): Promise<number> {
+    const em = await this.db.getEntityManager();
+    return em.nativeDelete(ReminderEntity, {
+      entityType: entityType as ReminderEntity['entityType'],
+      entityId,
+      user: userId,
+    });
+  }
 }

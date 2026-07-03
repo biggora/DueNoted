@@ -17,6 +17,7 @@ describe('/api/subscriptions', () => {
   const mockEM = {
     findAndCount: vi.fn(),
     find: vi.fn(),
+    findOne: vi.fn(),
     create: vi.fn(),
     getReference: vi.fn((entity, id) => ({ entity, id })),
     persist: vi.fn(),
@@ -207,6 +208,86 @@ describe('/api/subscriptions', () => {
         isArchived: false,
       });
       expect(mockEM.persist).not.toHaveBeenCalled();
+      expect(mockEM.flush).toHaveBeenCalled();
+    });
+
+    it('should reject a categoryId owned by another user (IDOR)', async () => {
+      (headers as Mock).mockResolvedValue({
+        get: vi.fn((name: string) => (name === 'x-user-id' ? 'user-1' : null)),
+      });
+      mockEM.findOne.mockResolvedValue({
+        id: '550e8400-e29b-41d4-a716-446655440000',
+        isSystem: false,
+        user: { id: 'other-user' },
+      });
+
+      const request = new Request('http://localhost/api/subscriptions', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: 'Spotify',
+          amount: 9.99,
+          currency: 'USD',
+          billingCycle: 'monthly',
+          startDate: '2027-01-01T00:00:00.000Z',
+          categoryId: '550e8400-e29b-41d4-a716-446655440000',
+        }),
+      });
+
+      const response = await POST(request, { params: Promise.resolve({}) });
+
+      expect(response.status).toBe(403);
+      expect(mockEM.flush).not.toHaveBeenCalled();
+    });
+
+    it('should reject a categoryId that does not exist', async () => {
+      (headers as Mock).mockResolvedValue({
+        get: vi.fn((name: string) => (name === 'x-user-id' ? 'user-1' : null)),
+      });
+      mockEM.findOne.mockResolvedValue(null);
+
+      const request = new Request('http://localhost/api/subscriptions', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: 'Spotify',
+          amount: 9.99,
+          currency: 'USD',
+          billingCycle: 'monthly',
+          startDate: '2027-01-01T00:00:00.000Z',
+          categoryId: '550e8400-e29b-41d4-a716-446655440000',
+        }),
+      });
+
+      const response = await POST(request, { params: Promise.resolve({}) });
+
+      expect(response.status).toBe(404);
+    });
+
+    it('should accept a system category', async () => {
+      (headers as Mock).mockResolvedValue({
+        get: vi.fn((name: string) => (name === 'x-user-id' ? 'user-1' : null)),
+      });
+      mockEM.findOne.mockResolvedValue({
+        id: '550e8400-e29b-41d4-a716-446655440000',
+        isSystem: true,
+        user: undefined,
+      });
+      mockEM.create.mockImplementation((_entity, data) => ({ id: 'new-id', ...data }));
+
+      const request = new Request('http://localhost/api/subscriptions', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: 'Spotify',
+          amount: 9.99,
+          currency: 'USD',
+          billingCycle: 'monthly',
+          startDate: '2027-01-01T00:00:00.000Z',
+          categoryId: '550e8400-e29b-41d4-a716-446655440000',
+        }),
+      });
+
+      const response = await POST(request, { params: Promise.resolve({}) });
+
+      expect(response.status).toBe(201);
       expect(mockEM.flush).toHaveBeenCalled();
     });
   });

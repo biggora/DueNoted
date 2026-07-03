@@ -179,8 +179,9 @@ export const POST = apiHandler(async (req: Request) => {
     updatedAt: new Date(),
   });
 
+  // Atomically persist the revocation of the old token and the new token
+  // in a single flush so rotation cannot leave the store in a partial state.
   em.persist(storedToken);
-  await em.flush();
   em.persist(newRefreshTokenEntity);
   await em.flush();
 

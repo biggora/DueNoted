@@ -67,9 +67,9 @@ export const POST = apiHandler(async (req) => {
 
   // Execute Streams in Parallel
   const [subscriptions, documents, reminders] = await Promise.all([
-    processSubscriptions(em),
-    processDocuments(em),
-    processReminders(em),
+    processSubscriptions(em.fork()),
+    processDocuments(em.fork()),
+    processReminders(em.fork()),
   ]);
 
   const result: CronResult = {

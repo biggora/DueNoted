@@ -79,6 +79,11 @@ export async function processSubscriptions(em: EntityManager): Promise<CronStrea
           updatedAt: new Date(),
         });
 
+        // Track attempted external channels and how many failed, so we can
+        // skip "sent" bookkeeping only when every attempted channel failed.
+        let attemptedChannels = 0;
+        let failedChannels = 0;
+
         // Send Email
         const emailConfigured = await isEmailConfiguredAsync();
         if (emailConfigured) {
@@ -90,12 +95,14 @@ export async function processSubscriptions(em: EntityManager): Promise<CronStrea
             targetDate: format(targetDate, 'dd.MM.yyyy'),
           });
 
-          await sendEmail({
+          attemptedChannels++;
+          const emailSent = await sendEmail({
             to: sub.user.email,
             subject: emailTemplate.subject,
             html: emailTemplate.html,
             text: emailTemplate.text,
           });
+          if (!emailSent) failedChannels++;
         }
 
         const webhookConfig = await resolveWebhookConfig(
@@ -115,7 +122,9 @@ export async function processSubscriptions(em: EntityManager): Promise<CronStrea
             url: sub.url,
           });
 
-          await sendWebhook(payload, webhookConfig);
+          attemptedChannels++;
+          const result = await sendWebhook(payload, webhookConfig);
+          if (!result.success) failedChannels++;
         }
 
         // Send Apprise
@@ -128,6 +137,14 @@ export async function processSubscriptions(em: EntityManager): Promise<CronStrea
               ? 'warning'
               : 'info'
         );
+
+        // If external channels were attempted and every one failed, record an
+        // error and skip "sent" bookkeeping so it is retried on the next run.
+        if (attemptedChannels > 0 && failedChannels === attemptedChannels) {
+          stats.errors++;
+          stats.details?.push(`Sub ${sub.id}: all notification channels failed`);
+          continue;
+        }
 
         // Update State
         sub.lastReminderSentAt = now;

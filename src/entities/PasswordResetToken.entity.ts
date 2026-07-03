@@ -14,7 +14,7 @@ export const PasswordResetTokenSchema = new EntitySchema<PasswordResetTokenEntit
   tableName: 'password_reset_token',
   properties: {
     ...BaseProperties,
-    token: { type: 'string' },
+    token: { type: 'string', index: true },
     expiresAt: { type: 'datetime' },
     used: { type: 'boolean', default: false },
     user: { kind: 'm:1', entity: () => UserEntity },

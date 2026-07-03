@@ -112,4 +112,50 @@ describe('POST /api/import', () => {
     const response = await POST(request, { params: Promise.resolve({}) });
     expect(response.status).toBe(400);
   });
+
+  it('should skip invalid subscription rows and report a summary', async () => {
+    const jsonData = JSON.stringify({
+      version: '1.0',
+      subscriptions: [
+        {
+          name: 'Netflix',
+          amount: 15.99,
+          currency: 'USD',
+          billingCycle: 'monthly',
+          startDate: '2026-01-01',
+        },
+        {
+          // Missing required name and a date source -> should be skipped
+          amount: 5,
+          currency: 'USD',
+          billingCycle: 'monthly',
+        },
+      ],
+    });
+
+    const request = createMockRequest(jsonData, 'json');
+    const response = await POST(request, { params: Promise.resolve({}) });
+    const data = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(data.imported).toBe(1);
+    expect(data.skipped).toBe(1);
+    expect(mockEM.commit).toHaveBeenCalled();
+  });
+
+  it('should skip CSV subscription rows with invalid dates', async () => {
+    const csv = [
+      'Name,Amount,Currency,Billing Cycle,Start Date,Next Billing Date,Active',
+      'Good,9.99,USD,monthly,2026-01-01,2026-02-01,true',
+      'BadDate,9.99,USD,monthly,not-a-date,also-bad,true',
+    ].join('\n');
+
+    const request = createMockRequest(csv, 'csv-subscriptions');
+    const response = await POST(request, { params: Promise.resolve({}) });
+    const data = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(data.imported).toBe(1);
+    expect(data.skipped).toBe(1);
+  });
 });

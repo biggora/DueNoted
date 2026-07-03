@@ -116,6 +116,13 @@ async function authenticateWithRefreshToken(refreshToken?: string): Promise<{
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // Strip any client-supplied identity headers so they can never be forwarded
+  // to the backend. Only this middleware may set them (on the authenticated path).
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.delete('x-user-id');
+  requestHeaders.delete('x-user-role');
+
   logger.info({ msg: 'Incoming Request', method: request.method, url: pathname });
 
   // Rate Limiting for Auth Routes
@@ -151,12 +158,12 @@ export async function proxy(request: NextRequest) {
   const isProtectedApiRoute = PROTECTED_API_ROUTES.some((route) => pathname.startsWith(route));
 
   if (!isProtectedRoute && !isProtectedApiRoute) {
-    return NextResponse.next();
+    return NextResponse.next({ request: { headers: requestHeaders } });
   }
 
   // Allow API Keys to bypass JWT check (validation happens in API route)
   if (request.headers.get('x-api-key')) {
-    return NextResponse.next();
+    return NextResponse.next({ request: { headers: requestHeaders } });
   }
 
   const token =
@@ -270,7 +277,6 @@ export async function proxy(request: NextRequest) {
   }
 
   // Pass user info to backend
-  const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-user-id', payload.userId);
   requestHeaders.set('x-user-role', payload.role);
 

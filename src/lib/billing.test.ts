@@ -63,6 +63,31 @@ describe('billing', () => {
       const nextDate = calculateNextBillingDate(startDate, 'monthly', fixedDate);
       expect(nextDate).toEqual(fixedDate);
     });
+
+    it('should not drift for month-end monthly anchors', () => {
+      // Anchor on Jan 31; computing from the original anchor keeps the 31st
+      // where the target month allows it (March), rather than drifting to Feb 28.
+      const startDate = startOfDay(new Date(2026, 0, 31)); // Jan 31, 2026
+      const from = startOfDay(new Date(2026, 2, 1)); // Mar 1, 2026
+      const nextDate = calculateNextBillingDate(startDate, 'monthly', from);
+      expect(nextDate).toEqual(startOfDay(new Date(2026, 2, 31))); // Mar 31, 2026
+    });
+
+    it('should handle yearly leap-year anchors (Feb 29)', () => {
+      // Anchor on Feb 29, 2024 (leap year). One year later is a non-leap year,
+      // so date-fns clamps to Feb 28, 2025.
+      const startDate = startOfDay(new Date(2024, 1, 29)); // Feb 29, 2024
+      const from = startOfDay(new Date(2025, 0, 1)); // Jan 1, 2025
+      const nextDate = calculateNextBillingDate(startDate, 'yearly', from);
+      expect(nextDate).toEqual(startOfDay(new Date(2025, 1, 28))); // Feb 28, 2025
+    });
+
+    it('should throw on an invalid billing cycle instead of looping forever', () => {
+      const startDate = addDays(today, -10);
+      expect(() =>
+        calculateNextBillingDate(startDate, 'fortnightly' as unknown as 'daily', today)
+      ).toThrow(/invalid billing cycle/i);
+    });
   });
 
   describe('formatAmount', () => {

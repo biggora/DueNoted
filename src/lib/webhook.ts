@@ -126,6 +126,7 @@ export async function sendWebhook(
       method: 'POST',
       headers,
       body,
+      signal: AbortSignal.timeout(10000),
     });
 
     const responseTime = Date.now() - startTime;

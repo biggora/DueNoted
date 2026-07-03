@@ -4,10 +4,12 @@ import { getEM } from '@/lib/db';
 import { SubscriptionEntity } from '@/entities/Subscription.entity';
 import { CategoryEntity } from '@/entities/Category.entity';
 import { apiHandler } from '@/lib/api-wrapper';
-import { createSubscriptionSchema } from '@/lib/validation';
+import { createSubscriptionSchema, paginationSchema, validateQuery } from '@/lib/validation';
 import { calculateNextBillingDate } from '@/lib/billing';
-import { NEXT_BILLING_DATE, ITEMS_PER_PAGE } from '@/lib/constants';
+import { NEXT_BILLING_DATE } from '@/lib/constants';
 import { getAuthenticatedUserWithScope } from '@/lib/auth-helpers';
+import { NotFoundError, ForbiddenError } from '@/lib/errors';
+import type { EntityManager } from '@mikro-orm/core';
 
 const METADATA_HEADER = 'Agent metadata:';
 const DATE_ONLY_TIME_SUFFIX = 'T12:00:00.000Z';
@@ -68,6 +70,24 @@ function resolveSubscriptionDates(input: SubscriptionInput): {
     nextBillingDate:
       explicitNextBillingDate ?? calculateNextBillingDate(startDate, input.billingCycle),
   };
+}
+
+async function resolveOwnedCategory(
+  em: EntityManager,
+  categoryId: string,
+  userId: string
+): Promise<CategoryEntity> {
+  const category = await em.findOne(CategoryEntity, { id: categoryId });
+
+  if (!category) {
+    throw new NotFoundError('Category not found');
+  }
+
+  if (!category.isSystem && category.user?.id !== userId) {
+    throw new ForbiddenError();
+  }
+
+  return category;
 }
 
 function toApiSubscription(subscription: SubscriptionEntity) {
@@ -253,9 +273,8 @@ export const GET = apiHandler(async (req: Request) => {
   const userId = user.id;
 
   const { searchParams } = new URL(req.url);
-  const page = parseInt(searchParams.get('page') || '1');
-  const limit = parseInt(searchParams.get('limit') || ITEMS_PER_PAGE.toString());
-  const search = searchParams.get('search') || '';
+  const { page, limit, search: searchParam } = validateQuery(paginationSchema, searchParams);
+  const search = searchParam || '';
   const categoryId = searchParams.get('categoryId');
   const status = searchParams.get('status');
   const archived = searchParams.get('archived');
@@ -363,7 +382,11 @@ export const POST = apiHandler(async (req: Request) => {
     existingSubscription.updatedAt = new Date();
 
     if (normalizedData.categoryId) {
-      existingSubscription.category = em.getReference(CategoryEntity, normalizedData.categoryId);
+      existingSubscription.category = await resolveOwnedCategory(
+        em,
+        normalizedData.categoryId,
+        userId
+      );
     } else if (normalizedData.categoryId === null) {
       existingSubscription.category = undefined;
     }
@@ -397,7 +420,7 @@ export const POST = apiHandler(async (req: Request) => {
   } as unknown as SubscriptionEntity);
 
   if (normalizedData.categoryId) {
-    subscription.category = em.getReference(CategoryEntity, normalizedData.categoryId);
+    subscription.category = await resolveOwnedCategory(em, normalizedData.categoryId, userId);
   } else if (normalizedData.categoryId === null) {
     subscription.category = undefined;
   }

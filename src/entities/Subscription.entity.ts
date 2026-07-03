@@ -66,6 +66,7 @@ export class SubscriptionEntity extends BaseEntity {
 export const SubscriptionSchema = new EntitySchema<SubscriptionEntity>({
   class: SubscriptionEntity,
   tableName: 'subscription',
+  indexes: [{ properties: ['user', 'nextBillingDate'] }],
   properties: {
     ...BaseProperties,
     isActive: { type: 'boolean', default: true },

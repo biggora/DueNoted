@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
 import { SubscriptionEntity } from '@/entities/Subscription.entity';
 import { CategoryEntity } from '@/entities/Category.entity';
+import { ReminderEntity } from '@/entities/Reminder.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { updateSubscriptionSchema } from '@/lib/validation';
 import { calculateNextBillingDate } from '@/lib/billing';
@@ -157,7 +158,17 @@ export const PATCH = apiHandler(
       if (categoryId === null) {
         subscription.category = undefined;
       } else {
-        subscription.category = em.getReference(CategoryEntity, categoryId);
+        const category = await em.findOne(CategoryEntity, { id: categoryId });
+
+        if (!category) {
+          throw new NotFoundError('Category not found');
+        }
+
+        if (!category.isSystem && category.user?.id !== userId) {
+          throw new ForbiddenError();
+        }
+
+        subscription.category = category;
       }
     }
 
@@ -225,6 +236,11 @@ export const DELETE = apiHandler(
       throw new ForbiddenError();
     }
 
+    await em.nativeDelete(ReminderEntity, {
+      entityType: 'subscription',
+      entityId: id,
+      user: userId,
+    });
     await em.remove(subscription).flush();
 
     return NextResponse.json({

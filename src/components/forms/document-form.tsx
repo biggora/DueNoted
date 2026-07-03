@@ -496,8 +496,10 @@ export function DocumentForm({ initialValues, onSubmit, onCancel, isLoading }: D
               {t('actions.cancel')}
             </Button>
           )}
-          <Button type="submit" disabled={isLoading}>
-            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          <Button type="submit" disabled={isLoading || form.formState.isSubmitting}>
+            {(isLoading || form.formState.isSubmitting) && (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            )}
             {initialValues?.id ? t('actions.save') : t('actions.add')}
           </Button>
         </div>

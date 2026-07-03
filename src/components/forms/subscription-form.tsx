@@ -49,7 +49,10 @@ const formSchema = z.object({
   name: z.string().min(1, 'Name is required'),
   description: z.string().optional(),
   categoryId: z.string().uuid().optional().nullable(),
-  amount: z.string().min(1, 'Amount is required'),
+  amount: z
+    .string()
+    .min(1, 'Amount is required')
+    .regex(/^\d+([.,]\d{1,2})?$/, 'Enter a valid amount (e.g. 9.99)'),
   currency: z.string().min(1, 'Currency is required'),
   billingCycle: z.enum([
     BillingCycles.DAILY,
@@ -69,9 +72,15 @@ const formSchema = z.object({
 
 export type SubscriptionFormValues = z.infer<typeof formSchema>;
 
+/** Metadata about which fields the user actually changed. */
+export interface SubscriptionFormMeta {
+  /** True when the user changed the "Next Payment" date field. */
+  dateChanged: boolean;
+}
+
 interface SubscriptionFormProps {
   initialValues?: Partial<Subscription> | null;
-  onSubmit: (values: SubscriptionFormValues) => Promise<void>;
+  onSubmit: (values: SubscriptionFormValues, meta: SubscriptionFormMeta) => Promise<void>;
   onCancel?: () => void;
   isLoading?: boolean;
 }
@@ -105,10 +114,16 @@ export function SubscriptionForm({
       amount: initialValues?.amount?.toString() || '',
       currency: initialValues?.currency || user?.currency || DEFAULT_CURRENCY,
       billingCycle: initialValues?.billingCycle || BillingCycles.MONTHLY,
-      startDate: initialValues?.startDate
-        ? new Date(initialValues.startDate)
-        : initialValues?.nextBillingDate
+      // In EDIT mode the "Next Payment" field reflects the (possibly advanced)
+      // nextBillingDate; in CREATE mode it falls back to startDate / today.
+      startDate: initialValues?.id
+        ? initialValues?.nextBillingDate
           ? new Date(initialValues.nextBillingDate)
+          : initialValues?.startDate
+            ? new Date(initialValues.startDate)
+            : new Date()
+        : initialValues?.startDate
+          ? new Date(initialValues.startDate)
           : new Date(),
       isActive: initialValues?.isActive ?? true,
       url: initialValues?.url || '',
@@ -133,10 +148,16 @@ export function SubscriptionForm({
         amount: initialValues.amount?.toString() || '',
         currency: initialValues.currency || user?.currency || DEFAULT_CURRENCY,
         billingCycle: initialValues.billingCycle || BillingCycles.MONTHLY,
-        startDate: initialValues.startDate
-          ? new Date(initialValues.startDate)
-          : initialValues.nextBillingDate
+        // In EDIT mode the "Next Payment" field reflects the (possibly advanced)
+        // nextBillingDate; in CREATE mode it falls back to startDate / today.
+        startDate: initialValues.id
+          ? initialValues.nextBillingDate
             ? new Date(initialValues.nextBillingDate)
+            : initialValues.startDate
+              ? new Date(initialValues.startDate)
+              : new Date()
+          : initialValues.startDate
+            ? new Date(initialValues.startDate)
             : new Date(),
         isActive: initialValues.isActive ?? true,
         url: initialValues.url || '',
@@ -164,7 +185,7 @@ export function SubscriptionForm({
   }, [initialValues, reminderDefaults, form, user?.currency]);
 
   const handleFormSubmit = async (values: SubscriptionFormValues) => {
-    await onSubmit(values);
+    await onSubmit(values, { dateChanged: Boolean(form.formState.dirtyFields.startDate) });
   };
 
   const handleAmountChange = (
@@ -452,8 +473,10 @@ export function SubscriptionForm({
               {t('actions.cancel')}
             </Button>
           )}
-          <Button type="submit" disabled={isLoading}>
-            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          <Button type="submit" disabled={isLoading || form.formState.isSubmitting}>
+            {(isLoading || form.formState.isSubmitting) && (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            )}
             {initialValues?.id ? t('actions.save') : t('actions.add')}
           </Button>
         </div>

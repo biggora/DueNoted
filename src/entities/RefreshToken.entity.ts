@@ -15,7 +15,7 @@ export const RefreshTokenSchema = new EntitySchema<RefreshTokenEntity>({
   tableName: 'refresh_token',
   properties: {
     ...BaseProperties,
-    tokenHash: { type: 'string' },
+    tokenHash: { type: 'string', index: true },
     user: { kind: 'm:1', entity: () => UserEntity },
     expiresAt: { type: 'datetime' },
     revoked: { type: 'boolean', default: false },

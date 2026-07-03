@@ -14,7 +14,11 @@ import { useAuth } from '@/hooks/use-auth';
 import { getCurrencySymbol } from '@/config/currency';
 import { SubscriptionForm } from '@/components/forms/subscription-form';
 import { FormModal } from '@/components/shared/form-modal';
-import type { SubscriptionFormValues } from '@/components/forms/subscription-form';
+import type {
+  SubscriptionFormValues,
+  SubscriptionFormMeta,
+} from '@/components/forms/subscription-form';
+import { format } from 'date-fns';
 import { SubscriptionCard } from '@/components/shared/subscription-card';
 import {
   Select,
@@ -110,16 +114,22 @@ export function SubscriptionsContent() {
     setIsFormOpen(true);
   };
 
-  const handleSubmit = async (values: SubscriptionFormValues) => {
+  const handleSubmit = async (values: SubscriptionFormValues, meta: SubscriptionFormMeta) => {
+    const { startDate, ...rest } = values;
     const payload: Partial<Subscription> = {
-      ...values,
+      ...rest,
       amount: parseFloat(values.amount),
-      startDate: values.startDate.toISOString(),
     };
     if (editingSubscription) {
+      // Only submit the date when the user actually changed it, so an
+      // advanced billing date (e.g. from "Mark as Paid") is not reverted.
+      if (meta.dateChanged) {
+        payload.startDate = format(startDate, 'yyyy-MM-dd');
+      }
       const result = await updateSubscription(editingSubscription.id, payload);
       if (result) setIsFormOpen(false);
     } else {
+      payload.startDate = format(startDate, 'yyyy-MM-dd');
       const result = await createSubscription(payload);
       if (result) setIsFormOpen(false);
     }

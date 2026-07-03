@@ -39,6 +39,7 @@ export class ReminderEntity extends BaseEntity {
 export const ReminderSchema = new EntitySchema<ReminderEntity>({
   class: ReminderEntity,
   tableName: 'reminder',
+  indexes: [{ properties: ['user', 'dueDate'] }],
   properties: {
     ...BaseProperties,
     isActive: { type: 'boolean', default: true },

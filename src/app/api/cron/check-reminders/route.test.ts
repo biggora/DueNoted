@@ -11,7 +11,8 @@ vi.mock('@/lib/cron/documents');
 vi.mock('@/lib/cron/reminders');
 
 describe('POST /api/cron/check-reminders', () => {
-  const mockEM = {};
+  const mockForkedEM = {};
+  const mockEM = { fork: vi.fn(() => mockForkedEM) };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -38,9 +39,9 @@ describe('POST /api/cron/check-reminders', () => {
     expect(data.data.subscriptions).toEqual(mockSubscriptionsResult);
     expect(data.data.documents).toEqual(mockDocumentsResult);
     expect(data.data.reminders).toEqual(mockRemindersResult);
-    expect(processSubscriptions).toHaveBeenCalledWith(mockEM);
-    expect(processDocuments).toHaveBeenCalledWith(mockEM);
-    expect(processReminders).toHaveBeenCalledWith(mockEM);
+    expect(processSubscriptions).toHaveBeenCalledWith(mockForkedEM);
+    expect(processDocuments).toHaveBeenCalledWith(mockForkedEM);
+    expect(processReminders).toHaveBeenCalledWith(mockForkedEM);
   });
 
   it('should return 401 without valid auth', async () => {

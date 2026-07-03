@@ -5,7 +5,11 @@ import { DocumentEntity } from '@/entities/Document.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { headers } from 'next/headers';
 import { AuthError, ValidationError } from '@/lib/errors';
-import { format } from 'date-fns';
+import { format, isValid } from 'date-fns';
+
+function formatDate(date: Date | null | undefined): string {
+  return date && isValid(date) ? format(date, 'yyyy-MM-dd') : '';
+}
 
 function toCSV(
   headers: string[],
@@ -94,8 +98,8 @@ export const GET = apiHandler(async (req: Request) => {
         item.amount,
         item.currency,
         item.billingCycle,
-        format(item.startDate, 'yyyy-MM-dd'),
-        format(item.nextBillingDate, 'yyyy-MM-dd'),
+        formatDate(item.startDate),
+        formatDate(item.nextBillingDate),
         item.category?.name || '',
         item.url,
         item.notes,
@@ -112,8 +116,8 @@ export const GET = apiHandler(async (req: Request) => {
         item.name,
         item.type === 'custom' ? item.customType : item.type,
         item.documentNumber,
-        item.issueDate ? format(item.issueDate, 'yyyy-MM-dd') : '',
-        format(item.expiryDate, 'yyyy-MM-dd'),
+        formatDate(item.issueDate),
+        formatDate(item.expiryDate),
         item.issuingAuthority,
         item.notes,
       ])

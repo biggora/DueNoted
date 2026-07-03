@@ -2,10 +2,31 @@ import { SignJWT, jwtVerify, decodeProtectedHeader } from 'jose';
 import { randomUUID } from 'crypto';
 
 // JWT Configuration
+const TEST_JWT_SECRET = 'test-secret-at-least-32-characters-long-for-hs256';
+
+/**
+ * Resolves the JWT secret. In test mode a fixed secret is allowed so the suite
+ * can run without configuration. Outside tests the secret must be provided via
+ * JWT_SECRET and be at least 32 characters long, otherwise we fail fast.
+ */
+function resolveJWTSecret(): string {
+  if (process.env.NODE_ENV === 'test') {
+    return process.env.JWT_SECRET || TEST_JWT_SECRET;
+  }
+
+  const secret = process.env.JWT_SECRET;
+  if (!secret || secret.length < 32) {
+    throw new Error(
+      'JWT_SECRET environment variable is required and must be at least 32 characters long.'
+    );
+  }
+  return secret;
+}
+
+const JWT_SECRET = resolveJWTSecret();
+
 const getJWTConfig = () => ({
-  secret: new TextEncoder().encode(
-    process.env.JWT_SECRET || 'test-secret-at-least-32-characters-long-for-hs256'
-  ),
+  secret: new TextEncoder().encode(JWT_SECRET),
   issuer: process.env.JWT_ISSUER || 'duenoted',
   audience: process.env.JWT_AUDIENCE || 'duenoted-api',
 });

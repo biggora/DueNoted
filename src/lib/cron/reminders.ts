@@ -148,6 +148,10 @@ export async function processReminders(em: EntityManager): Promise<CronStreamSta
           updatedAt: new Date(),
         });
 
+        // Track delivery success for the selected channel so we don't mark
+        // the reminder as sent when its primary channel failed.
+        let channelFailed = false;
+
         // 2. Email
         if (reminder.notifyVia === NotifyVia.EMAIL) {
           const emailConfigured = await isEmailConfiguredAsync();
@@ -163,12 +167,20 @@ export async function processReminders(em: EntityManager): Promise<CronStreamSta
             // HACK: template defaults to Document/Subscription labels.
             // Ideally we update template, but for now reuse.
 
-            await sendEmail({
+            const emailSent = await sendEmail({
               to: reminder.user.email,
               subject: emailTemplate.subject,
               html: emailTemplate.html,
               text: emailTemplate.text,
             });
+
+            if (!emailSent) {
+              channelFailed = true;
+              logger.error(
+                { reminderId: reminder.id },
+                'Failed to send reminder email'
+              );
+            }
           }
         }
 
@@ -184,14 +196,20 @@ export async function processReminders(em: EntityManager): Promise<CronStreamSta
           };
 
           if (reminder.webhookUrl) {
-            const payload = {
-              ...webhookData,
-              content: `**${title}**\n${message}\nDate: ${format(targetDate, 'dd.MM.yyyy')}`,
-            };
-            await fetch(reminder.webhookUrl, {
-              method: 'POST',
-              body: JSON.stringify(payload),
-            }).catch((err) => logger.error({ err }, 'Failed to send webhook'));
+            const payload = createReminderWebhookPayload(webhookData);
+            const result = await sendWebhook(payload, {
+              enabled: true,
+              url: reminder.webhookUrl,
+              events: ['reminder'],
+            });
+
+            if (!result.success) {
+              channelFailed = true;
+              logger.error(
+                { reminderId: reminder.id, err: result.error },
+                'Failed to send reminder webhook'
+              );
+            }
           } else {
             const webhookConfig = await resolveWebhookConfig(
               'reminder',
@@ -200,7 +218,15 @@ export async function processReminders(em: EntityManager): Promise<CronStreamSta
 
             if (webhookConfig) {
               const payload = createReminderWebhookPayload(webhookData);
-              await sendWebhook(payload, webhookConfig);
+              const result = await sendWebhook(payload, webhookConfig);
+
+              if (!result.success) {
+                channelFailed = true;
+                logger.error(
+                  { reminderId: reminder.id, err: result.error },
+                  'Failed to send reminder webhook'
+                );
+              }
             }
           }
         }
@@ -215,6 +241,14 @@ export async function processReminders(em: EntityManager): Promise<CronStreamSta
               ? 'warning'
               : 'info'
         );
+
+        if (channelFailed) {
+          // Primary channel failed: record an error and skip "sent" bookkeeping
+          // so the reminder is retried on the next run.
+          stats.errors++;
+          stats.details?.push(`Reminder ${reminder.id}: primary channel delivery failed`);
+          continue;
+        }
 
         // Update State
         reminder.lastReminderSentAt = new Date();

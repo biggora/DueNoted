@@ -28,6 +28,7 @@ import { DataView } from '@/components/shared/data-view';
 import { StatCardsSkeleton } from '@/components/shared/skeletons';
 import { useLocale } from '@/providers/locale-provider';
 import { ITEMS_PER_PAGE } from '@/lib/constants';
+import { format } from 'date-fns';
 
 export function DocumentsContent() {
   const { t } = useLocale();
@@ -92,8 +93,8 @@ export function DocumentsContent() {
     const payload: Partial<Document> = {
       ...values,
       type: values.type as DocumentType,
-      issueDate: values.issueDate?.toISOString(),
-      expiryDate: values.expiryDate.toISOString(),
+      issueDate: values.issueDate ? format(values.issueDate, 'yyyy-MM-dd') : undefined,
+      expiryDate: format(values.expiryDate, 'yyyy-MM-dd'),
     };
     if (editingDocument) {
       const success = await updateDocument(editingDocument.id, payload);

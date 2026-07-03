@@ -54,6 +54,23 @@ describe('processReminders webhook delivery', () => {
     vi.resetAllMocks();
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-06-10T10:00:00Z'));
+    // Re-establish default mock return values cleared by resetAllMocks.
+    (sendWebhook as ReturnType<typeof vi.fn>).mockResolvedValue({
+      success: true,
+      statusCode: 200,
+      responseTime: 10,
+    });
+    (resolveWebhookConfig as ReturnType<typeof vi.fn>).mockResolvedValue({
+      enabled: true,
+      url: 'https://hooks.example.com/reminders',
+      secret: 'secret',
+      events: ['reminder'],
+    });
+    (createReminderWebhookPayload as ReturnType<typeof vi.fn>).mockImplementation((data) => ({
+      event: 'reminder',
+      timestamp: '2026-06-10T10:00:00.000Z',
+      data,
+    }));
     global.fetch = vi.fn(() =>
       Promise.resolve({
         ok: true,
@@ -93,14 +110,52 @@ describe('processReminders webhook delivery', () => {
     const stats = await processReminders(mockEm);
 
     expect(stats.sent).toBe(1);
-    expect(global.fetch).toHaveBeenCalledWith(
-      'https://legacy.example.com/hook',
+    // The legacy webhookUrl is dispatched through sendWebhook with an ad-hoc
+    // config so it gets Content-Type headers, a timeout, and status checking.
+    expect(sendWebhook).toHaveBeenCalledWith(
+      expect.objectContaining({ event: 'reminder' }),
       expect.objectContaining({
-        method: 'POST',
+        enabled: true,
+        url: 'https://legacy.example.com/hook',
+        events: ['reminder'],
       })
     );
     expect(resolveWebhookConfig).not.toHaveBeenCalled();
-    expect(sendWebhook).not.toHaveBeenCalled();
+  });
+
+  it('should count a failed direct webhook as an error and not mark it sent', async () => {
+    (sendWebhook as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      success: false,
+      statusCode: 500,
+      error: 'HTTP 500: Internal Server Error',
+    });
+
+    const reminder = {
+      id: 'reminder-3',
+      isActive: true,
+      isCompleted: false,
+      title: 'Pay invoice',
+      dueDate: new Date('2026-06-10T10:00:00Z'),
+      notifyVia: NotifyVia.WEBHOOK,
+      entityType: 'manual',
+      reminderLeadTime: 0,
+      user: {
+        name: 'John Doe',
+        email: 'john@example.com',
+        notificationWebhook: undefined,
+      } as unknown as UserEntity,
+      webhookUrl: 'https://legacy.example.com/hook',
+      lastReminderSentAt: undefined,
+    } as ReminderEntity;
+
+    findMock.mockResolvedValue([reminder]);
+
+    const stats = await processReminders(mockEm);
+
+    expect(stats.sent).toBe(0);
+    expect(stats.errors).toBe(1);
+    expect(reminder.lastReminderSentAt).toBeUndefined();
+    expect(flushMock).not.toHaveBeenCalled();
   });
 
   it('should send reminder payloads through the resolved personal/global webhook config', async () => {

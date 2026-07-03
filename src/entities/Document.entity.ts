@@ -44,6 +44,7 @@ export class DocumentEntity extends BaseEntity {
 export const DocumentSchema = new EntitySchema<DocumentEntity>({
   class: DocumentEntity,
   tableName: 'document',
+  indexes: [{ properties: ['user', 'expiryDate'] }],
   properties: {
     ...BaseProperties,
     isActive: { type: 'boolean', default: true },

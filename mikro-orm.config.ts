@@ -18,6 +18,7 @@ import { UserIdentitySchema } from '@/entities/UserIdentity.entity';
 import { InitialSchema } from './migrations/InitialSchema';
 import { AddSubscriptionAmountUnknown } from './migrations/AddSubscriptionAmountUnknown';
 import { AddUserNotificationWebhook } from './migrations/AddUserNotificationWebhook';
+import { AddPerformanceIndexes } from './migrations/AddPerformanceIndexes';
 import { isProd } from '@/lib/env';
 
 export default defineConfig({
@@ -43,7 +44,12 @@ export default defineConfig({
   baseDir: process.cwd(),
   extensions: [Migrator, SeedManager],
   migrations: {
-    migrationsList: [InitialSchema, AddSubscriptionAmountUnknown, AddUserNotificationWebhook],
+    migrationsList: [
+      InitialSchema,
+      AddSubscriptionAmountUnknown,
+      AddUserNotificationWebhook,
+      AddPerformanceIndexes,
+    ],
   },
   seeder: {
     path: 'dist/seeders',

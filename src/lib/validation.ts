@@ -74,8 +74,16 @@ export const updateCategorySchema = z.object({
   icon: z.union([z.string().nullable(), z.literal('')]).optional(),
 });
 
+const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
 const dateSchema = z.preprocess((arg) => {
-  if (typeof arg === 'string' || arg instanceof Date) return new Date(arg);
+  if (typeof arg === 'string') {
+    // Parse date-only strings at noon UTC so the calendar date is preserved
+    // regardless of server/client timezone offset.
+    if (DATE_ONLY_PATTERN.test(arg)) return new Date(`${arg}T12:00:00Z`);
+    return new Date(arg);
+  }
+  if (arg instanceof Date) return new Date(arg);
   return arg;
 }, z.date());
 

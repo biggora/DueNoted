@@ -30,6 +30,7 @@ import { FormModal } from '@/components/shared/form-modal';
 import {
   SubscriptionForm,
   type SubscriptionFormValues,
+  type SubscriptionFormMeta,
 } from '@/components/forms/subscription-form';
 
 export default function SubscriptionDetails() {
@@ -72,15 +73,20 @@ export default function SubscriptionDetails() {
     void fetchSubscription();
   }, [fetchSubscription]);
 
-  const handleUpdate = async (values: SubscriptionFormValues) => {
+  const handleUpdate = async (values: SubscriptionFormValues, meta: SubscriptionFormMeta) => {
     setIsSubmitting(true);
 
     try {
+      const { startDate, ...rest } = values;
       const payload: Partial<Subscription> = {
-        ...values,
+        ...rest,
         amount: parseFloat(values.amount),
-        startDate: values.startDate.toISOString(),
       };
+      // Only submit the date when the user actually changed it, so an
+      // advanced billing date (e.g. from "Mark as Paid") is not reverted.
+      if (meta.dateChanged) {
+        payload.startDate = format(startDate, 'yyyy-MM-dd');
+      }
       const updated = await updateSubscription(id, payload);
 
       if (updated) {

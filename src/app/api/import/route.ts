@@ -8,8 +8,16 @@ import { UserEntity } from '@/entities/User.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { headers } from 'next/headers';
 import { AuthError, ValidationError } from '@/lib/errors';
+import {
+  createSubscriptionSchema,
+  createDocumentSchema,
+  createCategorySchema,
+} from '@/lib/validation';
+import { calculateNextBillingDate } from '@/lib/billing';
 import { parse } from 'csv-parse/sync';
 import { DEFAULT_CURRENCY } from '@/lib/constants';
+
+type ImportSummary = { imported: number; skipped: number };
 
 /**
  * @swagger
@@ -44,6 +52,10 @@ import { DEFAULT_CURRENCY } from '@/lib/constants';
  *                   type: boolean
  *                 message:
  *                   type: string
+ *                 imported:
+ *                   type: integer
+ *                 skipped:
+ *                   type: integer
  *       401:
  *         description: Unauthorized
  *       400:
@@ -72,99 +84,117 @@ export const POST = apiHandler(async (req: Request) => {
   const text = await file.text();
   const em = await getEM();
 
+  const summary: ImportSummary = { imported: 0, skipped: 0 };
+
   // Begin transaction
   await em.begin();
 
   try {
     if (type === 'json') {
+      let data: unknown;
       try {
-        const data = JSON.parse(text);
-
-        // Validate version or basic structure if needed
-        if (!data.version && !Array.isArray(data.subscriptions)) {
-          throw new ValidationError('Invalid JSON format');
-        }
-
-        // Import Categories first (as they are dependencies)
-        const categoryMap = new Map<string, CategoryEntity>();
-
-        if (data.categories && Array.isArray(data.categories)) {
-          for (const catData of data.categories) {
-            // Perform destructuring to remove ID and timestamps
-
-            const {
-              id: _id,
-              createdAt: _createdAt,
-              updatedAt: _updatedAt,
-              user: _user,
-              ...rest
-            } = catData;
-
-            const category = em.create(CategoryEntity, {
-              ...rest,
-              user: em.getReference(UserEntity, userId),
-              createdAt: new Date(),
-              updatedAt: new Date(),
-            });
-            em.persist(category);
-
-            if (catData.id) {
-              categoryMap.set(catData.id, category);
-            }
-          }
-        }
-
-        await em.flush(); // Flush to get IDs for categories
-
-        if (data.subscriptions && Array.isArray(data.subscriptions)) {
-          for (const subData of data.subscriptions) {
-            let category = null;
-            if (subData.category && categoryMap.has(subData.category)) {
-              category = categoryMap.get(subData.category);
-            }
-
-            const {
-              id: _id,
-              createdAt: _createdAt,
-              updatedAt: _updatedAt,
-              user: _user,
-              category: _category,
-              ...rest
-            } = subData;
-
-            const subscription = em.create(SubscriptionEntity, {
-              ...rest,
-              category: category || undefined,
-              user: em.getReference(UserEntity, userId),
-              createdAt: new Date(),
-              updatedAt: new Date(),
-            });
-            em.persist(subscription);
-          }
-        }
-
-        if (data.documents && Array.isArray(data.documents)) {
-          for (const docData of data.documents) {
-            const {
-              id: _id,
-              createdAt: _createdAt,
-              updatedAt: _updatedAt,
-              user: _user,
-              ...rest
-            } = docData;
-
-            const document = em.create(DocumentEntity, {
-              ...rest,
-              user: em.getReference(UserEntity, userId),
-              isActive: true,
-              createdAt: new Date(),
-              updatedAt: new Date(),
-            });
-            em.persist(document);
-          }
-        }
+        data = JSON.parse(text);
       } catch (e) {
         throw new ValidationError('Failed to parse JSON: ' + (e as Error).message);
+      }
+
+      const parsed = data as {
+        version?: string;
+        categories?: unknown[];
+        subscriptions?: unknown[];
+        documents?: unknown[];
+      };
+
+      // Validate version or basic structure if needed
+      if (!parsed.version && !Array.isArray(parsed.subscriptions)) {
+        throw new ValidationError('Invalid JSON format');
+      }
+
+      // Import Categories first (as they are dependencies)
+      const categoryMap = new Map<string, CategoryEntity>();
+
+      if (Array.isArray(parsed.categories)) {
+        for (const catData of parsed.categories) {
+          const result = createCategorySchema.safeParse(catData);
+          if (!result.success) {
+            summary.skipped += 1;
+            continue;
+          }
+
+          const category = em.create(CategoryEntity, {
+            ...result.data,
+            isSystem: false,
+            sortOrder: 0,
+            user: em.getReference(UserEntity, userId),
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          } as unknown as CategoryEntity);
+          em.persist(category);
+          summary.imported += 1;
+
+          const originalId = (catData as { id?: string }).id;
+          if (originalId) {
+            categoryMap.set(originalId, category);
+          }
+        }
+      }
+
+      await em.flush(); // Flush to get IDs for categories
+
+      if (Array.isArray(parsed.subscriptions)) {
+        for (const subData of parsed.subscriptions) {
+          const result = createSubscriptionSchema.safeParse(subData);
+          if (!result.success) {
+            summary.skipped += 1;
+            continue;
+          }
+
+          const originalCategory = (subData as { category?: string }).category;
+          const category =
+            originalCategory && categoryMap.has(originalCategory)
+              ? categoryMap.get(originalCategory)
+              : undefined;
+
+          const { categoryId: _categoryId, ...rest } = result.data;
+          const startDate = rest.startDate ?? rest.nextBillingDate!;
+          const nextBillingDate =
+            rest.nextBillingDate ?? calculateNextBillingDate(startDate, rest.billingCycle);
+
+          const subscription = em.create(SubscriptionEntity, {
+            ...rest,
+            amount: typeof rest.amount === 'number' ? rest.amount : 0,
+            amountUnknown: rest.amount === null || rest.amountUnknown === true,
+            startDate,
+            nextBillingDate,
+            category: category || undefined,
+            user: em.getReference(UserEntity, userId),
+            isArchived: false,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          } as unknown as SubscriptionEntity);
+          em.persist(subscription);
+          summary.imported += 1;
+        }
+      }
+
+      if (Array.isArray(parsed.documents)) {
+        for (const docData of parsed.documents) {
+          const result = createDocumentSchema.safeParse(docData);
+          if (!result.success) {
+            summary.skipped += 1;
+            continue;
+          }
+
+          const document = em.create(DocumentEntity, {
+            ...result.data,
+            user: em.getReference(UserEntity, userId),
+            isActive: true,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          } as unknown as DocumentEntity);
+          em.persist(document);
+          summary.imported += 1;
+        }
       }
     } else if (type === 'csv-subscriptions') {
       const records = parse(text, {
@@ -174,22 +204,44 @@ export const POST = apiHandler(async (req: Request) => {
       }) as Record<string, string>[];
 
       for (const record of records) {
-        const subscription = em.create(SubscriptionEntity, {
+        const rawAmount = record['Amount'];
+        const parsedAmount = rawAmount ? parseFloat(rawAmount) : NaN;
+        const hasAmount = Number.isFinite(parsedAmount) && parsedAmount > 0;
+
+        const result = createSubscriptionSchema.safeParse({
           name: record['Name'],
-          amount: parseFloat(record['Amount']) || 0,
+          amount: hasAmount ? parsedAmount : null,
+          amountUnknown: !hasAmount,
           currency: record['Currency'] || DEFAULT_CURRENCY,
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          billingCycle: (record['Billing Cycle']?.toLowerCase() || 'monthly') as any,
-          startDate: new Date(record['Start Date']),
-          nextBillingDate: new Date(record['Next Billing Date']),
-          url: record['URL'],
-          notes: record['Notes'],
+          billingCycle: record['Billing Cycle']?.toLowerCase() || 'monthly',
+          startDate: record['Start Date'] || undefined,
+          nextBillingDate: record['Next Billing Date'] || undefined,
+          url: record['URL'] || undefined,
+          notes: record['Notes'] || undefined,
           isActive: record['Active'] === 'true',
+        });
+
+        if (!result.success) {
+          summary.skipped += 1;
+          continue;
+        }
+
+        const { categoryId: _categoryId, ...rest } = result.data;
+        const startDate = rest.startDate ?? rest.nextBillingDate!;
+        const nextBillingDate =
+          rest.nextBillingDate ?? calculateNextBillingDate(startDate, rest.billingCycle);
+
+        const subscription = em.create(SubscriptionEntity, {
+          ...rest,
+          amount: typeof rest.amount === 'number' ? rest.amount : 0,
+          amountUnknown: rest.amount === null || rest.amountUnknown === true,
+          startDate,
+          nextBillingDate,
           user: em.getReference(UserEntity, userId),
           isArchived: false,
           createdAt: new Date(),
           updatedAt: new Date(),
-        });
+        } as unknown as SubscriptionEntity);
 
         if (record['Category']) {
           const catName = record['Category'];
@@ -216,6 +268,7 @@ export const POST = apiHandler(async (req: Request) => {
         }
 
         em.persist(subscription);
+        summary.imported += 1;
       }
     } else if (type === 'csv-documents') {
       const records = parse(text, {
@@ -225,28 +278,42 @@ export const POST = apiHandler(async (req: Request) => {
       }) as Record<string, string>[];
 
       for (const record of records) {
-        const document = em.create(DocumentEntity, {
+        const result = createDocumentSchema.safeParse({
           name: record['Name'],
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          type: (record['Type']?.toLowerCase() || 'custom') as any,
-          documentNumber: record['Number'],
-          issueDate: record['Issue Date'] ? new Date(record['Issue Date']) : null,
-          expiryDate: new Date(record['Expiry Date']),
-          issuingAuthority: record['Issuing Authority'],
-          notes: record['Notes'],
+          type: record['Type']?.toLowerCase() || 'custom',
+          documentNumber: record['Number'] || undefined,
+          issueDate: record['Issue Date'] || undefined,
+          expiryDate: record['Expiry Date'] || undefined,
+          issuingAuthority: record['Issuing Authority'] || undefined,
+          notes: record['Notes'] || undefined,
+        });
+
+        if (!result.success) {
+          summary.skipped += 1;
+          continue;
+        }
+
+        const document = em.create(DocumentEntity, {
+          ...result.data,
           user: em.getReference(UserEntity, userId),
           isActive: true,
           createdAt: new Date(),
           updatedAt: new Date(),
-        });
+        } as unknown as DocumentEntity);
         em.persist(document);
+        summary.imported += 1;
       }
     } else {
       throw new ValidationError('Unsupported import type');
     }
 
     await em.commit();
-    return NextResponse.json({ success: true, message: 'Import successful' });
+    return NextResponse.json({
+      success: true,
+      message: 'Import successful',
+      imported: summary.imported,
+      skipped: summary.skipped,
+    });
   } catch (error) {
     await em.rollback();
     throw error;

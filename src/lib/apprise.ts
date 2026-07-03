@@ -42,6 +42,7 @@ export async function sendAppriseNotification(
         'Content-Type': 'application/json',
       },
       body,
+      signal: AbortSignal.timeout(10000),
     });
 
     const responseTime = Date.now() - startTime;

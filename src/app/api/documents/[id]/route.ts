@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
 import { DocumentEntity } from '@/entities/Document.entity';
+import { ReminderEntity } from '@/entities/Reminder.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { updateDocumentSchema } from '@/lib/validation';
 import { headers } from 'next/headers';
@@ -192,6 +193,11 @@ export const DELETE = apiHandler(
       throw new NotFoundError('Document not found');
     }
 
+    await em.nativeDelete(ReminderEntity, {
+      entityType: 'document',
+      entityId: id,
+      user: userId as string,
+    });
     await em.remove(document).flush();
 
     return NextResponse.json({ success: true, message: 'Document deleted' });
