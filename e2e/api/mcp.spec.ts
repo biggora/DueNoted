@@ -4,6 +4,7 @@
  */
 
 import { test, expect } from '../lib/fixtures';
+import packageJson from '../../package.json';
 import { ApiKeyPermission } from '@/entities/ApiKey.entity';
 import { UserEntity, UserRole } from '@/entities/User.entity';
 import { generateApiKey } from '@/lib/api-key';
@@ -97,7 +98,7 @@ test.describe('MCP API', () => {
           capabilities: {},
           clientInfo: {
             name: 'playwright',
-            version: '1.0.0',
+            version: packageJson.version,
           },
         },
       },
@@ -111,7 +112,7 @@ test.describe('MCP API', () => {
       result: {
         serverInfo: {
           name: 'duenoted',
-          version: '1.0.0',
+          version: packageJson.version,
         },
         capabilities: {
           tools: {},

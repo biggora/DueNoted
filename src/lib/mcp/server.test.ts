@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import packageJson from '../../../package.json';
 import {
   getMcpServerInfo,
   invokeMcpMethod,
@@ -13,7 +14,7 @@ describe('MCP server helpers', () => {
     const info = getMcpServerInfo();
 
     expect(info.name).toBe('duenoted');
-    expect(info.version).toBe('1.0.0');
+    expect(info.version).toBe(packageJson.version);
     expect(info.protocolVersion).toBeTruthy();
     expect(info.capabilities).toMatchObject({
       tools: {},

@@ -76,6 +76,12 @@ export function CategoryChart() {
     return formatCurrency(value);
   };
 
+  const getTooltipNumber = (value: number | string | ReadonlyArray<number | string> | undefined) => {
+    const rawValue = Array.isArray(value) ? value[0] : value;
+    const numericValue = typeof rawValue === 'number' ? rawValue : Number(rawValue);
+
+    return Number.isFinite(numericValue) ? numericValue : 0;
+  };
   const totalMonthly = data.reduce((sum, item) => sum + item.monthlyTotal, 0);
 
   const getCategoryName = (item: CategoryStats) => {
@@ -102,11 +108,10 @@ export function CategoryChart() {
         ))}
       </Pie>
       <Tooltip
-        formatter={(
-          value: number | undefined,
-          _name: string | undefined,
-          props: { payload?: CategoryStats }
-        ) => [formatCurrency(value || 0), getCategoryName(props.payload as CategoryStats)]}
+        formatter={(value, _name, props) => [
+          formatCurrency(getTooltipNumber(value)),
+          getCategoryName(props.payload as CategoryStats),
+        ]}
         contentStyle={{
           backgroundColor: 'hsl(var(--card) / 0.95)',
           border: '1px solid hsl(var(--border))',
@@ -146,8 +151,8 @@ export function CategoryChart() {
         }}
       />
       <Tooltip
-        formatter={(value: number | undefined) => [
-          formatCurrency(value || 0),
+        formatter={(value) => [
+          formatCurrency(getTooltipNumber(value)),
           t('dashboard.monthly', 'Monthly'),
         ]}
         contentStyle={{
@@ -211,8 +216,8 @@ export function CategoryChart() {
         axisLine={{ stroke: 'hsl(var(--border))' }}
       />
       <Tooltip
-        formatter={(value: number | undefined) => [
-          formatCurrency(value || 0),
+        formatter={(value) => [
+          formatCurrency(getTooltipNumber(value)),
           t('dashboard.monthly', 'Monthly'),
         ]}
         contentStyle={{

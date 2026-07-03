@@ -10,6 +10,7 @@ import {
   SUPPORTED_PROTOCOL_VERSIONS,
 } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
+import packageJson from '../../../package.json';
 import type { McpAuthResult } from '@/lib/mcp/auth';
 import { APP_NAME } from '@/lib/constants';
 import { logger } from '@/lib/logger';
@@ -68,7 +69,7 @@ const FALLBACK_INPUT_SCHEMA = {
 
 const MCP_SERVER_CONFIG = {
   name: 'duenoted',
-  version: '1.0.0',
+  version: packageJson.version,
   description: `${APP_NAME} - Personal management SaaS for reminders, subscriptions, and documents`,
 } as const;
 
