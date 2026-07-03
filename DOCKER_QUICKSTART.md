@@ -63,13 +63,13 @@ docker-compose restart
 docker-compose up -d --build
 
 # Run migrations
-docker-compose exec app npm run db:migrate
+docker-compose exec app pnpm run db:migrate
 
 # Seed database
-docker-compose exec app npm run db:seed
+docker-compose exec app pnpm run db:seed
 
 # Reset database
-docker-compose exec app npm run db:reset
+docker-compose exec app pnpm run db:reset
 ```
 
 ## Health Check

@@ -4,15 +4,21 @@
 # 1. Base image
 FROM node:22-alpine AS base
 
+# Enable pnpm via corepack (bundled with Node 22).
+# PNPM_HOME/store is used as the content-addressable store and cache target.
+ENV PNPM_HOME="/pnpm"
+ENV PATH="$PNPM_HOME:$PATH"
+RUN corepack enable
+
 # Install dependencies only when needed
 FROM base AS deps
 # Check https://github.com/nodejs/docker-node/tree/b4117f9333da4138b03a546ec926ef50a31506c3#nodealpine to understand why libc6-compat might be needed.
 RUN apk add --no-cache libc6-compat openssl
 WORKDIR /app
 
-# Install dependencies based on the preferred package manager
-COPY package.json package-lock.json ./
-RUN npm install --frozen-lockfile
+# Install dependencies based on the pnpm lockfile
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
 
 # Rebuild the source code only when needed
 FROM base AS builder
@@ -25,8 +31,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # Provide a dummy JWT_SECRET for build time (will be overridden at runtime)
 ENV JWT_SECRET=build-time-fallback-do-not-use-in-production
 
-RUN npm install -g npm
-RUN npm run build
+RUN pnpm run build
 
 # Production image, copy all the files and run next
 FROM base AS runner
