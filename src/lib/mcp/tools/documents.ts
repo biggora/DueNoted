@@ -8,13 +8,20 @@ import { z } from 'zod';
 import { getEM } from '@/lib/db';
 import { DocumentEntity } from '@/entities/Document.entity';
 import { ReminderEntity, ReminderPriority, NotifyVia } from '@/entities/Reminder.entity';
-import { type DocumentType } from '@/config';
-import { getDocumentLeadTimeDays } from '@/config';
+import {
+  DocumentReminderRepeats,
+  getDocumentLeadTimeDays,
+  type DocumentReminderRepeat,
+  type DocumentType,
+} from '@/config';
 import { logger } from '@/lib/logger';
 import { NotFoundError, ValidationError } from '@/lib/errors';
 import { FilterQuery, QueryOrder } from '@mikro-orm/core';
 import { subDays } from 'date-fns';
 import { createStructuredToolResult, createToolAnnotations, getMcpContext } from './common';
+
+const DEFAULT_DOCUMENT_REMINDER_LEAD_TIME = '3m' as const;
+const DEFAULT_DOCUMENT_REMINDER_REPEAT: DocumentReminderRepeat = DocumentReminderRepeats.WEEKLY;
 
 export function registerDocumentTools(server: McpServer): void {
   /**
@@ -143,7 +150,8 @@ export function registerDocumentTools(server: McpServer): void {
     'create_document',
     {
       title: 'Create Document',
-      description: 'Create a new document with expiry tracking',
+      description:
+        'Create a new document with expiry tracking. Always set reminderLeadTime and reminderRepeat when creating a document; if the user did not specify them, use the defaults described in those fields.',
       annotations: createToolAnnotations({
         readOnly: false,
         destructive: false,
@@ -170,9 +178,15 @@ export function registerDocumentTools(server: McpServer): void {
         notes: z.string().optional().describe('Additional notes'),
         reminderLeadTime: z
           .enum(['1w', '2w', '3w', '1m', '2m', '3m', '4m', '5m', '6m'] as const)
-          .optional()
+          .default(DEFAULT_DOCUMENT_REMINDER_LEAD_TIME)
           .describe(
-            'When to remind before expiry (1w=1week, 2w=2weeks, 3w=3weeks, 1m=1month, etc.)'
+            'When to remind before expiry. Use 1w, 2w, 3w, 1m, 2m, 3m, 4m, 5m, or 6m. Default is 3m when the user does not specify a lead time.'
+          ),
+        reminderRepeat: z
+          .enum(['none', 'daily', 'weekly', 'monthly'] as const)
+          .default(DEFAULT_DOCUMENT_REMINDER_REPEAT)
+          .describe(
+            'How often to repeat document expiry notifications after the lead-time window opens. Use weekly by default unless the user asks for none, daily, or monthly.'
           ),
       },
       outputSchema: {
@@ -191,10 +205,14 @@ export function registerDocumentTools(server: McpServer): void {
         url,
         notes,
         reminderLeadTime,
+        reminderRepeat,
       },
       extra
     ) => {
       const { userId } = getMcpContext(extra);
+      const effectiveReminderLeadTime =
+        reminderLeadTime ?? DEFAULT_DOCUMENT_REMINDER_LEAD_TIME;
+      const effectiveReminderRepeat = reminderRepeat ?? DEFAULT_DOCUMENT_REMINDER_REPEAT;
 
       if (type === 'custom' && !customType) {
         throw new ValidationError('customType is required when type is "custom"');
@@ -213,7 +231,8 @@ export function registerDocumentTools(server: McpServer): void {
         issuingAuthority,
         url,
         notes,
-        reminderLeadTime,
+        reminderLeadTime: effectiveReminderLeadTime,
+        reminderRepeat: effectiveReminderRepeat,
         isActive: true,
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -222,9 +241,9 @@ export function registerDocumentTools(server: McpServer): void {
       await em.persist(document).flush();
 
       // Create reminder if reminderLeadTime is set
-      if (reminderLeadTime) {
+      if (effectiveReminderLeadTime) {
         const expiryDateObj = new Date(expiryDate);
-        const daysBefore = getDocumentLeadTimeDays(reminderLeadTime);
+        const daysBefore = getDocumentLeadTimeDays(effectiveReminderLeadTime);
         const dueDate = subDays(expiryDateObj, daysBefore);
 
         // Only create reminder if due date is in the future
@@ -244,6 +263,7 @@ export function registerDocumentTools(server: McpServer): void {
             notifyVia: NotifyVia.APP,
             isActive: true,
             reminderLeadTime: daysBefore,
+            reminderRepeat: effectiveReminderRepeat,
             createdAt: new Date(),
             updatedAt: new Date(),
           } as unknown as ReminderEntity);

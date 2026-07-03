@@ -13,6 +13,7 @@ import { getEM } from '@/lib/db';
 import { NotFoundError, ValidationError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
 import { calculateNextBillingDate } from '@/lib/billing';
+import { SubscriptionReminderRepeats } from '@/config';
 import { createSubscriptionSchema, updateSubscriptionSchema } from '@/lib/validation';
 import { createStructuredToolResult, createToolAnnotations, getMcpContext } from './common';
 
@@ -26,6 +27,8 @@ const BillingCycleSchema = z.enum([
 ]);
 
 const SubscriptionReminderRepeatSchema = z.enum(['none', 'once_daily', 'twice_daily']);
+const DEFAULT_SUBSCRIPTION_REMINDER_LEAD_TIME = 3;
+const DEFAULT_SUBSCRIPTION_REMINDER_REPEAT = SubscriptionReminderRepeats.ONCE_DAILY;
 
 const SubscriptionToolOutputSchema = {
   subscription: z.any(),
@@ -127,8 +130,8 @@ async function createSubscriptionForUser(
     description: normalizeOptionalString(input.description),
     url: normalizeOptionalString(input.url),
     notes: normalizeOptionalString(input.notes),
-    reminderLeadTime: input.reminderLeadTime ?? undefined,
-    reminderRepeat: input.reminderRepeat ?? undefined,
+    reminderLeadTime: input.reminderLeadTime ?? DEFAULT_SUBSCRIPTION_REMINDER_LEAD_TIME,
+    reminderRepeat: input.reminderRepeat ?? DEFAULT_SUBSCRIPTION_REMINDER_REPEAT,
     isActive: input.isActive ?? true,
     isArchived: false,
     createdAt: new Date(),
@@ -338,7 +341,8 @@ export function registerSubscriptionTools(server: McpServer): void {
     'create_subscription',
     {
       title: 'Create Subscription',
-      description: 'Create a new subscription for the authenticated user.',
+      description:
+        'Create a new subscription for the authenticated user. Before setting categoryId, call list_categories and pick the best semantic match by name, icon, and existing category purpose. Never invent category UUIDs. Always set reminderLeadTime and reminderRepeat; defaults are provided if the user does not specify them.',
       annotations: createToolAnnotations({
         readOnly: false,
         destructive: false,
@@ -350,7 +354,13 @@ export function registerSubscriptionTools(server: McpServer): void {
         currency: z.string().min(1).default('USD').describe('Currency code such as USD or EUR.'),
         billingCycle: BillingCycleSchema.describe('Billing frequency.'),
         startDate: z.string().datetime().describe('Start date as an ISO 8601 string.'),
-        categoryId: z.string().uuid().optional().describe('Optional category ID.'),
+        categoryId: z
+          .string()
+          .uuid()
+          .optional()
+          .describe(
+            'Category ID selected from list_categories. Choose the closest semantic match: entertainment/streaming/media for Netflix/Spotify/YouTube, software/SaaS/productivity for apps and cloud tools, utilities/telecom for phone/internet, finance for banking/insurance. Omit only when no listed category fits.'
+          ),
         description: z.string().optional().describe('Optional description.'),
         url: z.string().url().optional().describe('Optional management URL.'),
         notes: z.string().optional().describe('Optional notes.'),
@@ -361,10 +371,16 @@ export function registerSubscriptionTools(server: McpServer): void {
           .max(10)
           .nullable()
           .optional()
-          .describe('Optional reminder lead time in days.'),
+          .default(DEFAULT_SUBSCRIPTION_REMINDER_LEAD_TIME)
+          .describe(
+            'Reminder lead time in days, 1-10. In create mode this defaults to 3 when omitted; use null only in update mode to clear the field.'
+          ),
         reminderRepeat: SubscriptionReminderRepeatSchema.nullable()
           .optional()
-          .describe('Optional reminder repeat frequency.'),
+          .default(DEFAULT_SUBSCRIPTION_REMINDER_REPEAT)
+          .describe(
+            'Reminder repeat frequency. In create mode this defaults to once_daily when omitted; use none only when the user asks for no repeated reminders, and null only in update mode to clear the field.'
+          ),
         isActive: z
           .boolean()
           .optional()
@@ -406,7 +422,9 @@ export function registerSubscriptionTools(server: McpServer): void {
           .uuid()
           .nullable()
           .optional()
-          .describe('Updated category ID, or null to clear the category.'),
+          .describe(
+            'Updated category ID selected from list_categories, or null to clear the category. Do not invent category IDs.'
+          ),
         description: z.string().optional().describe('Updated description.'),
         url: z.string().url().optional().describe('Updated management URL.'),
         notes: z.string().optional().describe('Updated notes.'),
@@ -417,10 +435,10 @@ export function registerSubscriptionTools(server: McpServer): void {
           .max(10)
           .nullable()
           .optional()
-          .describe('Updated reminder lead time in days.'),
+          .describe('Updated reminder lead time in days, 1-10; null clears the reminder lead time.'),
         reminderRepeat: SubscriptionReminderRepeatSchema.nullable()
           .optional()
-          .describe('Updated reminder repeat frequency.'),
+          .describe('Updated reminder repeat frequency; null clears the repeat setting.'),
       },
       outputSchema: SubscriptionToolOutputSchema,
     },
@@ -527,7 +545,7 @@ export function registerSubscriptionTools(server: McpServer): void {
     {
       title: 'Create Or Update Subscription',
       description:
-        'Update by ID when provided; otherwise create or update the authenticated user subscription matched by exact case-insensitive name.',
+        'Update by ID when provided; otherwise create or update the authenticated user subscription matched by exact case-insensitive name. Before setting categoryId, call list_categories and pick the best semantic match by name, icon, and existing category purpose. Never invent category UUIDs.',
       annotations: createToolAnnotations({
         readOnly: false,
         destructive: false,
@@ -551,7 +569,9 @@ export function registerSubscriptionTools(server: McpServer): void {
           .uuid()
           .nullable()
           .optional()
-          .describe('Category ID, or null to clear the category on update.'),
+          .describe(
+            'Category ID selected from list_categories, or null to clear the category on update. In create mode, choose the closest semantic match from list_categories by name, icon, and purpose; never invent UUIDs.'
+          ),
         description: z.string().optional().describe('Optional description.'),
         url: z.string().url().optional().describe('Optional management URL.'),
         notes: z.string().optional().describe('Optional notes.'),
@@ -562,10 +582,14 @@ export function registerSubscriptionTools(server: McpServer): void {
           .max(10)
           .nullable()
           .optional()
-          .describe('Optional reminder lead time in days.'),
+          .describe(
+            'Reminder lead time in days, 1-10. In create mode this defaults to 3 when omitted; use null only in update mode to clear the field.'
+          ),
         reminderRepeat: SubscriptionReminderRepeatSchema.nullable()
           .optional()
-          .describe('Optional reminder repeat frequency.'),
+          .describe(
+            'Reminder repeat frequency. In create mode this defaults to once_daily when omitted; use none only when the user asks for no repeated reminders, and null only in update mode to clear the field.'
+          ),
         isActive: z.boolean().optional().describe('Whether the subscription is active.'),
       },
       outputSchema: {

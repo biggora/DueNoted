@@ -144,7 +144,8 @@ export function registerUtilityTools(server: McpServer): void {
     'list_categories',
     {
       title: 'List Categories',
-      description: 'List all categories for organizing subscriptions and other items',
+      description:
+        'List user and system categories for organizing subscriptions and other items. Use this tool as the source of valid categoryId values: choose the best semantic match by category name, icon, and purpose, and never invent UUIDs.',
       annotations: createToolAnnotations({ readOnly: true }),
       inputSchema: {},
       outputSchema: {
@@ -157,8 +158,8 @@ export function registerUtilityTools(server: McpServer): void {
       const em = await getEM();
       const categories = await em.find(
         CategoryEntity,
-        { user: userId },
-        { orderBy: { sortOrder: 'ASC' } }
+        { $or: [{ isSystem: true }, { user: userId }] } as FilterQuery<CategoryEntity>,
+        { orderBy: { sortOrder: 'ASC', name: 'ASC' } }
       );
 
       logger.info({ msg: 'MCP: list_categories', userId, count: categories.length });

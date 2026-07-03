@@ -10,11 +10,41 @@ import { registerSubscriptionTools } from '@/lib/mcp/tools/subscriptions';
 import { registerDocumentTools } from '@/lib/mcp/tools/documents';
 import { registerUtilityTools } from '@/lib/mcp/tools/utility';
 import { getEM } from '@/lib/db';
+import { CategoryEntity } from '@/entities/Category.entity';
 
 // Mock dependencies
 vi.mock('@/lib/db');
 vi.mock('@/lib/logger');
 vi.mock('@/database/services/SubscriptionService');
+
+type SafeParseSchema = {
+  description?: string;
+  safeParse: (value: unknown) => { success: boolean; data?: unknown };
+};
+
+type ToolConfig = {
+  description: string;
+  inputSchema: Record<string, SafeParseSchema>;
+};
+
+type ToolHandler = (args: unknown, extra: unknown) => Promise<unknown>;
+type RegisteredToolCall = [string, ToolConfig, ToolHandler];
+
+function getRegisteredTool(server: McpServer, name: string) {
+  const calls = vi.mocked(server.registerTool).mock.calls as unknown as RegisteredToolCall[];
+  const call = calls.find(([toolName]) => toolName === name);
+
+  expect(call).toBeDefined();
+
+  if (!call) {
+    throw new Error(`Tool ${name} was not registered`);
+  }
+
+  return {
+    config: call[1],
+    handler: call[2],
+  };
+}
 
 describe('MCP Reminder Tools', () => {
   let mockServer: McpServer;
@@ -145,6 +175,30 @@ describe('MCP Subscription Tools', () => {
     expect(toolNames).toContain('create_or_update_subscription');
     expect(toolNames).toContain('validate_subscription_payload');
   });
+
+  it('should guide create_subscription category selection through list_categories', () => {
+    const { config } = getRegisteredTool(mockServer, 'create_subscription');
+
+    expect(config.description).toContain('list_categories');
+  });
+
+  it('should default create_subscription reminder fields for omitted values', () => {
+    const { config } = getRegisteredTool(mockServer, 'create_subscription');
+
+    expect(config.inputSchema.reminderLeadTime.safeParse(undefined).data).toBe(3);
+    expect(config.inputSchema.reminderRepeat.safeParse(undefined).data).toBe('once_daily');
+  });
+
+  it('should guide create_or_update_subscription category selection and create-mode reminder defaults', () => {
+    const { config } = getRegisteredTool(mockServer, 'create_or_update_subscription');
+
+    expect(config.description).toContain('list_categories');
+    expect(config.description).toContain('create');
+    expect(config.inputSchema.reminderLeadTime.description).toContain('defaults to 3');
+    expect(config.inputSchema.reminderRepeat.description).toContain('defaults to once_daily');
+    expect(config.inputSchema.reminderLeadTime.safeParse(undefined).data).toBeUndefined();
+    expect(config.inputSchema.reminderRepeat.safeParse(undefined).data).toBeUndefined();
+  });
 });
 
 describe('MCP Document Tools', () => {
@@ -196,6 +250,21 @@ describe('MCP Document Tools', () => {
 
     expect(toolNames).toContain('create_document');
   });
+
+  it('should describe create_document reminder fields and defaults', () => {
+    const { config } = getRegisteredTool(mockServer, 'create_document');
+
+    expect(config.description).toContain('reminderLeadTime');
+    expect(config.description).toContain('reminderRepeat');
+    expect(config.description).toContain('defaults');
+  });
+
+  it('should default create_document reminder fields for omitted values', () => {
+    const { config } = getRegisteredTool(mockServer, 'create_document');
+
+    expect(config.inputSchema.reminderLeadTime.safeParse(undefined).data).toBe('3m');
+    expect(config.inputSchema.reminderRepeat.safeParse(undefined).data).toBe('weekly');
+  });
 });
 
 describe('MCP Utility Tools', () => {
@@ -246,6 +315,22 @@ describe('MCP Utility Tools', () => {
     const toolNames = calls.map((call) => call[0]);
 
     expect(toolNames).toContain('list_categories');
+  });
+
+  it('should query user and system categories with stable ordering', async () => {
+    const { handler } = getRegisteredTool(mockServer, 'list_categories');
+    const userId = 'user-123';
+    const orderBy = { sortOrder: 'ASC', name: 'ASC' };
+
+    mockEm.find.mockResolvedValueOnce([]);
+
+    await handler({}, { userId });
+
+    expect(mockEm.find).toHaveBeenCalledWith(
+      CategoryEntity,
+      { $or: [{ isSystem: true }, { user: userId }] },
+      { orderBy }
+    );
   });
 
   it('should register search tool', () => {
