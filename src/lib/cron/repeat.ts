@@ -1,4 +1,4 @@
-import { getHours, isAfter, isBefore, isSameDay, isSameMonth, isSameWeek } from 'date-fns';
+import { isAfter, isBefore } from 'date-fns';
 
 export type RepeatStrategy = 'none' | 'daily' | 'once_daily' | 'twice_daily' | 'weekly' | 'monthly';
 
@@ -30,8 +30,31 @@ function wasSentInWindow(lastSent: Date | null | undefined, windowStart: Date): 
   return Boolean(lastSent && !isBefore(lastSent, windowStart));
 }
 
+function isSameUTCDay(a: Date, b: Date): boolean {
+  return (
+    a.getUTCFullYear() === b.getUTCFullYear() &&
+    a.getUTCMonth() === b.getUTCMonth() &&
+    a.getUTCDate() === b.getUTCDate()
+  );
+}
+
+function isSameUTCMonth(a: Date, b: Date): boolean {
+  return a.getUTCFullYear() === b.getUTCFullYear() && a.getUTCMonth() === b.getUTCMonth();
+}
+
+function isSameUTCWeek(a: Date, b: Date, weekStartsOn: number): boolean {
+  const msPerDay = 86_400_000;
+  const aMid = Date.UTC(a.getUTCFullYear(), a.getUTCMonth(), a.getUTCDate());
+  const bMid = Date.UTC(b.getUTCFullYear(), b.getUTCMonth(), b.getUTCDate());
+  const aDow = new Date(aMid).getUTCDay();
+  const bDow = new Date(bMid).getUTCDay();
+  const aWeekStart = aMid - (((aDow - weekStartsOn + 7) % 7) * msPerDay);
+  const bWeekStart = bMid - (((bDow - weekStartsOn + 7) % 7) * msPerDay);
+  return aWeekStart === bWeekStart;
+}
+
 function isAfterTargetCalendarDate(now: Date, targetDate: Date): boolean {
-  return isAfter(now, targetDate) && !isSameDay(now, targetDate);
+  return isAfter(now, targetDate) && !isSameUTCDay(now, targetDate);
 }
 
 export function shouldSendRepeatNotification({
@@ -55,18 +78,18 @@ export function shouldSendRepeatNotification({
       return false;
     case 'daily':
     case 'once_daily':
-      return !isSameDay(now, lastSent);
+      return !isSameUTCDay(now, lastSent);
     case 'twice_daily': {
-      if (!isSameDay(now, lastSent)) return true;
+      if (!isSameUTCDay(now, lastSent)) return true;
 
-      const currentIsAM = getHours(now) < 12;
-      const lastSentWasAM = getHours(lastSent) < 12;
+      const currentIsAM = now.getUTCHours() < 12;
+      const lastSentWasAM = lastSent.getUTCHours() < 12;
       return !currentIsAM && lastSentWasAM;
     }
     case 'weekly':
-      return !isSameWeek(now, lastSent, { weekStartsOn: 1 });
+      return !isSameUTCWeek(now, lastSent, 1);
     case 'monthly':
-      return !isSameMonth(now, lastSent);
+      return !isSameUTCMonth(now, lastSent);
     default:
       return false;
   }

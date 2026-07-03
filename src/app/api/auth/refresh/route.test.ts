@@ -293,12 +293,13 @@ describe('POST /api/auth/refresh', () => {
     (verifyToken as Mock).mockResolvedValue(mockPayload);
     (signAccessToken as Mock).mockResolvedValue('new-access-token');
     (signRefreshToken as Mock).mockResolvedValue('new-refresh-token');
+    const tokenNow = Date.now();
     mockEM.findOne
       .mockResolvedValueOnce({ id: '1', email: 'test@example.com' } as UserEntity)
       .mockResolvedValueOnce({
         revoked: false,
-        createdAt: new Date(Date.now()),
-        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+        createdAt: new Date(tokenNow),
+        expiresAt: new Date(tokenNow + 7 * 24 * 60 * 60 * 1000),
       });
 
     const response = await POST(new Request('http://localhost'), {
