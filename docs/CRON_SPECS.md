@@ -111,15 +111,15 @@ interface CronStreamStats {
 
 ### Reminder (Manual)
 
-| Field                | Type                                                | Description                                |
-| -------------------- | --------------------------------------------------- | ------------------------------------------ |
-| `dueDate`            | Date                                                | Target reminder date                       |
-| `reminderLeadTime`   | Number                                              | Days before to start notifications         |
+| Field                | Type                                                              | Description                                |
+| -------------------- | ----------------------------------------------------------------- | ------------------------------------------ |
+| `dueDate`            | Date                                                              | Target reminder date                       |
+| `reminderLeadTime`   | Number                                                            | Days before to start notifications         |
 | `reminderRepeat`     | `none`\|`once_daily`\|`twice_daily`\|`daily`\|`weekly`\|`monthly` | Frequency                                  |
-| `lastReminderSentAt` | Date                                                | Idempotency tracking                       |
-| `notifyVia`          | `app`\|`email`\|`webhook`                           | Delivery channel                           |
-| `webhookUrl`         | String                                              | Optional custom webhook                    |
-| `entityType`         | `manual`                                            | Always "manual" for user-created reminders |
+| `lastReminderSentAt` | Date                                                              | Idempotency tracking                       |
+| `notifyVia`          | `app`\|`email`\|`webhook`                                         | Delivery channel                           |
+| `webhookUrl`         | String                                                            | Optional custom webhook                    |
+| `entityType`         | `manual`                                                          | Always "manual" for user-created reminders |
 
 ---
 
@@ -140,11 +140,12 @@ For each active document with expiryDate:
 ```
 
 **Notification Priority:**
+
 | Days Until Expiry | Priority |
-|-------------------|----------|
-| ≤3 days | DANGER |
-| ≤14 days | WARNING |
-| >14 days | INFO |
+| ----------------- | -------- |
+| ≤3 days           | DANGER   |
+| ≤14 days          | WARNING  |
+| >14 days          | INFO     |
 
 ### 2. Subscription Processor
 
@@ -161,11 +162,12 @@ For each active, non-archived subscription:
 ```
 
 **Notification Priority:**
+
 | Days Until Billing | Priority |
-|--------------------|----------|
-| ≤1 day | DANGER |
-| ≤3 days | WARNING |
-| >3 days | INFO |
+| ------------------ | -------- |
+| ≤1 day             | DANGER   |
+| ≤3 days            | WARNING  |
+| >3 days            | INFO     |
 
 ### 3. Reminder Processor
 
@@ -183,13 +185,13 @@ For each active, non-completed manual reminder:
 
 Document and subscription cron processors share the same repeat eligibility gate. This gate controls all delivery channels produced by those processors: in-app, email, webhook, and Apprise.
 
-| Pattern                  | Condition                                      |
-| ------------------------ | ---------------------------------------------- |
-| `none`                   | Send once per lead-time window                 |
-| `daily` / `once_daily`   | Send if different calendar day since last sent |
-| `twice_daily`            | Send if different day OR now is PM and last was AM |
-| `weekly`                 | Send if different ISO week (Monday start)      |
-| `monthly`                | Send if different calendar month               |
+| Pattern                | Condition                                          |
+| ---------------------- | -------------------------------------------------- |
+| `none`                 | Send once per lead-time window                     |
+| `daily` / `once_daily` | Send if different calendar day since last sent     |
+| `twice_daily`          | Send if different day OR now is PM and last was AM |
+| `weekly`               | Send if different ISO week (Monday start)          |
+| `monthly`              | Send if different calendar month                   |
 
 Document repeat accepts only `none`, `daily`, `weekly`, and `monthly`. Subscription repeat accepts only `none`, `once_daily`, and `twice_daily`. Unknown values and values from the wrong domain are treated as `none`.
 

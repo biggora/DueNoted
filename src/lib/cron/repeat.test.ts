@@ -9,7 +9,6 @@ const windowStart = new Date('2026-06-08T10:00:00Z');
 const targetDate = new Date('2026-06-15T10:00:00Z');
 
 describe('cron repeat eligibility', () => {
-
   it('normalizes invalid and cross-domain repeat values to none', () => {
     expect(normalizeDocumentRepeat('daily')).toBe('daily');
     expect(normalizeDocumentRepeat('once_daily')).toBe('none');

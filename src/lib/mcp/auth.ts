@@ -9,10 +9,7 @@ import { ApiKeyPermission } from '@/entities/ApiKey.entity';
 import { logger } from '@/lib/logger';
 
 export type McpScope =
-  | 'subscriptions:read'
-  | 'subscriptions:create'
-  | 'subscriptions:update'
-  | 'subscriptions:delete';
+  'subscriptions:read' | 'subscriptions:create' | 'subscriptions:update' | 'subscriptions:delete';
 
 const MCP_SCOPES_BY_PERMISSION: Record<ApiKeyPermission, McpScope[]> = {
   [ApiKeyPermission.READ_ONLY]: ['subscriptions:read'],

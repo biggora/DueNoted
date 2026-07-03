@@ -1,11 +1,4 @@
-import {
-  getHours,
-  isAfter,
-  isBefore,
-  isSameDay,
-  isSameMonth,
-  isSameWeek,
-} from 'date-fns';
+import { getHours, isAfter, isBefore, isSameDay, isSameMonth, isSameWeek } from 'date-fns';
 
 export type RepeatStrategy = 'none' | 'daily' | 'once_daily' | 'twice_daily' | 'weekly' | 'monthly';
 

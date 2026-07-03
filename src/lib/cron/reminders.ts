@@ -176,10 +176,7 @@ export async function processReminders(em: EntityManager): Promise<CronStreamSta
 
             if (!emailSent) {
               channelFailed = true;
-              logger.error(
-                { reminderId: reminder.id },
-                'Failed to send reminder email'
-              );
+              logger.error({ reminderId: reminder.id }, 'Failed to send reminder email');
             }
           }
         }
