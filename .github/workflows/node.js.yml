@@ -9,10 +9,11 @@ on:
   pull_request:
     branches: ['master']
 env:
-  JWT_SECRET: 'secret'
+  JWT_SECRET: 'ci-build-secret-not-for-production-use-32chars'
   JWT_EXPIRES_IN: '1h'
   CRON_SECRET: 'supersecret'
   CRON_SCHEDULE: '0/1 * * *'
+  DATABASE_URL: 'file:./data/noteme.db'
 
 jobs:
   build:
@@ -35,5 +36,5 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm run typecheck
       - run: pnpm run lint
-      - run: pnpm run build --if-present
+      - run: pnpm run build
       - run: pnpm run test
