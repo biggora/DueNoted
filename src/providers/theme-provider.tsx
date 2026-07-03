@@ -35,16 +35,14 @@ export function ThemeProvider({
   useEffect(() => {
     // Load theme from localStorage
     const savedTheme = localStorage.getItem('theme') as UserTheme | null;
-    if (savedTheme && savedTheme !== theme) {
-      setThemeState(savedTheme);
-      applyTheme(savedTheme);
-    } else if (!savedTheme && defaultTheme !== theme) {
-      setThemeState(defaultTheme);
-      applyTheme(defaultTheme);
-    } else {
-      // Just apply in case it wasn't applied yet (e.g. first load)
-      applyTheme(savedTheme || defaultTheme);
+    const effectiveTheme = savedTheme || defaultTheme;
+    if (effectiveTheme !== theme) {
+      // Sync theme from localStorage after hydration. This must run in an effect
+      // (not in a useState initializer) to avoid SSR/client hydration mismatches.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setThemeState(effectiveTheme);
     }
+    applyTheme(effectiveTheme);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

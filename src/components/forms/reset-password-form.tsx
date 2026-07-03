@@ -1,6 +1,6 @@
 'use client';
 
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -51,6 +51,8 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
       confirmPassword: '',
     },
   });
+
+  const password = useWatch({ control: form.control, name: 'password' });
 
   async function onSubmit(data: ResetPasswordFormValues) {
     setLoading(true);
@@ -107,7 +109,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
               </FormControl>
               <FormMessage />
               {/* Password Strength Indicator */}
-              <PasswordStrengthIndicator password={form.watch('password')} />
+              <PasswordStrengthIndicator password={password} />
             </FormItem>
           )}
         />

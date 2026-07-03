@@ -86,6 +86,9 @@ export default function SettingsPage() {
   // Update settings when user data changes
   useEffect(() => {
     if (user) {
+      // Re-sync editable form state whenever the underlying user profile changes
+      // (e.g. initial load, after save). Derived state requires an effect here.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setSettings(getInitialSettings());
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

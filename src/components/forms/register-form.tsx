@@ -1,6 +1,6 @@
 'use client';
 
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useAuth } from '@/hooks/use-auth';
@@ -48,6 +48,8 @@ export function RegisterForm() {
       password: '',
     },
   });
+
+  const password = useWatch({ control: form.control, name: 'password' });
 
   async function onSubmit(data: RegisterFormValues) {
     setLoading(true);
@@ -143,7 +145,7 @@ export function RegisterForm() {
               </FormControl>
               <FormMessage />
               {/* Password Strength Indicator */}
-              <PasswordStrengthIndicator password={form.watch('password')} />
+              <PasswordStrengthIndicator password={password} />
             </FormItem>
           )}
         />

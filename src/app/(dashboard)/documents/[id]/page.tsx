@@ -59,6 +59,8 @@ export default function DocumentDetailsPage() {
   }, [id, router]);
 
   useEffect(() => {
+    // Data fetch on mount: setState happens inside the async resolver, not synchronously here.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchDocument();
   }, [fetchDocument]);
 
