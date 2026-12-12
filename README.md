@@ -77,6 +77,7 @@ A self-hosted personal management application designed to help you track subscri
 
    Update `.env` with your secure keys. Required variables:
    - `JWT_SECRET`: Secure random string (at least 32 characters)
+   - `APP_URL`: Public base URL for OAuth redirects and email links (default: `http://localhost:3000`)
    - `JWT_ISSUER`: JWT issuer claim (default: `duenoted`)
    - `JWT_AUDIENCE`: JWT audience claim (default: `duenoted-api`)
    - `CRON_SECRET`: Secret token for cron job endpoints
@@ -123,6 +124,10 @@ A self-hosted personal management application designed to help you track subscri
 ## Docker Deployment
 
 DueNoted supports Docker deployment with SQLite, PostgreSQL, or MySQL databases.
+
+Release images are built by GitHub Actions and published to GHCR. To release, create a GitHub release
+with the tag `vX.Y.Z` (matching the `version` in `package.json`). The `Release DueNoted image` workflow
+then pushes `ghcr.io/biggora/duenoted:vX.Y.Z`, and also `:latest` when the release is not a prerelease.
 
 ### Quick Start (SQLite)
 

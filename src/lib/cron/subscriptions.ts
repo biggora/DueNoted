@@ -6,7 +6,8 @@ import { subDays, isAfter, differenceInDays, format } from 'date-fns';
 import { sendEmail, isEmailConfiguredAsync } from '@/lib/email';
 import { getReminderEmailTemplate } from '@/app/email-templates/reminder';
 import { sendAppriseNotification } from '@/lib/apprise';
-import { createSubscriptionWebhookPayload, resolveWebhookConfig, sendWebhook } from '@/lib/webhook';
+import { createSubscriptionWebhookPayload, resolveWebhookTargets } from '@/lib/webhook';
+import { sendToWebhookTargets } from './webhook-delivery';
 import { normalizeSubscriptionRepeat, shouldSendRepeatNotification } from './repeat';
 
 const DEFAULT_LEAD_TIME = 7;
@@ -105,11 +106,8 @@ export async function processSubscriptions(em: EntityManager): Promise<CronStrea
           if (!emailSent) failedChannels++;
         }
 
-        const webhookConfig = await resolveWebhookConfig(
-          'subscription',
-          sub.user.notificationWebhook
-        );
-        if (webhookConfig) {
+        const webhookTargets = await resolveWebhookTargets('subscription', sub.user);
+        if (webhookTargets.length > 0) {
           const payload = createSubscriptionWebhookPayload({
             action: 'payment_due',
             subscriptionId: sub.id,
@@ -123,8 +121,8 @@ export async function processSubscriptions(em: EntityManager): Promise<CronStrea
           });
 
           attemptedChannels++;
-          const result = await sendWebhook(payload, webhookConfig);
-          if (!result.success) failedChannels++;
+          const delivery = await sendToWebhookTargets(webhookTargets, payload, { subId: sub.id });
+          if (delivery.failed === delivery.attempted) failedChannels++;
         }
 
         // Send Apprise

@@ -148,7 +148,13 @@ export const POST = apiHandler(async (request: Request) => {
     }
   );
 
-  const { passwordHash: _, ...userWithoutPassword } = user;
+  // Webhook targets (and their secrets) are served only by the sanitized /api/auth/me.
+  const {
+    passwordHash: _passwordHash,
+    notificationWebhook: _notificationWebhook,
+    notificationWebhooks: _notificationWebhooks,
+    ...userWithoutPassword
+  } = user;
 
   return NextResponse.json(
     {

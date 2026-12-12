@@ -1,6 +1,6 @@
 export type UrgencyLevel = 'expired' | 'urgent' | 'warning' | 'normal';
 
-import { BillingCycle, DocumentType as DocumentTypeEnum } from '@/config';
+import { BillingCycle, DocumentType as DocumentTypeEnum, type WebhookFormat } from '@/config';
 
 export interface ApiResponse<T = unknown> {
   success: boolean;
@@ -37,9 +37,20 @@ export interface User {
   };
   defaultReminderDays?: number[];
   notificationWebhook?: NotificationWebhookPublic;
+  notificationWebhooks?: WebhookTargetPublic[];
 }
 
 export type NotificationWebhookEvent = 'reminder' | 'subscription' | 'document';
+
+export interface WebhookTargetPublic {
+  id: string;
+  name: string;
+  enabled: boolean;
+  url: string;
+  hasSecret: boolean;
+  format: WebhookFormat;
+  events: NotificationWebhookEvent[];
+}
 
 export interface NotificationWebhookPublic {
   enabled: boolean;

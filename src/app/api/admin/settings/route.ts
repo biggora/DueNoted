@@ -9,6 +9,7 @@ import {
   getReminderDefaults,
 } from '@/lib/settings';
 import { z } from 'zod';
+import { WebhookFormats } from '@/config';
 import { getEM } from '@/lib/db';
 import { UserEntity } from '@/entities/User.entity';
 import { logAdminAction, AuditAction } from '@/lib/audit-logger';
@@ -31,6 +32,7 @@ const updateSettingsSchema = z.object({
       url: z.string().url().or(z.literal('')).optional(),
       secret: z.string().optional(),
       events: z.array(z.string()).optional(),
+      format: z.enum(WebhookFormats).optional(),
     })
     .optional(),
   apprise: z
@@ -111,6 +113,7 @@ export const GET = apiHandler(async () => {
         events: (webhookSettings.events || 'reminder,subscription,document')
           .split(',')
           .map((e) => e.trim()),
+        format: webhookSettings.format || 'auto',
       },
       apprise: {
         enabled: appriseSettings.enabled === 'true',
@@ -211,6 +214,9 @@ export const PATCH = apiHandler(async (req: Request) => {
     }
     if (data.webhook.events !== undefined) {
       settingsToUpdate['webhook_events'] = data.webhook.events.join(',');
+    }
+    if (data.webhook.format !== undefined) {
+      settingsToUpdate['webhook_format'] = data.webhook.format;
     }
     updatedCategories.push('Webhook');
   }

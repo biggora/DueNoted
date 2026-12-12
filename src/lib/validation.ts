@@ -12,6 +12,7 @@ import {
   DocumentReminderRepeats,
   SubscriptionReminderRepeats,
   ReminderRepeats,
+  WebhookFormats,
 } from '@/config';
 
 const NOTIFICATION_WEBHOOK_EVENTS = ['reminder', 'subscription', 'document'] as const;
@@ -329,6 +330,32 @@ const notificationWebhookSchema = z
     }
   });
 
+const webhookTargetSchema = z
+  .object({
+    id: z.string().min(1).max(100).optional(),
+    name: z.string().trim().min(1, 'Name is required').max(60),
+    enabled: z.boolean(),
+    url: z.string().trim().max(2048),
+    // undefined or '' keeps the stored secret, null clears it
+    secret: z.string().nullable().optional(),
+    format: z.enum(WebhookFormats),
+    events: z.array(z.enum(NOTIFICATION_WEBHOOK_EVENTS)),
+  })
+  .superRefine((data, ctx) => {
+    if (data.url) {
+      const isHttpUrl = z.url({ protocol: /^https?$/ }).safeParse(data.url).success;
+      if (!isHttpUrl) {
+        ctx.addIssue({ code: 'custom', message: 'Invalid URL', path: ['url'] });
+      }
+    } else if (data.enabled) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Webhook URL is required when the webhook is enabled',
+        path: ['url'],
+      });
+    }
+  });
+
 export const updateMeSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters').optional(),
   locale: z.enum(SUPPORTED_LOCALES as unknown as [string, ...string[]]).optional(),
@@ -367,6 +394,7 @@ export const updateMeSchema = z.object({
     })
     .optional(),
   notificationWebhook: notificationWebhookSchema.optional(),
+  notificationWebhooks: z.array(webhookTargetSchema).max(10).optional(),
 });
 
 export const changePasswordSchema = z.object({
@@ -413,6 +441,7 @@ export const webhookConfigSchema = z.object({
   url: z.string().optional(),
   secret: z.string().optional(),
   events: z.array(z.enum(NOTIFICATION_WEBHOOK_EVENTS)),
+  format: z.enum(WebhookFormats).optional(),
 });
 
 export const appriseConfigSchema = z.object({

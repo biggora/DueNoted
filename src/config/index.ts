@@ -5,3 +5,4 @@ export * from './subscription';
 export * from './user';
 export * from './reminder';
 export * from './document';
+export * from './webhook';

@@ -8,7 +8,7 @@ import { NotificationEntity } from './Notification.entity';
 import { ApiKeyEntity } from './ApiKey.entity';
 import { UserIdentityEntity } from './UserIdentity.entity';
 import { DEFAULT_CURRENCY, DEFAULT_LOCALE } from '@/lib/constants';
-import { UserThemes } from '@/config';
+import { UserThemes, type WebhookFormat } from '@/config';
 
 /**
  * User role enumeration
@@ -28,6 +28,17 @@ export interface UserNotificationWebhookConfig {
   enabled: boolean;
   url: string;
   secret?: string;
+  events: NotificationWebhookEvent[];
+}
+
+/** One outgoing webhook of a user (a user can have several). */
+export interface UserWebhookTarget {
+  id: string;
+  name: string;
+  enabled: boolean;
+  url: string;
+  secret?: string;
+  format: WebhookFormat;
   events: NotificationWebhookEvent[];
 }
 
@@ -79,7 +90,10 @@ export class UserEntity extends BaseEntity {
   };
 
   /** User-specific webhook configuration for notifications */
-  notificationWebhook?: UserNotificationWebhookConfig;
+  notificationWebhook?: UserNotificationWebhookConfig | null;
+
+  /** User webhook targets; supersedes the legacy single `notificationWebhook` once saved */
+  notificationWebhooks?: UserWebhookTarget[] | null;
 
   /** User's categories */
   categories = new Collection<CategoryEntity>(this);
@@ -128,6 +142,7 @@ export const UserSchema = new EntitySchema<UserEntity>({
     defaultSubscriptionReminder: { type: 'json', nullable: true },
     defaultDocumentReminder: { type: 'json', nullable: true },
     notificationWebhook: { type: 'json', nullable: true },
+    notificationWebhooks: { type: 'json', nullable: true },
     categories: { kind: '1:m', entity: () => CategoryEntity, mappedBy: 'user' },
     subscriptions: { kind: '1:m', entity: () => SubscriptionEntity, mappedBy: 'user' },
     documents: { kind: '1:m', entity: () => DocumentEntity, mappedBy: 'user' },

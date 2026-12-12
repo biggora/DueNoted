@@ -3,7 +3,11 @@ import { processSubscriptions } from './subscriptions';
 import { SubscriptionEntity } from '@/entities/Subscription.entity';
 import { UserEntity } from '@/entities/User.entity';
 import { EntityManager } from '@mikro-orm/core';
-import { createSubscriptionWebhookPayload, resolveWebhookConfig, sendWebhook } from '@/lib/webhook';
+import {
+  createSubscriptionWebhookPayload,
+  resolveWebhookTargets,
+  sendWebhook,
+} from '@/lib/webhook';
 
 // Mock DB and Email
 const persistMock = vi.fn();
@@ -29,13 +33,15 @@ vi.mock('@/lib/apprise', () => ({
 
 vi.mock('@/lib/webhook', () => ({
   sendWebhook: vi.fn(() => Promise.resolve({ success: true, statusCode: 200, responseTime: 10 })),
-  resolveWebhookConfig: vi.fn(() =>
-    Promise.resolve({
-      enabled: true,
-      url: 'https://hooks.example.com/subscriptions',
-      secret: 'secret',
-      events: ['subscription'],
-    })
+  resolveWebhookTargets: vi.fn(() =>
+    Promise.resolve([
+      {
+        enabled: true,
+        url: 'https://hooks.example.com/subscriptions',
+        secret: 'secret',
+        events: ['subscription'],
+      },
+    ])
   ),
   createSubscriptionWebhookPayload: vi.fn((data) => ({
     event: 'subscription',
@@ -244,7 +250,7 @@ describe('processSubscriptions', () => {
     const stats = await processSubscriptions(mockEm);
 
     expect(stats.sent).toBe(1);
-    expect(resolveWebhookConfig).toHaveBeenCalledWith('subscription', mockUser.notificationWebhook);
+    expect(resolveWebhookTargets).toHaveBeenCalledWith('subscription', mockUser);
     expect(createSubscriptionWebhookPayload).toHaveBeenCalledWith({
       action: 'payment_due',
       subscriptionId: 'sub-webhook',

@@ -2,11 +2,15 @@ import { createHmac } from 'crypto';
 import { getWebhookConfig } from '@/lib/settings';
 import { format } from 'date-fns';
 import { APP_NAME } from './constants';
+import { WebhookFormats, type WebhookFormat } from '@/config';
 import {
   NotificationWebhookEvent,
   NotificationWebhookEvents,
   UserNotificationWebhookConfig,
+  UserWebhookTarget,
 } from '@/entities/User.entity';
+
+export { WebhookFormats, type WebhookFormat };
 
 export interface WebhookPayload {
   event: string;
@@ -28,11 +32,25 @@ export interface SanitizedNotificationWebhookConfig {
   events: NotificationWebhookEvent[];
 }
 
+export interface SanitizedWebhookTarget {
+  id: string;
+  name: string;
+  enabled: boolean;
+  url: string;
+  hasSecret: boolean;
+  format: WebhookFormat;
+  events: NotificationWebhookEvent[];
+}
+
 export interface WebhookDispatchConfig {
   enabled: boolean;
   url: string;
   secret?: string;
   events: string[];
+  /** Body format, `auto` (default) picks one from the URL. */
+  format?: WebhookFormat;
+  /** Human-readable label used in logs instead of the URL. */
+  name?: string;
 }
 
 function isDiscordWebhookUrl(url: string): boolean {
@@ -58,15 +76,40 @@ function getPayloadContent(payload: WebhookPayload): string {
   return `${APP_NAME} ${payload.event} notification`.slice(0, 2000);
 }
 
-function createRequestBody(payload: WebhookPayload, url: string): string {
-  if (!isDiscordWebhookUrl(url)) {
-    return JSON.stringify(payload);
+function isSlackWebhookUrl(url: string): boolean {
+  try {
+    return new URL(url).hostname.toLowerCase() === 'hooks.slack.com';
+  } catch {
+    return false;
   }
+}
 
-  return JSON.stringify({
-    content: getPayloadContent(payload),
-    allowed_mentions: { parse: [] },
-  });
+function resolveFormat(url: string, format: WebhookFormat): Exclude<WebhookFormat, 'auto'> {
+  if (format !== 'auto') return format;
+  if (isDiscordWebhookUrl(url)) return 'discord';
+  if (isSlackWebhookUrl(url)) return 'slack';
+  return 'json';
+}
+
+export function createRequestBody(
+  payload: WebhookPayload,
+  url: string,
+  format: WebhookFormat = 'auto'
+): string {
+  switch (resolveFormat(url, format)) {
+    case 'discord':
+      return JSON.stringify({
+        content: getPayloadContent(payload),
+        username: APP_NAME,
+        allowed_mentions: { parse: [] },
+      });
+    case 'slack':
+      return JSON.stringify({ text: getPayloadContent(payload) });
+    case 'text':
+      return JSON.stringify({ content: getPayloadContent(payload), author: APP_NAME });
+    default:
+      return JSON.stringify(payload);
+  }
 }
 
 /**
@@ -109,7 +152,7 @@ export async function sendWebhook(
   const startTime = Date.now();
 
   try {
-    const body = createRequestBody(payload, webhookConfig.url);
+    const body = createRequestBody(payload, webhookConfig.url, webhookConfig.format);
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       'X-Webhook-Event': payload.event,
@@ -179,42 +222,77 @@ export async function sendTestWebhook(
     url: targetUrl,
     secret: webhookConfig?.secret || '',
     events: ['test'],
+    format: webhookConfig?.format,
   };
 
   return sendWebhook(testPayload, testConfig);
 }
 
-export async function resolveWebhookConfig(
+type WebhookUser = {
+  notificationWebhooks?: UserWebhookTarget[] | null;
+  notificationWebhook?: UserNotificationWebhookConfig | null;
+};
+
+/**
+ * User webhook targets. Users that have not saved the multi-target list yet
+ * fall back to their legacy single webhook, exposed as one `auto` target.
+ */
+export function getUserWebhookTargets(user?: WebhookUser | null): UserWebhookTarget[] {
+  if (Array.isArray(user?.notificationWebhooks)) {
+    return user.notificationWebhooks;
+  }
+
+  const legacy = user?.notificationWebhook;
+  if (legacy?.url) {
+    return [{ id: 'legacy', name: 'Webhook', format: 'auto', ...legacy }];
+  }
+
+  return [];
+}
+
+export function sanitizeWebhookTargets(targets: UserWebhookTarget[]): SanitizedWebhookTarget[] {
+  return targets.map(({ secret, ...target }) => ({
+    ...target,
+    hasSecret: Boolean(secret),
+    events: [...target.events],
+  }));
+}
+
+/**
+ * All webhooks an event should go to: the user's enabled targets subscribed
+ * to the event. A user with at least one enabled target has opted out of the
+ * global admin webhook (even for events none of their targets listens to); a
+ * user without one falls back to it.
+ */
+export async function resolveWebhookTargets(
   eventType: NotificationWebhookEvent,
-  userConfig?: UserNotificationWebhookConfig | null
-): Promise<WebhookDispatchConfig | null> {
-  if (userConfig?.enabled) {
-    if (!userConfig.events.includes(eventType)) {
-      return null;
-    }
+  user?: WebhookUser | null
+): Promise<WebhookDispatchConfig[]> {
+  const enabledTargets = getUserWebhookTargets(user).filter((target) => target.enabled);
 
-    if (!userConfig.url) {
-      return null;
-    }
-
-    return {
-      enabled: true,
-      url: userConfig.url,
-      secret: userConfig.secret,
-      events: [...userConfig.events],
-    };
+  if (enabledTargets.length > 0) {
+    return enabledTargets
+      .filter((target) => target.url && target.events.includes(eventType))
+      .map((target) => ({
+        enabled: true,
+        url: target.url,
+        secret: target.secret,
+        events: [...target.events],
+        format: target.format,
+        name: target.name,
+      }));
   }
 
   const globalConfig = await getWebhookConfig();
   if (!globalConfig || !globalConfig.enabled || !globalConfig.url) {
-    return null;
+    return [];
   }
 
   if (!globalConfig.events.includes(eventType)) {
-    return null;
+    return [];
   }
 
-  return globalConfig;
+  return [{ ...globalConfig, name: 'Global webhook' }];
 }
 
 /**

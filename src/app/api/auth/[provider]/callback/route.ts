@@ -9,10 +9,12 @@ import { UserIdentityEntity } from '@/entities/UserIdentity.entity';
 import { signAccessToken, signRefreshToken } from '@/lib/jwt';
 import { hashToken } from '@/lib/token';
 import { logAuthAction, AuditAction } from '@/lib/audit-logger';
-import { randomBytes } from 'crypto';
+import { randomBytes, timingSafeEqual } from 'crypto';
 import * as bcrypt from 'bcrypt';
 import { DEFAULT_CURRENCY, DEFAULT_LOCALE, DEFAULT_THEME } from '@/lib/constants';
 import { logger } from '@/lib/logger';
+import { getAppUrl } from '@/lib/app-url';
+import { resolveProviderEndpoints } from '@/lib/oidc';
 
 interface UserInfo {
   id: string;
@@ -28,10 +30,34 @@ export const GET = apiHandler(
     const code = searchParams.get('code');
     const error = searchParams.get('error');
 
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+    const baseUrl = getAppUrl();
+
+    // The state cookie is single-use: read and delete it right away.
+    const cookieStore = await cookies();
+    const rawState = cookieStore.get('oauth_state')?.value;
+    cookieStore.delete({ name: 'oauth_state', path: '/api/auth' });
 
     if (error || !code) {
       return NextResponse.redirect(new URL(`/login?error=${error || 'NoCode'}`, baseUrl));
+    }
+
+    let stored: { state?: string; verifier?: string; provider?: string } | null = null;
+    try {
+      if (rawState) stored = JSON.parse(Buffer.from(rawState, 'base64url').toString('utf8'));
+    } catch {
+      stored = null;
+    }
+    const queryState = searchParams.get('state');
+    const a = Buffer.from(stored?.state ?? '');
+    const b = Buffer.from(queryState ?? '');
+    if (
+      !stored?.state ||
+      !queryState ||
+      stored.provider !== providerSlug ||
+      a.length !== b.length ||
+      !timingSafeEqual(a, b)
+    ) {
+      return NextResponse.redirect(new URL('/login?error=InvalidState', baseUrl));
     }
 
     const em = await getEM();
@@ -43,17 +69,7 @@ export const GET = apiHandler(
 
     const redirectUri = `${baseUrl}/api/auth/${providerSlug}/callback`;
     let userInfo: UserInfo | null = null;
-    let tokenUrl = config.tokenUrl;
-    let userInfoUrl = config.userInfoUrl;
-
-    // Fallbacks
-    if (providerSlug === 'google') {
-      tokenUrl = tokenUrl || 'https://oauth2.googleapis.com/token';
-      userInfoUrl = userInfoUrl || 'https://www.googleapis.com/oauth2/v2/userinfo';
-    } else if (providerSlug === 'github') {
-      tokenUrl = tokenUrl || 'https://github.com/login/oauth/access_token';
-      userInfoUrl = userInfoUrl || 'https://api.github.com/user';
-    }
+    const { tokenUrl, userInfoUrl } = await resolveProviderEndpoints(config);
 
     if (!tokenUrl || !userInfoUrl) {
       return NextResponse.redirect(new URL('/login?error=ProviderMisconfigured', baseUrl));
@@ -68,6 +84,7 @@ export const GET = apiHandler(
         redirect_uri: redirectUri,
         grant_type: 'authorization_code',
       };
+      if (stored.verifier) bodyParams.code_verifier = stored.verifier;
 
       let response: Response;
       if (providerSlug === 'github') {
@@ -86,6 +103,7 @@ export const GET = apiHandler(
 
       const tokenData = await response.json();
       if (tokenData.error) throw new Error(tokenData.error_description || 'Token Exchange Error');
+      if (!response.ok || !tokenData.access_token) throw new Error('Token Exchange Error');
 
       const accessToken = tokenData.access_token;
 
@@ -94,6 +112,10 @@ export const GET = apiHandler(
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       const userData = await userRes.json();
+
+      if (userData.email_verified === false) {
+        return NextResponse.redirect(new URL('/login?error=EmailNotVerified', baseUrl));
+      }
 
       const id = String(userData.id || userData.sub);
       let email = userData.email;
@@ -216,7 +238,6 @@ export const GET = apiHandler(
     });
     await em.persist(refreshTokenEntity).flush();
 
-    const cookieStore = await cookies();
     cookieStore.set('token', sessionAccessToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',

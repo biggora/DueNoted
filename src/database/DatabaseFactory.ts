@@ -22,6 +22,7 @@ import { SettingSchema } from '@/entities/Setting.entity';
 import { InitialSchema } from '../../migrations/InitialSchema';
 import { AddSubscriptionAmountUnknown } from '../../migrations/AddSubscriptionAmountUnknown';
 import { AddUserNotificationWebhook } from '../../migrations/AddUserNotificationWebhook';
+import { AddUserNotificationWebhooks } from '../../migrations/AddUserNotificationWebhooks';
 
 const ALL_ENTITIES = [
   UserSchema,
@@ -40,7 +41,12 @@ const ALL_ENTITIES = [
   SettingSchema,
 ];
 
-const ALL_MIGRATIONS = [InitialSchema, AddSubscriptionAmountUnknown, AddUserNotificationWebhook];
+const ALL_MIGRATIONS = [
+  InitialSchema,
+  AddSubscriptionAmountUnknown,
+  AddUserNotificationWebhook,
+  AddUserNotificationWebhooks,
+];
 
 /**
  * Factory for creating database configurations

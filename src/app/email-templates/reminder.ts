@@ -1,4 +1,5 @@
 import { APP_NAME } from '@/lib/constants';
+import { getAppUrl } from '@/lib/app-url';
 
 export function getReminderEmailTemplate(data: {
   userName: string;
@@ -45,7 +46,7 @@ export function getReminderEmailTemplate(data: {
         <p><strong>Дата:</strong> ${targetDate}</p>
         <p><strong>Осталось:</strong> <span class="badge">${daysUntil} дн.</span></p>
       </div>
-      <p>Войдите в <a href="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}">${APP_NAME}</a> для получения подробной информации.</p>
+      <p>Войдите в <a href="${getAppUrl()}">${APP_NAME}</a> для получения подробной информации.</p>
     </div>
     <div class="footer">
       <p>Это автоматическое уведомление от ${APP_NAME}.<br>Вы получаете это письмо, потому что настроили напоминания.</p>
@@ -65,7 +66,7 @@ ${typeLabel}: ${itemName}
 Осталось: ${daysUntil} дн.
 
 Войдите в ${APP_NAME} для получения подробной информации:
-${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}
+${getAppUrl()}
 
 ---
 Это автоматическое уведомление от ${APP_NAME}.

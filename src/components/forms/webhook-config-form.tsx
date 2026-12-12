@@ -8,9 +8,17 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { toast } from 'sonner';
 import { Loader2, Send, CheckCircle2, Webhook } from 'lucide-react';
 import { webhookConfigSchema, type WebhookConfigInput } from '@/lib/validation';
+import { WebhookFormats, type WebhookFormat } from '@/config';
 import { useLocale } from '@/providers/locale-provider';
 import { Badge } from '@/components/ui/badge';
 import { useSettings } from '@/hooks/use-settings';
@@ -21,6 +29,7 @@ export interface WebhookConfigFormProps {
     url: string;
     hasSecret: boolean;
     events: string[];
+    format?: WebhookFormat;
   };
   onSave: () => void;
 }
@@ -50,11 +59,13 @@ export function WebhookConfigForm({ initialData, onSave }: WebhookConfigFormProp
       url: initialData.url,
       secret: '',
       events: initialData.events as Array<'reminder' | 'subscription' | 'document'>,
+      format: initialData.format ?? 'auto',
     },
   });
 
   const enabled = useWatch({ control, name: 'enabled' }) ?? false;
   const selectedEvents = useWatch({ control, name: 'events' }) ?? [];
+  const selectedFormat = useWatch({ control, name: 'format' }) ?? 'auto';
 
   async function onSubmit(data: WebhookConfigInput) {
     setSaving(true);
@@ -150,6 +161,32 @@ export function WebhookConfigForm({ initialData, onSave }: WebhookConfigFormProp
             {t(
               'admin.webhook.secretDesc',
               'Used to sign payloads with HMAC-SHA256. Sent in X-Webhook-Signature header.'
+            )}
+          </p>
+        </div>
+
+        <div className="space-y-2 mt-4">
+          <Label htmlFor="webhook-format">{t('admin.webhook.format', 'Format')}</Label>
+          <Select
+            value={selectedFormat}
+            onValueChange={(value) => setValue('format', value as WebhookFormat)}
+            disabled={!enabled}
+          >
+            <SelectTrigger id="webhook-format">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {WebhookFormats.map((format) => (
+                <SelectItem key={format} value={format}>
+                  {t(`settings.personalWebhook.formats.${format}`, format)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <p className="text-xs text-muted-foreground">
+            {t(
+              'admin.webhook.formatHint',
+              'Body format sent to the global webhook. Auto detects Discord and Slack from the URL.'
             )}
           </p>
         </div>

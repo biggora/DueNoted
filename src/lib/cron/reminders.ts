@@ -6,7 +6,8 @@ import { differenceInDays, isSameDay, isSameWeek, isSameMonth, getHours, format 
 import { sendEmail, isEmailConfiguredAsync } from '@/lib/email';
 import { getReminderEmailTemplate } from '@/app/email-templates/reminder';
 import { ReminderRepeats } from '@/config';
-import { createReminderWebhookPayload, resolveWebhookConfig, sendWebhook } from '@/lib/webhook';
+import { createReminderWebhookPayload, resolveWebhookTargets, sendWebhook } from '@/lib/webhook';
+import { sendToWebhookTargets } from './webhook-delivery';
 import { sendAppriseNotification } from '@/lib/apprise';
 import { logger } from '@/lib/logger';
 
@@ -208,21 +209,16 @@ export async function processReminders(em: EntityManager): Promise<CronStreamSta
               );
             }
           } else {
-            const webhookConfig = await resolveWebhookConfig(
-              'reminder',
-              reminder.user.notificationWebhook
-            );
+            const webhookTargets = await resolveWebhookTargets('reminder', reminder.user);
 
-            if (webhookConfig) {
+            if (webhookTargets.length > 0) {
               const payload = createReminderWebhookPayload(webhookData);
-              const result = await sendWebhook(payload, webhookConfig);
+              const delivery = await sendToWebhookTargets(webhookTargets, payload, {
+                reminderId: reminder.id,
+              });
 
-              if (!result.success) {
+              if (delivery.failed === delivery.attempted) {
                 channelFailed = true;
-                logger.error(
-                  { reminderId: reminder.id, err: result.error },
-                  'Failed to send reminder webhook'
-                );
               }
             }
           }

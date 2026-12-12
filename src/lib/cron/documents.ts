@@ -8,7 +8,8 @@ import { getReminderEmailTemplate } from '@/app/email-templates/reminder';
 import { getDocumentLeadTimeDays, DocumentReminderLeadTime } from '@/config/reminder';
 import { sendAppriseNotification } from '@/lib/apprise';
 import { t } from '@/lib/i18n';
-import { createDocumentWebhookPayload, resolveWebhookConfig, sendWebhook } from '@/lib/webhook';
+import { createDocumentWebhookPayload, resolveWebhookTargets } from '@/lib/webhook';
+import { sendToWebhookTargets } from './webhook-delivery';
 import { normalizeDocumentRepeat, shouldSendRepeatNotification } from './repeat';
 
 const DEFAULT_LEAD_TIME_DAYS = 7;
@@ -113,8 +114,8 @@ export async function processDocuments(em: EntityManager): Promise<CronStreamSta
           if (!emailSent) failedChannels++;
         }
 
-        const webhookConfig = await resolveWebhookConfig('document', doc.user.notificationWebhook);
-        if (webhookConfig) {
+        const webhookTargets = await resolveWebhookTargets('document', doc.user);
+        if (webhookTargets.length > 0) {
           const payload = createDocumentWebhookPayload({
             action: 'expiring',
             documentId: doc.id,
@@ -125,8 +126,8 @@ export async function processDocuments(em: EntityManager): Promise<CronStreamSta
           });
 
           attemptedChannels++;
-          const result = await sendWebhook(payload, webhookConfig);
-          if (!result.success) failedChannels++;
+          const delivery = await sendToWebhookTargets(webhookTargets, payload, { docId: doc.id });
+          if (delivery.failed === delivery.attempted) failedChannels++;
         }
 
         // Send Apprise

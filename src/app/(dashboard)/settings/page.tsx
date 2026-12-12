@@ -6,7 +6,10 @@ import { Loader2, Save, User, Bell, Lock, Upload } from 'lucide-react';
 import { DocumentTypesSettings } from '@/components/settings/document-types-settings';
 import ContentBlock from '@/components/ui/content-block';
 import { ProfileSettings } from '@/components/settings/profile-settings';
-import { NotificationPreferences } from '@/components/settings/notification-preferences';
+import {
+  NotificationPreferences,
+  type WebhookTargetForm,
+} from '@/components/settings/notification-preferences';
 import { PasswordChange } from '@/components/settings/password-change';
 import { DataExport } from '@/components/settings/data-export';
 import { ImportDataForm } from '@/components/settings/import-data-form';
@@ -18,7 +21,6 @@ import { DEFAULT_CURRENCY } from '@/lib/constants';
 import { UserThemes, type LocaleCode } from '@/config';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/use-auth';
-import type { NotificationWebhookEvent, NotificationWebhookPublic } from '@/types';
 
 interface SubscriptionReminderDefault {
   leadTime: number;
@@ -38,17 +40,8 @@ interface UserSettings {
   defaultReminderDays: number[];
   defaultSubscriptionReminder: SubscriptionReminderDefault;
   defaultDocumentReminder: DocumentReminderDefault;
-  notificationWebhook: NotificationWebhookPublic & {
-    secret: string;
-  };
+  notificationWebhooks: WebhookTargetForm[];
 }
-
-const DEFAULT_NOTIFICATION_WEBHOOK: NotificationWebhookPublic = {
-  enabled: false,
-  url: '',
-  hasSecret: false,
-  events: ['reminder', 'subscription', 'document'],
-};
 
 export default function SettingsPage() {
   const { t, setLocale, locale: currentLocale } = useLocale();
@@ -70,13 +63,10 @@ export default function SettingsPage() {
       leadTime: '3m',
       repeat: 'weekly',
     },
-    notificationWebhook: {
-      ...(user?.notificationWebhook || DEFAULT_NOTIFICATION_WEBHOOK),
-      events:
-        user?.notificationWebhook?.events ||
-        (DEFAULT_NOTIFICATION_WEBHOOK.events as NotificationWebhookEvent[]),
+    notificationWebhooks: (user?.notificationWebhooks ?? []).map((webhook) => ({
+      ...webhook,
       secret: '',
-    },
+    })),
   });
 
   const [settings, setSettings] = useState<UserSettings>(getInitialSettings);
@@ -100,12 +90,15 @@ export default function SettingsPage() {
     user?.defaultReminderDays,
     user?.defaultSubscriptionReminder,
     user?.defaultDocumentReminder,
-    user?.notificationWebhook,
+    user?.notificationWebhooks,
   ]);
 
   const handleSave = async () => {
     setIsSaving(true);
-    const result = await updateProfile(settings as unknown as Record<string, unknown>);
+    // Without /me data the stored webhook targets are unknown: never overwrite them.
+    const { notificationWebhooks: _webhooks, ...rest } = settings;
+    const payload = user?.notificationWebhooks === undefined ? rest : settings;
+    const result = await updateProfile(payload as unknown as Record<string, unknown>);
     if (result.success) {
       toast.success(t('settings.success', 'Settings saved successfully'));
       if (settings.locale !== currentLocale) {
@@ -182,7 +175,7 @@ export default function SettingsPage() {
               subscriptionReminder={settings.defaultSubscriptionReminder}
               documentReminder={settings.defaultDocumentReminder}
               reminderDays={settings.defaultReminderDays}
-              notificationWebhook={settings.notificationWebhook}
+              notificationWebhooks={settings.notificationWebhooks}
               onSubscriptionReminderChange={(value) =>
                 updateSettings({ defaultSubscriptionReminder: value })
               }
@@ -190,8 +183,8 @@ export default function SettingsPage() {
                 updateSettings({ defaultDocumentReminder: value })
               }
               onReminderDaysChange={(days) => updateSettings({ defaultReminderDays: days })}
-              onNotificationWebhookChange={(value) =>
-                updateSettings({ notificationWebhook: value })
+              onNotificationWebhooksChange={(value) =>
+                updateSettings({ notificationWebhooks: value })
               }
             />
             <Button onClick={handleSave} disabled={isSaving} className="w-full">
