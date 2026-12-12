@@ -1,6 +1,7 @@
 import { randomBytes } from 'crypto';
 import bcrypt from 'bcrypt';
 import { getEM } from './db';
+import { logger } from '@/lib/logger';
 import { ApiKeyEntity, ApiKeyPermission } from '@/entities/ApiKey.entity';
 import { UserEntity } from '@/entities/User.entity';
 
@@ -45,8 +46,16 @@ export const validateApiKey = async (
   const apiKeys = await em.find(ApiKeyEntity, { prefix }, { populate: ['user'] });
 
   for (const apiKey of apiKeys) {
+    if (apiKey.expiresAt && apiKey.expiresAt.getTime() <= Date.now()) continue;
+
     const isValid = await bcrypt.compare(key, apiKey.keyHash);
     if (isValid) {
+      // Fail closed: a falsy/unknown permission would otherwise look like a JWT session.
+      if (!Object.values(ApiKeyPermission).includes(apiKey.permission)) {
+        logger.warn({ apiKeyId: apiKey.id }, 'API key has invalid permission, rejecting');
+        return null;
+      }
+
       // Update last used time
       apiKey.lastUsedAt = new Date();
       await em.flush();

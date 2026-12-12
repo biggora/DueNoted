@@ -10,6 +10,8 @@ import { updateSystemSettingSchema, validateBody } from '@/lib/validation';
  * @swagger
  * /api/settings/{key}:
  *   patch:
+ *     security:
+ *       - BearerAuth: []
  *     tags:
  *       - Admin
  *       - Settings

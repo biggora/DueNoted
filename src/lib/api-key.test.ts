@@ -2,12 +2,17 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { faker } from '@faker-js/faker';
 import { generateApiKey, validateApiKey } from './api-key';
 import { getEM } from './db';
+import { logger } from '@/lib/logger';
 import { ApiKeyEntity, ApiKeyPermission } from '@/entities/ApiKey.entity';
 import { UserEntity } from '@/entities/User.entity';
 
 // Mock dependencies
 vi.mock('./db', () => ({
   getEM: vi.fn(),
+}));
+
+vi.mock('@/lib/logger', () => ({
+  logger: { warn: vi.fn(), info: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
 vi.mock('bcrypt', () => {
@@ -211,6 +216,7 @@ describe('api-key', () => {
       lastUsedAt: Date | null;
       user: UserEntity;
       permission?: ApiKeyPermission;
+      expiresAt?: Date | null;
     }>;
 
     beforeEach(() => {
@@ -340,6 +346,55 @@ describe('api-key', () => {
         permission: 'read-only',
       });
     });
+
+    it('should reject expired API key without updating lastUsedAt', async () => {
+      mockApiKeys[0].expiresAt = new Date(Date.now() - 1000);
+      bcryptCompare.mockImplementation((_key: string, hash: string) => hash === 'hash1');
+
+      const result = await validateApiKey('sk_abc1test');
+
+      expect(result).toBeNull();
+      expect(mockApiKeys[0].lastUsedAt).toBeNull();
+      expect(bcryptCompare).not.toHaveBeenCalledWith('sk_abc1test', 'hash1');
+      expect(mockEm.flush).not.toHaveBeenCalled();
+    });
+
+    it('should accept API key with future expiry', async () => {
+      mockApiKeys[0].expiresAt = new Date(Date.now() + 60_000);
+      bcryptCompare.mockImplementation((_key: string, hash: string) => hash === 'hash1');
+
+      const result = await validateApiKey('sk_abc1test');
+
+      expect(result?.userId).toBe(mockUser.id);
+      expect(mockApiKeys[0].lastUsedAt).toBeInstanceOf(Date);
+    });
+
+    it('should accept API key with null expiry', async () => {
+      mockApiKeys[0].expiresAt = null;
+      bcryptCompare.mockImplementation((_key: string, hash: string) => hash === 'hash1');
+
+      const result = await validateApiKey('sk_abc1test');
+
+      expect(result?.userId).toBe(mockUser.id);
+    });
+
+    it.each([null, '', 'admin'])(
+      'should reject a matched key with invalid permission %j without updating lastUsedAt',
+      async (permission) => {
+        mockApiKeys[0].permission = permission as unknown as ApiKeyPermission;
+        bcryptCompare.mockImplementation((_key: string, hash: string) => hash === 'hash1');
+
+        const result = await validateApiKey('sk_abc1test');
+
+        expect(result).toBeNull();
+        expect(mockApiKeys[0].lastUsedAt).toBeNull();
+        expect(mockEm.flush).not.toHaveBeenCalled();
+        expect(logger.warn).toHaveBeenCalledWith(
+          { apiKeyId: mockApiKeys[0].id },
+          expect.any(String)
+        );
+      }
+    );
 
     it('should handle database errors gracefully', async () => {
       mockEm.find.mockRejectedValue(new Error('Database connection failed'));

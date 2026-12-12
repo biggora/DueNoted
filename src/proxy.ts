@@ -26,6 +26,9 @@ const PROTECTED_ROUTES = [
   '/admin',
 ];
 
+// Admin-only API areas: API keys are rejected here (key management is session-only).
+const API_KEY_FORBIDDEN_PREFIXES = ['/api/admin', '/api/users', '/api/settings'];
+
 const PROTECTED_API_ROUTES = [
   '/api/subscriptions',
   '/api/documents',
@@ -180,8 +183,29 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  // Allow API Keys to bypass JWT check (validation happens in API route)
-  if (request.headers.get('x-api-key')) {
+  // API routes only: API-key requests are validated in the route handlers; they are never allowed on admin areas.
+  // Page routes ignore the header and always require a session.
+  if (isProtectedApiRoute && request.headers.get('x-api-key')) {
+    if (API_KEY_FORBIDDEN_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
+      logger.warn({ msg: 'API Key Forbidden', url: pathname });
+      await logSecurityEvent(
+        null,
+        AuditAction.UNAUTHORIZED_ACCESS,
+        `API key used on admin-only endpoint ${pathname}`,
+        request as unknown as Request,
+        {
+          metadata: {
+            pathname,
+            reason: 'API keys are not allowed for this endpoint',
+          },
+        }
+      );
+      return NextResponse.json(
+        { error: 'API keys are not allowed for this endpoint' },
+        { status: 403 }
+      );
+    }
+
     return NextResponse.next({ request: { headers: requestHeaders } });
   }
 
@@ -260,10 +284,13 @@ export async function proxy(request: NextRequest) {
   }
 
   // Role check
+  // Regular users may manage their own API keys; the handlers scope by user and reject API-key auth.
+  const isOwnApiKeysRoute =
+    pathname === '/api/settings/api-keys' || pathname.startsWith('/api/settings/api-keys/');
   if (
     pathname.startsWith('/admin') ||
     pathname.startsWith('/api/users') ||
-    pathname.startsWith('/api/settings') ||
+    (pathname.startsWith('/api/settings') && !isOwnApiKeysRoute) ||
     pathname.startsWith('/api/admin')
   ) {
     if (payload.role !== 'admin') {

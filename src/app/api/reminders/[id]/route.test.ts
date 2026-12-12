@@ -2,9 +2,14 @@ import { describe, it, expect, vi, beforeEach, Mock } from 'vitest';
 import { GET, PATCH, DELETE } from './route';
 import { getEM } from '@/lib/db';
 import { headers } from 'next/headers';
+import { validateApiKey } from '@/lib/api-key';
+import { ApiKeyPermission } from '@/entities/ApiKey.entity';
 
 vi.mock('@/lib/db');
 vi.mock('next/headers');
+vi.mock('@/lib/api-key', () => ({
+  validateApiKey: vi.fn(),
+}));
 
 describe('/api/reminders/[id]', () => {
   const mockDeleteFlush = vi.fn();
@@ -176,6 +181,64 @@ describe('/api/reminders/[id]', () => {
       const response = await DELETE(request, context);
 
       expect(response.status).toBe(404);
+    });
+  });
+
+  describe('API key authentication', () => {
+    const context = { params: Promise.resolve({ id: 'reminder-1' }) };
+    const url = 'http://localhost/api/reminders/reminder-1';
+
+    function useApiKey(permission: ApiKeyPermission) {
+      mockHeaders.get.mockImplementation((name: string) => (name === 'x-api-key' ? 'key' : null));
+      vi.mocked(validateApiKey).mockResolvedValue({ userId: 'user-1', role: 'user', permission });
+      mockEM.findOne.mockResolvedValue({ id: 'reminder-1', user: 'user-1', updatedAt: new Date() });
+    }
+
+    it('read-only key can GET but not PATCH or DELETE', async () => {
+      useApiKey(ApiKeyPermission.READ_ONLY);
+
+      expect((await GET(new Request(url), context)).status).toBe(200);
+      const patch = new Request(url, { method: 'PATCH', body: JSON.stringify({ title: 'X' }) });
+      expect((await PATCH(patch, context)).status).toBe(403);
+      expect((await DELETE(new Request(url, { method: 'DELETE' }), context)).status).toBe(403);
+      expect(mockEM.flush).not.toHaveBeenCalled();
+      expect(mockEM.remove).not.toHaveBeenCalled();
+    });
+
+    it('sync key cannot PATCH', async () => {
+      useApiKey(ApiKeyPermission.SYNC);
+
+      const patch = new Request(url, { method: 'PATCH', body: JSON.stringify({ title: 'X' }) });
+      expect((await PATCH(patch, context)).status).toBe(403);
+      expect(mockEM.flush).not.toHaveBeenCalled();
+    });
+
+    it('full-access key can PATCH and DELETE', async () => {
+      useApiKey(ApiKeyPermission.FULL_ACCESS);
+
+      const patch = new Request(url, { method: 'PATCH', body: JSON.stringify({ title: 'X' }) });
+      expect((await PATCH(patch, context)).status).toBe(200);
+      expect((await DELETE(new Request(url, { method: 'DELETE' }), context)).status).toBe(200);
+    });
+
+    it('scopes lookups to the key owner so other users reminders are 404', async () => {
+      useApiKey(ApiKeyPermission.FULL_ACCESS);
+      mockEM.findOne.mockResolvedValue(null);
+
+      const response = await GET(new Request(url), context);
+
+      expect(response.status).toBe(404);
+      expect(mockEM.findOne).toHaveBeenCalledWith(expect.anything(), {
+        id: 'reminder-1',
+        user: 'user-1',
+      });
+    });
+
+    it('returns 401 for an invalid key', async () => {
+      mockHeaders.get.mockImplementation((name: string) => (name === 'x-api-key' ? 'bad' : null));
+      vi.mocked(validateApiKey).mockResolvedValue(null);
+
+      expect((await GET(new Request(url), context)).status).toBe(401);
     });
   });
 });

@@ -60,6 +60,8 @@ const updateSettingsSchema = z.object({
  * @swagger
  * /api/admin/settings:
  *   get:
+ *     security:
+ *       - BearerAuth: []
  *     tags:
  *       - Admin
  *       - Settings
@@ -127,6 +129,8 @@ export const GET = apiHandler(async () => {
  * @swagger
  * /api/admin/settings:
  *   patch:
+ *     security:
+ *       - BearerAuth: []
  *     tags:
  *       - Admin
  *       - Settings

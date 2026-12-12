@@ -8,6 +8,7 @@ import { createSubscriptionSchema, paginationSchema, validateQuery } from '@/lib
 import { calculateNextBillingDate } from '@/lib/billing';
 import { NEXT_BILLING_DATE } from '@/lib/constants';
 import { getAuthenticatedUserWithScope } from '@/lib/auth-helpers';
+import { hasScope } from '@/lib/api-scopes';
 import { NotFoundError, ForbiddenError } from '@/lib/errors';
 import type { EntityManager } from '@mikro-orm/core';
 
@@ -366,6 +367,10 @@ export const POST = apiHandler(async (req: Request) => {
   }
 
   if (existingSubscription) {
+    if (user.permission && !hasScope(user.permission, 'subscriptions:update')) {
+      throw new ForbiddenError('missing scope: subscriptions:update');
+    }
+
     existingSubscription.name = normalizedData.name;
     existingSubscription.amount = normalizedData.amount;
     existingSubscription.amountUnknown = normalizedData.amountUnknown;

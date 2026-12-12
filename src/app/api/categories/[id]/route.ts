@@ -3,8 +3,8 @@ import { getEM } from '@/lib/db';
 import { CategoryEntity } from '@/entities/Category.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { updateCategorySchema } from '@/lib/validation';
-import { headers } from 'next/headers';
-import { AppError, AuthError, NotFoundError } from '@/lib/errors';
+import { getAuthenticatedUserWithScope } from '@/lib/auth-helpers';
+import { AppError, NotFoundError } from '@/lib/errors';
 
 /**
  * @swagger
@@ -55,13 +55,9 @@ import { AppError, AuthError, NotFoundError } from '@/lib/errors';
  */
 export const PATCH = apiHandler(async (req: Request, { params }) => {
   const { id } = await params;
-  const headersList = await headers();
-  const userId = headersList.get('x-user-id');
-  const userRole = headersList.get('x-user-role');
-
-  if (!userId) {
-    throw new AuthError();
-  }
+  const user = await getAuthenticatedUserWithScope('categories:update');
+  const userId = user.id;
+  const isAdmin = !user.permission && user.role === 'admin';
 
   const body = await req.json();
   const validatedData = updateCategorySchema.parse(body);
@@ -74,11 +70,11 @@ export const PATCH = apiHandler(async (req: Request, { params }) => {
   }
 
   // Protection: Only owner or admin can update. System categories only by admin.
-  if (category.isSystem && userRole !== 'admin') {
+  if (category.isSystem && !isAdmin) {
     throw new AppError(403, 'Cannot modify system categories');
   }
 
-  if (!category.isSystem && category.user?.id !== userId && userRole !== 'admin') {
+  if (!category.isSystem && category.user?.id !== userId && !isAdmin) {
     throw new AppError(403, 'Not authorized to modify this category');
   }
 
@@ -127,13 +123,9 @@ export const PATCH = apiHandler(async (req: Request, { params }) => {
  */
 export const DELETE = apiHandler(async (_req: Request, { params }) => {
   const { id } = await params;
-  const headersList = await headers();
-  const userId = headersList.get('x-user-id');
-  const userRole = headersList.get('x-user-role');
-
-  if (!userId) {
-    throw new AuthError();
-  }
+  const user = await getAuthenticatedUserWithScope('categories:delete');
+  const userId = user.id;
+  const isAdmin = !user.permission && user.role === 'admin';
 
   const em = await getEM();
   const category = await em.findOne(CategoryEntity, { id });
@@ -147,7 +139,7 @@ export const DELETE = apiHandler(async (_req: Request, { params }) => {
     throw new AppError(403, 'System categories cannot be deleted');
   }
 
-  if (category.user?.id !== userId && userRole !== 'admin') {
+  if (category.user?.id !== userId && !isAdmin) {
     throw new AppError(403, 'Not authorized to delete this category');
   }
 

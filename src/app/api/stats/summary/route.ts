@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
 import { SubscriptionEntity } from '@/entities/Subscription.entity';
 import { apiHandler } from '@/lib/api-wrapper';
-import { getAuthenticatedUser } from '@/lib/auth-helpers';
+import { getAuthenticatedUserWithScope } from '@/lib/auth-helpers';
 import { addDays } from 'date-fns';
 import { logger } from '@/lib/logger';
 
@@ -43,7 +43,7 @@ import { DocumentEntity } from '@/entities/Document.entity';
  *         description: Unauthorized
  */
 export const GET = apiHandler(async () => {
-  const user = await getAuthenticatedUser();
+  const user = await getAuthenticatedUserWithScope('stats:read');
   const userId = user.id;
 
   const em = await getEM();

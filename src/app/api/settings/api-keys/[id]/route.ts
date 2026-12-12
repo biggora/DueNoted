@@ -9,6 +9,8 @@ import { NotFoundError, ForbiddenError } from '@/lib/errors';
  * @swagger
  * /api/settings/api-keys/{id}:
  *   delete:
+ *     security:
+ *       - BearerAuth: []
  *     tags:
  *       - Settings
  *       - API Keys
@@ -30,6 +32,9 @@ export const DELETE = apiHandler(
   async (_req: Request, { params }: { params: Promise<{ id: string }> }) => {
     const { id } = await params;
     const user = await getAuthenticatedUser();
+    if (user.permission) {
+      throw new ForbiddenError('API keys cannot be used to manage API keys');
+    }
     const em = await getEM();
 
     const apiKey = await em.findOne(ApiKeyEntity, { id });

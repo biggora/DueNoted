@@ -7,6 +7,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { getEM } from '@/lib/db';
 import { DocumentEntity } from '@/entities/Document.entity';
+import { DocumentTypeEntity } from '@/entities/DocumentType.entity';
 import { ReminderEntity, ReminderPriority, NotifyVia } from '@/entities/Reminder.entity';
 import {
   DocumentReminderRepeats,
@@ -18,12 +19,48 @@ import { logger } from '@/lib/logger';
 import { NotFoundError, ValidationError } from '@/lib/errors';
 import { FilterQuery, QueryOrder } from '@mikro-orm/core';
 import { subDays } from 'date-fns';
-import { createStructuredToolResult, createToolAnnotations, getMcpContext } from './common';
+import {
+  createStructuredToolResult,
+  createToolAnnotations,
+  requireMcpScope,
+  withToolErrors,
+} from './common';
 
 const DEFAULT_DOCUMENT_REMINDER_LEAD_TIME = '3m' as const;
 const DEFAULT_DOCUMENT_REMINDER_REPEAT: DocumentReminderRepeat = DocumentReminderRepeats.WEEKLY;
 
 export function registerDocumentTools(server: McpServer): void {
+  /**
+   * list_document_types - List system and user-defined document types
+   */
+  server.registerTool(
+    'list_document_types',
+    {
+      title: 'List Document Types',
+      description:
+        "List the system document types plus the authenticated user's own custom types, sorted by name. Returns { documentTypes }, each with id, name, and isSystem.",
+      annotations: createToolAnnotations({ readOnly: true }),
+      inputSchema: {},
+      outputSchema: {
+        documentTypes: z.array(z.any()),
+      },
+    },
+    withToolErrors('list_document_types', async (_args, extra) => {
+      const { userId } = requireMcpScope(extra, 'document-types:read');
+
+      const em = await getEM();
+      const documentTypes = await em.find(
+        DocumentTypeEntity,
+        { $or: [{ user: userId }, { isSystem: true }] } as FilterQuery<DocumentTypeEntity>,
+        { orderBy: { name: 'ASC' } }
+      );
+
+      logger.info({ msg: 'MCP: list_document_types', userId, count: documentTypes.length });
+
+      return createStructuredToolResult({ documentTypes });
+    })
+  );
+
   /**
    * list_documents - List user's documents
    */
@@ -66,49 +103,52 @@ export function registerDocumentTools(server: McpServer): void {
         total: z.number(),
       },
     },
-    async (
-      {
-        search,
-        type,
-        activeOnly = true,
-        expiringSoon,
-        sortBy = 'expiryDate',
-        sortOrder = 'asc',
-        limit = 50,
-      },
-      extra
-    ) => {
-      const { userId } = getMcpContext(extra);
+    withToolErrors(
+      'list_documents',
+      async (
+        {
+          search,
+          type,
+          activeOnly = true,
+          expiringSoon,
+          sortBy = 'expiryDate',
+          sortOrder = 'asc',
+          limit = 50,
+        },
+        extra
+      ) => {
+        const { userId } = requireMcpScope(extra, 'documents:read');
 
-      const em = await getEM();
-      const filter: FilterQuery<DocumentEntity> = { user: userId };
+        const em = await getEM();
+        const filter: FilterQuery<DocumentEntity> = { user: userId };
 
-      if (search) {
-        filter.name = { $like: `%${search}%` };
+        if (search) {
+          filter.name = { $like: `%${search}%` };
+        }
+        if (type) {
+          filter.type = type as DocumentType;
+        }
+        if (activeOnly) {
+          filter.isActive = true;
+        }
+        if (expiringSoon) {
+          const thirtyDaysFromNow = new Date();
+          thirtyDaysFromNow.setDate(thirtyDaysFromNow.getDate() + 30);
+          filter.expiryDate = { $lte: thirtyDaysFromNow };
+        }
+
+        const documents = await em.find(DocumentEntity, filter, {
+          orderBy: { [sortBy]: sortOrder === 'asc' ? QueryOrder.ASC : QueryOrder.DESC },
+          limit,
+        });
+
+        const total = await em.count(DocumentEntity, filter);
+
+        logger.info({ msg: 'MCP: list_documents', userId, count: documents.length });
+
+        return createStructuredToolResult({ documents, total });
       }
-      if (type) {
-        filter.type = type as DocumentType;
-      }
-      if (activeOnly) {
-        filter.isActive = true;
-      }
-      if (expiringSoon) {
-        const thirtyDaysFromNow = new Date();
-        thirtyDaysFromNow.setDate(thirtyDaysFromNow.getDate() + 30);
-        filter.expiryDate = { $lte: thirtyDaysFromNow };
-      }
-
-      const documents = await em.find(DocumentEntity, filter, {
-        orderBy: { [sortBy]: sortOrder === 'asc' ? QueryOrder.ASC : QueryOrder.DESC },
-        limit,
-      });
-
-      const total = await em.count(DocumentEntity, filter);
-
-      logger.info({ msg: 'MCP: list_documents', userId, count: documents.length });
-
-      return createStructuredToolResult({ documents, total });
-    }
+    )
   );
 
   /**
@@ -127,8 +167,8 @@ export function registerDocumentTools(server: McpServer): void {
         document: z.any(),
       },
     },
-    async ({ id }, extra) => {
-      const { userId } = getMcpContext(extra);
+    withToolErrors('get_document', async ({ id }, extra) => {
+      const { userId } = requireMcpScope(extra, 'documents:read');
 
       const em = await getEM();
       const document = await em.findOne(DocumentEntity, { id, user: userId });
@@ -140,7 +180,7 @@ export function registerDocumentTools(server: McpServer): void {
       logger.info({ msg: 'MCP: get_document', userId, documentId: id });
 
       return createStructuredToolResult({ document });
-    }
+    })
   );
 
   /**
@@ -193,90 +233,92 @@ export function registerDocumentTools(server: McpServer): void {
         document: z.any(),
       },
     },
-    async (
-      {
-        name,
-        type,
-        customType,
-        documentNumber,
-        issueDate,
-        expiryDate,
-        issuingAuthority,
-        url,
-        notes,
-        reminderLeadTime,
-        reminderRepeat,
-      },
-      extra
-    ) => {
-      const { userId } = getMcpContext(extra);
-      const effectiveReminderLeadTime =
-        reminderLeadTime ?? DEFAULT_DOCUMENT_REMINDER_LEAD_TIME;
-      const effectiveReminderRepeat = reminderRepeat ?? DEFAULT_DOCUMENT_REMINDER_REPEAT;
+    withToolErrors(
+      'create_document',
+      async (
+        {
+          name,
+          type,
+          customType,
+          documentNumber,
+          issueDate,
+          expiryDate,
+          issuingAuthority,
+          url,
+          notes,
+          reminderLeadTime,
+          reminderRepeat,
+        },
+        extra
+      ) => {
+        const { userId } = requireMcpScope(extra, 'documents:create');
+        const effectiveReminderLeadTime = reminderLeadTime ?? DEFAULT_DOCUMENT_REMINDER_LEAD_TIME;
+        const effectiveReminderRepeat = reminderRepeat ?? DEFAULT_DOCUMENT_REMINDER_REPEAT;
 
-      if (type === 'custom' && !customType) {
-        throw new ValidationError('customType is required when type is "custom"');
-      }
-
-      const em = await getEM();
-
-      const document = em.create(DocumentEntity, {
-        user: userId,
-        name,
-        type,
-        customType,
-        documentNumber,
-        issueDate: issueDate ? new Date(issueDate) : undefined,
-        expiryDate: new Date(expiryDate),
-        issuingAuthority,
-        url,
-        notes,
-        reminderLeadTime: effectiveReminderLeadTime,
-        reminderRepeat: effectiveReminderRepeat,
-        isActive: true,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      } as unknown as DocumentEntity);
-
-      await em.persist(document).flush();
-
-      // Create reminder if reminderLeadTime is set
-      if (effectiveReminderLeadTime) {
-        const expiryDateObj = new Date(expiryDate);
-        const daysBefore = getDocumentLeadTimeDays(effectiveReminderLeadTime);
-        const dueDate = subDays(expiryDateObj, daysBefore);
-
-        // Only create reminder if due date is in the future
-        if (dueDate > new Date()) {
-          const reminder = em.create(ReminderEntity, {
-            user: userId,
-            title: `${document.name} - expiry reminder`,
-            dueDate,
-            priority:
-              daysBefore <= 7
-                ? ReminderPriority.HIGH
-                : daysBefore <= 30
-                  ? ReminderPriority.MEDIUM
-                  : ReminderPriority.LOW,
-            entityType: 'document',
-            entityId: document.id,
-            notifyVia: NotifyVia.APP,
-            isActive: true,
-            reminderLeadTime: daysBefore,
-            reminderRepeat: effectiveReminderRepeat,
-            createdAt: new Date(),
-            updatedAt: new Date(),
-          } as unknown as ReminderEntity);
-
-          em.persist(reminder);
-          await em.flush();
+        if (type === 'custom' && !customType) {
+          throw new ValidationError('customType is required when type is "custom"');
         }
+
+        const em = await getEM();
+
+        const document = em.create(DocumentEntity, {
+          user: userId,
+          name,
+          type,
+          customType,
+          documentNumber,
+          issueDate: issueDate ? new Date(issueDate) : undefined,
+          expiryDate: new Date(expiryDate),
+          issuingAuthority,
+          url,
+          notes,
+          reminderLeadTime: effectiveReminderLeadTime,
+          reminderRepeat: effectiveReminderRepeat,
+          isActive: true,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        } as unknown as DocumentEntity);
+
+        await em.persist(document).flush();
+
+        // Create reminder if reminderLeadTime is set
+        if (effectiveReminderLeadTime) {
+          const expiryDateObj = new Date(expiryDate);
+          const daysBefore = getDocumentLeadTimeDays(effectiveReminderLeadTime);
+          const dueDate = subDays(expiryDateObj, daysBefore);
+
+          // Only create reminder if due date is in the future
+          if (dueDate > new Date()) {
+            const reminder = em.create(ReminderEntity, {
+              user: userId,
+              title: `${document.name} - expiry reminder`,
+              dueDate,
+              priority:
+                daysBefore <= 7
+                  ? ReminderPriority.HIGH
+                  : daysBefore <= 30
+                    ? ReminderPriority.MEDIUM
+                    : ReminderPriority.LOW,
+              entityType: 'document',
+              entityId: document.id,
+              notifyVia: NotifyVia.APP,
+              isActive: true,
+              reminderLeadTime: daysBefore,
+              reminderRepeat: effectiveReminderRepeat,
+              createdAt: new Date(),
+              updatedAt: new Date(),
+            } as unknown as ReminderEntity);
+
+            em.persist(reminder);
+            await em.flush();
+          }
+        }
+
+        logger.info({ msg: 'MCP: create_document', userId, documentId: document.id });
+
+        return createStructuredToolResult({ document });
       }
-
-      logger.info({ msg: 'MCP: create_document', userId, documentId: document.id });
-
-      return createStructuredToolResult({ document });
-    }
+    )
   );
 
   /**
@@ -306,35 +348,38 @@ export function registerDocumentTools(server: McpServer): void {
         document: z.any(),
       },
     },
-    async (
-      { id, name, expiryDate, documentNumber, issuingAuthority, url, notes, isActive },
-      extra
-    ) => {
-      const { userId } = getMcpContext(extra);
+    withToolErrors(
+      'update_document',
+      async (
+        { id, name, expiryDate, documentNumber, issuingAuthority, url, notes, isActive },
+        extra
+      ) => {
+        const { userId } = requireMcpScope(extra, 'documents:update');
 
-      const em = await getEM();
-      const document = await em.findOne(DocumentEntity, { id, user: userId });
+        const em = await getEM();
+        const document = await em.findOne(DocumentEntity, { id, user: userId });
 
-      if (!document) {
-        throw new NotFoundError('Document not found');
+        if (!document) {
+          throw new NotFoundError('Document not found');
+        }
+
+        // Update fields that are provided
+        if (name !== undefined) document.name = name;
+        if (expiryDate !== undefined) document.expiryDate = new Date(expiryDate);
+        if (documentNumber !== undefined) document.documentNumber = documentNumber;
+        if (issuingAuthority !== undefined) document.issuingAuthority = issuingAuthority;
+        if (url !== undefined) document.url = url;
+        if (notes !== undefined) document.notes = notes;
+        if (isActive !== undefined) document.isActive = isActive;
+
+        document.updatedAt = new Date();
+        await em.flush();
+
+        logger.info({ msg: 'MCP: update_document', userId, documentId: id });
+
+        return createStructuredToolResult({ document });
       }
-
-      // Update fields that are provided
-      if (name !== undefined) document.name = name;
-      if (expiryDate !== undefined) document.expiryDate = new Date(expiryDate);
-      if (documentNumber !== undefined) document.documentNumber = documentNumber;
-      if (issuingAuthority !== undefined) document.issuingAuthority = issuingAuthority;
-      if (url !== undefined) document.url = url;
-      if (notes !== undefined) document.notes = notes;
-      if (isActive !== undefined) document.isActive = isActive;
-
-      document.updatedAt = new Date();
-      await em.flush();
-
-      logger.info({ msg: 'MCP: update_document', userId, documentId: id });
-
-      return createStructuredToolResult({ document });
-    }
+    )
   );
 
   /**
@@ -358,8 +403,8 @@ export function registerDocumentTools(server: McpServer): void {
         message: z.string(),
       },
     },
-    async ({ id }, extra) => {
-      const { userId } = getMcpContext(extra);
+    withToolErrors('delete_document', async ({ id }, extra) => {
+      const { userId } = requireMcpScope(extra, 'documents:delete');
 
       const em = await getEM();
       const document = await em.findOne(DocumentEntity, { id, user: userId });
@@ -376,6 +421,6 @@ export function registerDocumentTools(server: McpServer): void {
         success: true,
         message: 'Document deleted successfully',
       });
-    }
+    })
   );
 }

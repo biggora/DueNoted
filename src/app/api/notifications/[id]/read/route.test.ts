@@ -2,8 +2,11 @@ import { describe, it, expect, vi, beforeEach, Mock } from 'vitest';
 import { PATCH } from './route';
 import { getEM } from '@/lib/db';
 import { headers } from 'next/headers';
+import { validateApiKey } from '@/lib/api-key';
+import { ApiKeyPermission } from '@/entities/ApiKey.entity';
 
 vi.mock('@/lib/db');
+vi.mock('@/lib/api-key');
 vi.mock('next/headers');
 
 describe('PATCH /api/notifications/[id]/read', () => {
@@ -74,5 +77,53 @@ describe('PATCH /api/notifications/[id]/read', () => {
     const response = await PATCH(request, context);
 
     expect(response.status).toBe(404);
+  });
+
+  describe('API key authentication', () => {
+    const useApiKey = (permission: ApiKeyPermission) => {
+      mockHeaders.get.mockImplementation((name: string) =>
+        name === 'x-api-key' ? 'sk_testkey' : null
+      );
+      (validateApiKey as Mock).mockResolvedValue({ userId: 'user-1', role: 'user', permission });
+    };
+
+    const call = () =>
+      PATCH(new Request('http://localhost/api/notifications/notif-1/read', { method: 'PATCH' }), {
+        params: Promise.resolve({ id: 'notif-1' }),
+      });
+
+    it.each([ApiKeyPermission.READ_ONLY, ApiKeyPermission.SYNC])(
+      'returns 403 when a %s key marks a notification as read',
+      async (permission) => {
+        useApiKey(permission);
+
+        const response = await call();
+
+        expect(response.status).toBe(403);
+        expect(mockEM.findOne).not.toHaveBeenCalled();
+      }
+    );
+
+    it('allows a full-access key', async () => {
+      useApiKey(ApiKeyPermission.FULL_ACCESS);
+      mockEM.findOne.mockResolvedValue({ id: 'notif-1', isRead: false });
+
+      const response = await call();
+
+      expect(response.status).toBe(200);
+      expect(mockEM.findOne).toHaveBeenCalledWith(expect.anything(), {
+        id: 'notif-1',
+        user: 'user-1',
+      });
+    });
+
+    it('returns 401 when the API key is invalid', async () => {
+      useApiKey(ApiKeyPermission.FULL_ACCESS);
+      (validateApiKey as Mock).mockResolvedValue(null);
+
+      const response = await call();
+
+      expect(response.status).toBe(401);
+    });
   });
 });

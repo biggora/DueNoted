@@ -13,6 +13,8 @@ const testWebhookSchema = z.object({
  * @swagger
  * /api/admin/webhook/test:
  *   post:
+ *     security:
+ *       - BearerAuth: []
  *     tags:
  *       - Admin
  *       - Webhook

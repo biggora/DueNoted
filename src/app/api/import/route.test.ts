@@ -2,8 +2,11 @@ import { describe, it, expect, vi, beforeEach, Mock } from 'vitest';
 import { POST } from './route';
 import { getEM } from '@/lib/db';
 import { headers } from 'next/headers';
+import { validateApiKey } from '@/lib/api-key';
+import { ApiKeyPermission } from '@/entities/ApiKey.entity';
 
 vi.mock('@/lib/db');
+vi.mock('@/lib/api-key');
 vi.mock('next/headers');
 
 describe('POST /api/import', () => {
@@ -157,5 +160,52 @@ describe('POST /api/import', () => {
     expect(response.status).toBe(200);
     expect(data.imported).toBe(1);
     expect(data.skipped).toBe(1);
+  });
+
+  describe('API key authentication', () => {
+    const useApiKey = (permission: ApiKeyPermission) => {
+      mockHeaders.get.mockImplementation((name: string) =>
+        name === 'x-api-key' ? 'sk_testkey' : null
+      );
+      (validateApiKey as Mock).mockResolvedValue({ userId: 'user-1', role: 'user', permission });
+    };
+
+    const validJson = JSON.stringify({
+      version: '1.0',
+      subscriptions: [{ name: 'Netflix', amount: 15.99, currency: 'USD', billingCycle: 'monthly' }],
+    });
+
+    it.each([ApiKeyPermission.READ_ONLY, ApiKeyPermission.SYNC])(
+      'returns 403 when a %s key imports',
+      async (permission) => {
+        const request = createMockRequest(validJson, 'json', null);
+        useApiKey(permission);
+
+        const response = await POST(request, { params: Promise.resolve({}) });
+
+        expect(response.status).toBe(403);
+        expect(mockEM.begin).not.toHaveBeenCalled();
+      }
+    );
+
+    it('allows a full-access key to import', async () => {
+      const request = createMockRequest(validJson, 'json', null);
+      useApiKey(ApiKeyPermission.FULL_ACCESS);
+
+      const response = await POST(request, { params: Promise.resolve({}) });
+
+      expect(response.status).toBe(200);
+      expect(mockEM.commit).toHaveBeenCalled();
+    });
+
+    it('returns 401 when the API key is invalid', async () => {
+      const request = createMockRequest(validJson, 'json', null);
+      useApiKey(ApiKeyPermission.FULL_ACCESS);
+      (validateApiKey as Mock).mockResolvedValue(null);
+
+      const response = await POST(request, { params: Promise.resolve({}) });
+
+      expect(response.status).toBe(401);
+    });
   });
 });

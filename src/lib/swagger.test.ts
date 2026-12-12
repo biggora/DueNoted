@@ -39,4 +39,41 @@ describe('swagger', () => {
       },
     });
   });
+
+  it('should declare API key auth and accept either credential globally', async () => {
+    await getApiDocs();
+
+    const callArgs = (createSwaggerSpec as ReturnType<typeof vi.fn>).mock.calls.at(-1)?.[0] as {
+      definition: {
+        components: { securitySchemes: Record<string, unknown> };
+        security: Array<Record<string, string[]>>;
+      };
+    };
+    const { components, security } = callArgs.definition;
+
+    expect(components.securitySchemes.ApiKeyAuth).toMatchObject({
+      type: 'apiKey',
+      in: 'header',
+      name: 'x-api-key',
+      description: expect.stringContaining('Settings'),
+    });
+    expect(components.securitySchemes.BearerAuth).toMatchObject({ type: 'http', scheme: 'bearer' });
+    expect(security).toEqual([{ BearerAuth: [] }, { ApiKeyAuth: [] }]);
+  });
+
+  it('should mark session-only operations as Bearer-only and leave user routes inheriting global security', async () => {
+    const actual = await vi.importActual<typeof import('next-swagger-doc')>('next-swagger-doc');
+    const spec = (await actual.createSwaggerSpec({
+      apiFolder: 'src/app/api',
+      definition: { openapi: '3.0.0', info: { title: 't', version: '1' } },
+    })) as {
+      paths: Record<string, Record<string, { security?: unknown }>>;
+    };
+
+    const bearerOnly = [{ BearerAuth: [] }];
+    expect(spec.paths['/api/admin/settings'].get.security).toEqual(bearerOnly);
+    expect(spec.paths['/api/settings/api-keys'].post.security).toEqual(bearerOnly);
+    expect(spec.paths['/api/users'].get.security).toEqual(bearerOnly);
+    expect(spec.paths['/api/reminders'].get.security).toBeUndefined();
+  });
 });

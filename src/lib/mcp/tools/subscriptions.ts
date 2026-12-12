@@ -5,7 +5,7 @@
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import { FilterQuery, QueryOrder } from '@mikro-orm/core';
+import { EntityManager, FilterQuery, QueryOrder } from '@mikro-orm/core';
 import { CategoryEntity } from '@/entities/Category.entity';
 import { SubscriptionEntity } from '@/entities/Subscription.entity';
 import { SubscriptionService } from '@/database/services/SubscriptionService';
@@ -15,7 +15,12 @@ import { logger } from '@/lib/logger';
 import { calculateNextBillingDate } from '@/lib/billing';
 import { SubscriptionReminderRepeats } from '@/config';
 import { createSubscriptionSchema, updateSubscriptionSchema } from '@/lib/validation';
-import { createStructuredToolResult, createToolAnnotations, getMcpContext } from './common';
+import {
+  createStructuredToolResult,
+  createToolAnnotations,
+  requireMcpScope,
+  withToolErrors,
+} from './common';
 
 const BillingCycleSchema = z.enum([
   'daily',
@@ -95,6 +100,20 @@ async function findOwnedNonArchivedSubscriptionByName(
   );
 }
 
+async function resolveOwnedCategory(
+  em: EntityManager,
+  categoryId: string,
+  userId: string
+): Promise<CategoryEntity> {
+  const category = await em.findOne(CategoryEntity, { id: categoryId });
+
+  if (!category || (!category.isSystem && category.user?.id !== userId)) {
+    throw new NotFoundError('Category not found');
+  }
+
+  return category;
+}
+
 async function createSubscriptionForUser(
   userId: string,
   input: {
@@ -119,6 +138,10 @@ async function createSubscriptionForUser(
     throw new ValidationError('startDate must be a valid ISO 8601 date-time string');
   }
 
+  const category = input.categoryId
+    ? await resolveOwnedCategory(em, input.categoryId, userId)
+    : undefined;
+
   const subscription = em.create(SubscriptionEntity, {
     user: userId,
     name: input.name,
@@ -138,8 +161,8 @@ async function createSubscriptionForUser(
     updatedAt: new Date(),
   } as unknown as SubscriptionEntity);
 
-  if (input.categoryId) {
-    subscription.category = em.getReference(CategoryEntity, input.categoryId);
+  if (category) {
+    subscription.category = category;
   }
 
   await em.persist(subscription).flush();
@@ -166,6 +189,9 @@ async function updateSubscriptionForUser(
 ): Promise<SubscriptionEntity> {
   const em = await getEM();
   const subscription = await findOwnedSubscription(input.id, userId);
+  const category = input.categoryId
+    ? await resolveOwnedCategory(em, input.categoryId, userId)
+    : undefined;
 
   if (input.name !== undefined) subscription.name = input.name;
   if (input.amount !== undefined) subscription.amount = input.amount;
@@ -188,8 +214,7 @@ async function updateSubscriptionForUser(
     subscription.reminderRepeat = input.reminderRepeat ?? undefined;
   }
   if (input.categoryId !== undefined) {
-    subscription.category =
-      input.categoryId === null ? undefined : em.getReference(CategoryEntity, input.categoryId);
+    subscription.category = category;
   }
 
   if (input.startDate !== undefined) {
@@ -260,60 +285,63 @@ export function registerSubscriptionTools(server: McpServer): void {
         nextOffset: z.number().optional(),
       },
     },
-    async (
-      {
-        search,
-        categoryId,
-        status = 'active',
-        archived = false,
-        sortBy = 'nextBillingDate',
-        sortOrder = 'asc',
-        limit = 50,
-        offset = 0,
-      },
-      extra
-    ) => {
-      const { userId } = getMcpContext(extra);
-      const em = await getEM();
-      const filter: FilterQuery<SubscriptionEntity> = { user: userId };
+    withToolErrors(
+      'list_subscriptions',
+      async (
+        {
+          search,
+          categoryId,
+          status = 'active',
+          archived = false,
+          sortBy = 'nextBillingDate',
+          sortOrder = 'asc',
+          limit = 50,
+          offset = 0,
+        },
+        extra
+      ) => {
+        const { userId } = requireMcpScope(extra, 'subscriptions:read');
+        const em = await getEM();
+        const filter: FilterQuery<SubscriptionEntity> = { user: userId };
 
-      if (search) {
-        filter.name = { $like: `%${search}%` };
+        if (search) {
+          filter.name = { $like: `%${search}%` };
+        }
+        if (categoryId) {
+          filter.category = categoryId;
+        }
+        if (status === 'active') {
+          filter.isActive = true;
+        } else if (status === 'inactive') {
+          filter.isActive = false;
+        }
+        if (!archived) {
+          filter.isArchived = false;
+        }
+
+        const subscriptions = await em.find(SubscriptionEntity, filter, {
+          populate: ['category'],
+          orderBy: { [sortBy]: sortOrder === 'asc' ? QueryOrder.ASC : QueryOrder.DESC },
+          limit,
+          offset,
+        });
+
+        const total = await em.count(SubscriptionEntity, filter);
+        const count = subscriptions.length;
+        const hasMore = total > offset + count;
+
+        logger.info({ msg: 'MCP: list_subscriptions', userId, count });
+
+        return createStructuredToolResult({
+          subscriptions,
+          total,
+          count,
+          offset,
+          hasMore,
+          ...(hasMore ? { nextOffset: offset + count } : {}),
+        });
       }
-      if (categoryId) {
-        filter.category = categoryId;
-      }
-      if (status === 'active') {
-        filter.isActive = true;
-      } else if (status === 'inactive') {
-        filter.isActive = false;
-      }
-      if (!archived) {
-        filter.isArchived = false;
-      }
-
-      const subscriptions = await em.find(SubscriptionEntity, filter, {
-        populate: ['category'],
-        orderBy: { [sortBy]: sortOrder === 'asc' ? QueryOrder.ASC : QueryOrder.DESC },
-        limit,
-        offset,
-      });
-
-      const total = await em.count(SubscriptionEntity, filter);
-      const count = subscriptions.length;
-      const hasMore = total > offset + count;
-
-      logger.info({ msg: 'MCP: list_subscriptions', userId, count });
-
-      return createStructuredToolResult({
-        subscriptions,
-        total,
-        count,
-        offset,
-        hasMore,
-        ...(hasMore ? { nextOffset: offset + count } : {}),
-      });
-    }
+    )
   );
 
   server.registerTool(
@@ -327,14 +355,14 @@ export function registerSubscriptionTools(server: McpServer): void {
       },
       outputSchema: SubscriptionToolOutputSchema,
     },
-    async ({ id }, extra) => {
-      const { userId } = getMcpContext(extra);
+    withToolErrors('get_subscription', async ({ id }, extra) => {
+      const { userId } = requireMcpScope(extra, 'subscriptions:read');
       const subscription = await findOwnedSubscription(id, userId, true);
 
       logger.info({ msg: 'MCP: get_subscription', userId, subscriptionId: id });
 
       return createStructuredToolResult({ subscription });
-    }
+    })
   );
 
   server.registerTool(
@@ -389,14 +417,14 @@ export function registerSubscriptionTools(server: McpServer): void {
       },
       outputSchema: SubscriptionToolOutputSchema,
     },
-    async (args, extra) => {
-      const { userId } = getMcpContext(extra);
+    withToolErrors('create_subscription', async (args, extra) => {
+      const { userId } = requireMcpScope(extra, 'subscriptions:create');
       const subscription = await createSubscriptionForUser(userId, args);
 
       logger.info({ msg: 'MCP: create_subscription', userId, subscriptionId: subscription.id });
 
       return createStructuredToolResult({ subscription });
-    }
+    })
   );
 
   server.registerTool(
@@ -435,21 +463,23 @@ export function registerSubscriptionTools(server: McpServer): void {
           .max(10)
           .nullable()
           .optional()
-          .describe('Updated reminder lead time in days, 1-10; null clears the reminder lead time.'),
+          .describe(
+            'Updated reminder lead time in days, 1-10; null clears the reminder lead time.'
+          ),
         reminderRepeat: SubscriptionReminderRepeatSchema.nullable()
           .optional()
           .describe('Updated reminder repeat frequency; null clears the repeat setting.'),
       },
       outputSchema: SubscriptionToolOutputSchema,
     },
-    async (args, extra) => {
-      const { userId } = getMcpContext(extra);
+    withToolErrors('update_subscription', async (args, extra) => {
+      const { userId } = requireMcpScope(extra, 'subscriptions:update');
       const subscription = await updateSubscriptionForUser(userId, args);
 
       logger.info({ msg: 'MCP: update_subscription', userId, subscriptionId: args.id });
 
       return createStructuredToolResult({ subscription });
-    }
+    })
   );
 
   server.registerTool(
@@ -467,8 +497,8 @@ export function registerSubscriptionTools(server: McpServer): void {
       },
       outputSchema: SubscriptionToolOutputSchema,
     },
-    async ({ id }, extra) => {
-      const { userId } = getMcpContext(extra);
+    withToolErrors('archive_subscription', async ({ id }, extra) => {
+      const { userId } = requireMcpScope(extra, 'subscriptions:update');
       const subscriptionService = new SubscriptionService();
       const archivedSubscription = await subscriptionService.archiveSubscription(id, userId);
       const subscription = await reloadSubscription(archivedSubscription.id);
@@ -476,7 +506,7 @@ export function registerSubscriptionTools(server: McpServer): void {
       logger.info({ msg: 'MCP: archive_subscription', userId, subscriptionId: id });
 
       return createStructuredToolResult({ subscription });
-    }
+    })
   );
 
   server.registerTool(
@@ -497,8 +527,8 @@ export function registerSubscriptionTools(server: McpServer): void {
         message: z.string(),
       },
     },
-    async ({ id }, extra) => {
-      const { userId } = getMcpContext(extra);
+    withToolErrors('delete_subscription', async ({ id }, extra) => {
+      const { userId } = requireMcpScope(extra, 'subscriptions:delete');
       const em = await getEM();
       const subscription = await findOwnedSubscription(id, userId);
 
@@ -510,7 +540,7 @@ export function registerSubscriptionTools(server: McpServer): void {
         success: true,
         message: 'Subscription deleted successfully',
       });
-    }
+    })
   );
 
   server.registerTool(
@@ -528,8 +558,8 @@ export function registerSubscriptionTools(server: McpServer): void {
       },
       outputSchema: SubscriptionToolOutputSchema,
     },
-    async ({ id }, extra) => {
-      const { userId } = getMcpContext(extra);
+    withToolErrors('mark_subscription_paid', async ({ id }, extra) => {
+      const { userId } = requireMcpScope(extra, 'subscriptions:update');
       const subscriptionService = new SubscriptionService();
       const updatedSubscription = await subscriptionService.markAsPaid(id, userId);
       const subscription = await reloadSubscription(updatedSubscription.id);
@@ -537,7 +567,7 @@ export function registerSubscriptionTools(server: McpServer): void {
       logger.info({ msg: 'MCP: mark_subscription_paid', userId, subscriptionId: id });
 
       return createStructuredToolResult({ subscription });
-    }
+    })
   );
 
   server.registerTool(
@@ -597,8 +627,8 @@ export function registerSubscriptionTools(server: McpServer): void {
         subscription: z.any(),
       },
     },
-    async (args, extra) => {
-      const { userId } = getMcpContext(extra);
+    withToolErrors('create_or_update_subscription', async (args, extra) => {
+      const { userId } = requireMcpScope(extra, 'subscriptions:create', 'subscriptions:update');
 
       if (args.id) {
         const subscription = await updateSubscriptionForUser(userId, {
@@ -666,7 +696,7 @@ export function registerSubscriptionTools(server: McpServer): void {
       });
 
       return createStructuredToolResult({ mode: 'create' as const, subscription });
-    }
+    })
   );
 
   server.registerTool(
@@ -691,7 +721,9 @@ export function registerSubscriptionTools(server: McpServer): void {
         parsedPayload: z.any(),
       },
     },
-    async ({ mode = 'create', payload }) => {
+    withToolErrors('validate_subscription_payload', async ({ mode = 'create', payload }, extra) => {
+      requireMcpScope(extra, 'subscriptions:read');
+
       const schema = mode === 'create' ? createSubscriptionSchema : updateSubscriptionSchema;
       const result = schema.safeParse(payload);
 
@@ -717,6 +749,6 @@ export function registerSubscriptionTools(server: McpServer): void {
         mode,
         parsedPayload: result.data,
       });
-    }
+    })
   );
 }

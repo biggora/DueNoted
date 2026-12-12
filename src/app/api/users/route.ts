@@ -12,6 +12,8 @@ import { logAdminAction, AuditAction } from '@/lib/audit-logger';
  * @swagger
  * /api/users:
  *   get:
+ *     security:
+ *       - BearerAuth: []
  *     tags:
  *       - Users
  *       - Admin
@@ -113,6 +115,8 @@ export const GET = apiHandler(async (req: Request) => {
  * @swagger
  * /api/users:
  *   post:
+ *     security:
+ *       - BearerAuth: []
  *     tags:
  *       - Users
  *       - Admin

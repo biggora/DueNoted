@@ -6,6 +6,7 @@ import { getAuthenticatedUser } from '@/lib/auth-helpers';
 import { z } from 'zod';
 import { validateBody } from '@/lib/validation';
 import { generateApiKey } from '@/lib/api-key';
+import { ForbiddenError } from '@/lib/errors';
 
 const createApiKeySchema = z.object({
   name: z.string().min(1, 'Name is required').max(50),
@@ -16,6 +17,8 @@ const createApiKeySchema = z.object({
  * @swagger
  * /api/settings/api-keys:
  *   get:
+ *     security:
+ *       - BearerAuth: []
  *     tags:
  *       - Settings
  *       - API Keys
@@ -29,6 +32,9 @@ const createApiKeySchema = z.object({
  */
 export const GET = apiHandler(async () => {
   const user = await getAuthenticatedUser();
+  if (user.permission) {
+    throw new ForbiddenError('API keys cannot be used to manage API keys');
+  }
   const em = await getEM();
 
   const apiKeys = await em.find(
@@ -54,6 +60,8 @@ export const GET = apiHandler(async () => {
  * @swagger
  * /api/settings/api-keys:
  *   post:
+ *     security:
+ *       - BearerAuth: []
  *     tags:
  *       - Settings
  *       - API Keys
@@ -92,6 +100,9 @@ export const GET = apiHandler(async () => {
  */
 export const POST = apiHandler(async (req: Request) => {
   const user = await getAuthenticatedUser();
+  if (user.permission) {
+    throw new ForbiddenError('API keys cannot be used to manage API keys');
+  }
   const body = await req.json();
   const validatedData = validateBody(createApiKeySchema, body);
 

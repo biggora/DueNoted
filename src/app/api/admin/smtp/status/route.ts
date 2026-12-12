@@ -8,6 +8,8 @@ import { isEmailConfigured } from '@/lib/email';
  * @swagger
  * /api/admin/smtp/status:
  *   get:
+ *     security:
+ *       - BearerAuth: []
  *     tags:
  *       - Admin
  *       - SMTP

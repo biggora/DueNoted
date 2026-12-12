@@ -3,8 +3,7 @@ import { getEM } from '@/lib/db';
 import { NotificationEntity, NotificationType } from '@/entities/Notification.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { paginationSchema, validateQuery, notificationFilterSchema } from '@/lib/validation';
-import { headers } from 'next/headers';
-import { AuthError } from '@/lib/errors';
+import { getAuthenticatedUserWithScope } from '@/lib/auth-helpers';
 import { FilterQuery, QueryOrder } from '@mikro-orm/core';
 
 /**
@@ -66,12 +65,8 @@ import { FilterQuery, QueryOrder } from '@mikro-orm/core';
  *         description: Unauthorized
  */
 export const GET = apiHandler(async (req: Request) => {
-  const headersList = await headers();
-  const userId = headersList.get('x-user-id');
-
-  if (!userId) {
-    throw new AuthError();
-  }
+  const user = await getAuthenticatedUserWithScope('notifications:read');
+  const userId = user.id;
 
   const { searchParams } = new URL(req.url);
   const { page, limit } = validateQuery(paginationSchema, searchParams);
@@ -139,12 +134,8 @@ export const GET = apiHandler(async (req: Request) => {
  *         description: Unauthorized
  */
 export const POST = apiHandler(async () => {
-  const headersList = await headers();
-  const userId = headersList.get('x-user-id');
-
-  if (!userId) {
-    throw new AuthError();
-  }
+  const user = await getAuthenticatedUserWithScope('notifications:update');
+  const userId = user.id;
 
   const em = await getEM();
 

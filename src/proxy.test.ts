@@ -573,6 +573,56 @@ describe('proxy middleware', () => {
     });
   });
 
+  describe('API Key on admin-only areas', () => {
+    beforeEach(() => {
+      mockRequest.headers = new Headers({ 'x-api-key': 'sk_valid_key' });
+      vi.mocked(verifyToken).mockResolvedValue(null);
+    });
+
+    it.each(['/api/admin/settings', '/api/users', '/api/settings/api-keys'])(
+      'should reject x-api-key on %s with 403',
+      async (pathname) => {
+        mockRequest.nextUrl.pathname = pathname;
+
+        await proxy(mockRequest);
+
+        expect(NextResponse.json).toHaveBeenCalledWith(
+          { error: 'API keys are not allowed for this endpoint' },
+          { status: 403 }
+        );
+        expect(NextResponse.next).not.toHaveBeenCalled();
+        expect(logSecurityEvent).toHaveBeenCalledWith(
+          null,
+          AuditAction.UNAUTHORIZED_ACCESS,
+          expect.stringContaining(pathname),
+          mockRequest,
+          expect.any(Object)
+        );
+      }
+    );
+
+    it('should still pass x-api-key through on /api/reminders', async () => {
+      mockRequest.nextUrl.pathname = '/api/reminders';
+
+      await proxy(mockRequest);
+
+      expect(NextResponse.next).toHaveBeenCalled();
+      expect(NextResponse.json).not.toHaveBeenCalled();
+    });
+
+    it.each(['/admin', '/settings'])(
+      'should ignore x-api-key on page route %s and redirect to login without a session',
+      async (pathname) => {
+        mockRequest.nextUrl.pathname = pathname;
+
+        await proxy(mockRequest);
+
+        expect(NextResponse.redirect).toHaveBeenCalledWith(new URL('/login', mockRequest.url));
+        expect(NextResponse.next).not.toHaveBeenCalled();
+      }
+    );
+  });
+
   describe('Protected Routes - Valid Token', () => {
     it('should pass through valid token for protected page', async () => {
       mockRequest.nextUrl.pathname = '/dashboard';
@@ -750,6 +800,42 @@ describe('proxy middleware', () => {
 
       expect(NextResponse.json).toHaveBeenCalledWith({ error: 'Forbidden' }, { status: 403 });
     });
+
+    it.each([
+      '/api/settings/api-keys',
+      '/api/settings/api-keys/3f2b8c1e-9d4a-4b7e-8f2a-1c2d3e4f5a6b',
+    ])('should let non-admin users manage their own API keys on %s', async (pathname) => {
+      mockRequest.nextUrl.pathname = pathname;
+      mockRequest.cookies.get.mockReturnValue({ value: 'user_token' });
+      vi.mocked(verifyToken).mockResolvedValue({
+        userId: 'user-123',
+        email: 'user@example.com',
+        role: 'user' as const,
+      });
+
+      await proxy(mockRequest);
+
+      expect(NextResponse.next).toHaveBeenCalled();
+      expect(NextResponse.json).not.toHaveBeenCalled();
+    });
+
+    it.each(['/api/settings', '/api/settings/some-key', '/api/settings/api-keysX'])(
+      'should keep %s admin-only for non-admin users',
+      async (pathname) => {
+        mockRequest.nextUrl.pathname = pathname;
+        mockRequest.cookies.get.mockReturnValue({ value: 'user_token' });
+        vi.mocked(verifyToken).mockResolvedValue({
+          userId: 'user-123',
+          email: 'user@example.com',
+          role: 'user' as const,
+        });
+
+        await proxy(mockRequest);
+
+        expect(NextResponse.json).toHaveBeenCalledWith({ error: 'Forbidden' }, { status: 403 });
+        expect(NextResponse.next).not.toHaveBeenCalled();
+      }
+    );
 
     it('should require admin role for /api/admin routes', async () => {
       mockRequest.nextUrl.pathname = '/api/admin';

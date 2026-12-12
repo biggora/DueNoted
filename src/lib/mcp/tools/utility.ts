@@ -11,8 +11,15 @@ import { SubscriptionEntity } from '@/entities/Subscription.entity';
 import { DocumentEntity } from '@/entities/Document.entity';
 import { CategoryEntity } from '@/entities/Category.entity';
 import { logger } from '@/lib/logger';
+import { createCategorySchema } from '@/lib/validation';
+import { getUpcomingItems } from '@/lib/stats/upcoming';
 import { FilterQuery } from '@mikro-orm/core';
-import { createStructuredToolResult, createToolAnnotations, getMcpContext } from './common';
+import {
+  createStructuredToolResult,
+  createToolAnnotations,
+  requireMcpScope,
+  withToolErrors,
+} from './common';
 
 export function registerUtilityTools(server: McpServer): void {
   /**
@@ -35,8 +42,8 @@ export function registerUtilityTools(server: McpServer): void {
         byCategory: z.record(z.string(), z.object({ count: z.number(), amount: z.number() })),
       },
     },
-    async (_args, extra) => {
-      const { userId } = getMcpContext(extra);
+    withToolErrors('get_summary', async (_args, extra) => {
+      const { userId } = requireMcpScope(extra, 'stats:read');
 
       const em = await getEM();
       const now = new Date();
@@ -134,7 +141,7 @@ export function registerUtilityTools(server: McpServer): void {
         expiringDocuments,
         byCategory: spendingByCategory,
       });
-    }
+    })
   );
 
   /**
@@ -152,8 +159,8 @@ export function registerUtilityTools(server: McpServer): void {
         categories: z.array(z.any()),
       },
     },
-    async (_args, extra) => {
-      const { userId } = getMcpContext(extra);
+    withToolErrors('list_categories', async (_args, extra) => {
+      const { userId } = requireMcpScope(extra, 'categories:read');
 
       const em = await getEM();
       const categories = await em.find(
@@ -165,7 +172,85 @@ export function registerUtilityTools(server: McpServer): void {
       logger.info({ msg: 'MCP: list_categories', userId, count: categories.length });
 
       return createStructuredToolResult({ categories });
-    }
+    })
+  );
+
+  /**
+   * create_category - Create a user-owned category
+   */
+  server.registerTool(
+    'create_category',
+    {
+      title: 'Create Category',
+      description:
+        'Create a new user-owned category. Call list_categories first and reuse an existing category whenever one fits; only create a new one if nothing suitable exists, and never a near-duplicate. Returns { category } including its id for use as categoryId.',
+      annotations: createToolAnnotations({ readOnly: false, destructive: false }),
+      inputSchema: {
+        name: createCategorySchema.shape.name.describe('Category name'),
+        color: createCategorySchema.shape.color.describe('Hex color such as #3B82F6'),
+        icon: createCategorySchema.shape.icon.describe('Optional icon name'),
+      },
+      outputSchema: {
+        category: z.any(),
+      },
+    },
+    withToolErrors('create_category', async (args, extra) => {
+      const { userId } = requireMcpScope(extra, 'categories:create');
+
+      const validatedData = createCategorySchema.parse(args);
+
+      const em = await getEM();
+
+      const category = em.create(CategoryEntity, {
+        ...validatedData,
+        isSystem: false,
+        user: userId,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      } as unknown as CategoryEntity);
+
+      await em.persist(category).flush();
+
+      logger.info({ msg: 'MCP: create_category', userId, categoryId: category.id });
+
+      return createStructuredToolResult({ category });
+    })
+  );
+
+  /**
+   * get_upcoming - Upcoming subscription billings and document expiries
+   */
+  server.registerTool(
+    'get_upcoming',
+    {
+      title: 'Get Upcoming Items',
+      description:
+        'Get the next subscription billings and document expiries, closest first. Returns { items } where each item has id, type (subscription or document), name, targetDate, daysUntil (negative when overdue), and urgency (danger, warning, or success); subscriptions also include amount, currency, billingCycle, and category.',
+      annotations: createToolAnnotations({ readOnly: true }),
+      inputSchema: {
+        limit: z
+          .number()
+          .int()
+          .min(1)
+          .max(100)
+          .optional()
+          .default(5)
+          .describe('Number of items to return'),
+      },
+      outputSchema: {
+        items: z.array(z.any()),
+      },
+    },
+    withToolErrors('get_upcoming', async ({ limit = 5 }, extra) => {
+      const { userId } = requireMcpScope(extra, 'stats:read');
+
+      const em = await getEM();
+      const items = await getUpcomingItems(em, userId, { limit });
+
+      logger.info({ msg: 'MCP: get_upcoming', userId, count: items.length });
+
+      return createStructuredToolResult({ items });
+    })
   );
 
   /**
@@ -188,8 +273,13 @@ export function registerUtilityTools(server: McpServer): void {
         total: z.number(),
       },
     },
-    async ({ query, limit = 20 }, extra) => {
-      const { userId } = getMcpContext(extra);
+    withToolErrors('search', async ({ query, limit = 20 }, extra) => {
+      const { userId } = requireMcpScope(
+        extra,
+        'subscriptions:read',
+        'documents:read',
+        'reminders:read'
+      );
 
       const em = await getEM();
       const searchPattern = `%${query}%`;
@@ -237,6 +327,6 @@ export function registerUtilityTools(server: McpServer): void {
       logger.info({ msg: 'MCP: search', userId, query, total });
 
       return createStructuredToolResult({ reminders, subscriptions, documents, total });
-    }
+    })
   );
 }

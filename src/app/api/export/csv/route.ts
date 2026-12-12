@@ -3,8 +3,8 @@ import { getEM } from '@/lib/db';
 import { SubscriptionEntity } from '@/entities/Subscription.entity';
 import { DocumentEntity } from '@/entities/Document.entity';
 import { apiHandler } from '@/lib/api-wrapper';
-import { headers } from 'next/headers';
-import { AuthError, ValidationError } from '@/lib/errors';
+import { getAuthenticatedUserWithScope } from '@/lib/auth-helpers';
+import { ValidationError } from '@/lib/errors';
 import { format, isValid } from 'date-fns';
 
 function formatDate(date: Date | null | undefined): string {
@@ -58,12 +58,8 @@ function toCSV(
  *         description: Unauthorized
  */
 export const GET = apiHandler(async (req: Request) => {
-  const headersList = await headers();
-  const userId = headersList.get('x-user-id');
-
-  if (!userId) {
-    throw new AuthError();
-  }
+  const user = await getAuthenticatedUserWithScope('export:read');
+  const userId = user.id;
 
   const { searchParams } = new URL(req.url);
   const type = searchParams.get('type');

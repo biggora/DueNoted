@@ -10,7 +10,12 @@ import { ReminderEntity, ReminderPriority, NotifyVia } from '@/entities/Reminder
 import { logger } from '@/lib/logger';
 import { NotFoundError } from '@/lib/errors';
 import { FilterQuery, QueryOrder } from '@mikro-orm/core';
-import { createStructuredToolResult, createToolAnnotations, getMcpContext } from './common';
+import {
+  createStructuredToolResult,
+  createToolAnnotations,
+  requireMcpScope,
+  withToolErrors,
+} from './common';
 
 export function registerReminderTools(server: McpServer): void {
   /**
@@ -45,36 +50,39 @@ export function registerReminderTools(server: McpServer): void {
         total: z.number(),
       },
     },
-    async (
-      { search, priority, completed, sortBy = 'dueDate', sortOrder = 'asc', limit = 50 },
-      extra
-    ) => {
-      const { userId } = getMcpContext(extra);
+    withToolErrors(
+      'list_reminders',
+      async (
+        { search, priority, completed, sortBy = 'dueDate', sortOrder = 'asc', limit = 50 },
+        extra
+      ) => {
+        const { userId } = requireMcpScope(extra, 'reminders:read');
 
-      const em = await getEM();
-      const filter: FilterQuery<ReminderEntity> = { user: userId, isActive: true };
+        const em = await getEM();
+        const filter: FilterQuery<ReminderEntity> = { user: userId, isActive: true };
 
-      if (search) {
-        filter.title = { $like: `%${search}%` };
+        if (search) {
+          filter.title = { $like: `%${search}%` };
+        }
+        if (priority) {
+          filter.priority = priority as ReminderPriority;
+        }
+        if (completed !== undefined) {
+          filter.isCompleted = completed;
+        }
+
+        const reminders = await em.find(ReminderEntity, filter, {
+          orderBy: { [sortBy]: sortOrder === 'asc' ? QueryOrder.ASC : QueryOrder.DESC },
+          limit,
+        });
+
+        const total = await em.count(ReminderEntity, filter);
+
+        logger.info({ msg: 'MCP: list_reminders', userId, count: reminders.length });
+
+        return createStructuredToolResult({ reminders, total });
       }
-      if (priority) {
-        filter.priority = priority as ReminderPriority;
-      }
-      if (completed !== undefined) {
-        filter.isCompleted = completed;
-      }
-
-      const reminders = await em.find(ReminderEntity, filter, {
-        orderBy: { [sortBy]: sortOrder === 'asc' ? QueryOrder.ASC : QueryOrder.DESC },
-        limit,
-      });
-
-      const total = await em.count(ReminderEntity, filter);
-
-      logger.info({ msg: 'MCP: list_reminders', userId, count: reminders.length });
-
-      return createStructuredToolResult({ reminders, total });
-    }
+    )
   );
 
   /**
@@ -93,8 +101,8 @@ export function registerReminderTools(server: McpServer): void {
         reminder: z.any(),
       },
     },
-    async ({ id }, extra) => {
-      const { userId } = getMcpContext(extra);
+    withToolErrors('get_reminder', async ({ id }, extra) => {
+      const { userId } = requireMcpScope(extra, 'reminders:read');
 
       const em = await getEM();
       const reminder = await em.findOne(ReminderEntity, { id, user: userId });
@@ -106,7 +114,7 @@ export function registerReminderTools(server: McpServer): void {
       logger.info({ msg: 'MCP: get_reminder', userId, reminderId: id });
 
       return createStructuredToolResult({ reminder });
-    }
+    })
   );
 
   /**
@@ -140,32 +148,35 @@ export function registerReminderTools(server: McpServer): void {
         reminder: z.any(),
       },
     },
-    async ({ title, description, dueDate, priority = 'medium', reminderRepeat }, extra) => {
-      const { userId } = getMcpContext(extra);
+    withToolErrors(
+      'create_reminder',
+      async ({ title, description, dueDate, priority = 'medium', reminderRepeat }, extra) => {
+        const { userId } = requireMcpScope(extra, 'reminders:create');
 
-      const em = await getEM();
+        const em = await getEM();
 
-      const reminder = em.create(ReminderEntity, {
-        user: userId,
-        title,
-        description,
-        dueDate: new Date(dueDate),
-        priority: priority as ReminderPriority,
-        reminderRepeat: reminderRepeat || undefined,
-        entityType: 'manual',
-        notifyVia: NotifyVia.APP,
-        isActive: true,
-        isCompleted: false,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      } as unknown as ReminderEntity);
+        const reminder = em.create(ReminderEntity, {
+          user: userId,
+          title,
+          description,
+          dueDate: new Date(dueDate),
+          priority: priority as ReminderPriority,
+          reminderRepeat: reminderRepeat || undefined,
+          entityType: 'manual',
+          notifyVia: NotifyVia.APP,
+          isActive: true,
+          isCompleted: false,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        } as unknown as ReminderEntity);
 
-      await em.persist(reminder).flush();
+        await em.persist(reminder).flush();
 
-      logger.info({ msg: 'MCP: create_reminder', userId, reminderId: reminder.id });
+        logger.info({ msg: 'MCP: create_reminder', userId, reminderId: reminder.id });
 
-      return createStructuredToolResult({ reminder });
-    }
+        return createStructuredToolResult({ reminder });
+      }
+    )
   );
 
   /**
@@ -193,30 +204,33 @@ export function registerReminderTools(server: McpServer): void {
         reminder: z.any(),
       },
     },
-    async ({ id, title, description, dueDate, priority, isCompleted }, extra) => {
-      const { userId } = getMcpContext(extra);
+    withToolErrors(
+      'update_reminder',
+      async ({ id, title, description, dueDate, priority, isCompleted }, extra) => {
+        const { userId } = requireMcpScope(extra, 'reminders:update');
 
-      const em = await getEM();
-      const reminder = await em.findOne(ReminderEntity, { id, user: userId });
+        const em = await getEM();
+        const reminder = await em.findOne(ReminderEntity, { id, user: userId });
 
-      if (!reminder) {
-        throw new NotFoundError('Reminder not found');
+        if (!reminder) {
+          throw new NotFoundError('Reminder not found');
+        }
+
+        // Update fields that are provided
+        if (title !== undefined) reminder.title = title;
+        if (description !== undefined) reminder.description = description;
+        if (dueDate !== undefined) reminder.dueDate = new Date(dueDate);
+        if (priority !== undefined) reminder.priority = priority as ReminderPriority;
+        if (isCompleted !== undefined) reminder.isCompleted = isCompleted;
+
+        reminder.updatedAt = new Date();
+        await em.flush();
+
+        logger.info({ msg: 'MCP: update_reminder', userId, reminderId: id });
+
+        return createStructuredToolResult({ reminder });
       }
-
-      // Update fields that are provided
-      if (title !== undefined) reminder.title = title;
-      if (description !== undefined) reminder.description = description;
-      if (dueDate !== undefined) reminder.dueDate = new Date(dueDate);
-      if (priority !== undefined) reminder.priority = priority as ReminderPriority;
-      if (isCompleted !== undefined) reminder.isCompleted = isCompleted;
-
-      reminder.updatedAt = new Date();
-      await em.flush();
-
-      logger.info({ msg: 'MCP: update_reminder', userId, reminderId: id });
-
-      return createStructuredToolResult({ reminder });
-    }
+    )
   );
 
   /**
@@ -239,8 +253,8 @@ export function registerReminderTools(server: McpServer): void {
         reminder: z.any(),
       },
     },
-    async ({ id }, extra) => {
-      const { userId } = getMcpContext(extra);
+    withToolErrors('complete_reminder', async ({ id }, extra) => {
+      const { userId } = requireMcpScope(extra, 'reminders:update');
 
       const em = await getEM();
       const reminder = await em.findOne(ReminderEntity, { id, user: userId });
@@ -256,7 +270,7 @@ export function registerReminderTools(server: McpServer): void {
       logger.info({ msg: 'MCP: complete_reminder', userId, reminderId: id });
 
       return createStructuredToolResult({ reminder });
-    }
+    })
   );
 
   /**
@@ -280,8 +294,8 @@ export function registerReminderTools(server: McpServer): void {
         message: z.string(),
       },
     },
-    async ({ id }, extra) => {
-      const { userId } = getMcpContext(extra);
+    withToolErrors('delete_reminder', async ({ id }, extra) => {
+      const { userId } = requireMcpScope(extra, 'reminders:delete');
 
       const em = await getEM();
       const reminder = await em.findOne(ReminderEntity, { id, user: userId });
@@ -298,6 +312,6 @@ export function registerReminderTools(server: McpServer): void {
         success: true,
         message: 'Reminder deleted successfully',
       });
-    }
+    })
   );
 }

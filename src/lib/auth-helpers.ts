@@ -1,26 +1,13 @@
 import { headers } from 'next/headers';
 import { ApiKeyPermission } from '@/entities/ApiKey.entity';
 import { validateApiKey } from './api-key';
+import { hasScope, type ApiScope } from './api-scopes';
 import { AuthError, ForbiddenError } from './errors';
 
 type AuthenticatedUser = {
   id: string;
   role: string;
   permission?: ApiKeyPermission;
-};
-
-export type SubscriptionScope =
-  'subscriptions:read' | 'subscriptions:create' | 'subscriptions:update' | 'subscriptions:delete';
-
-const SUBSCRIPTION_SCOPES_BY_PERMISSION: Record<ApiKeyPermission, SubscriptionScope[]> = {
-  [ApiKeyPermission.READ_ONLY]: ['subscriptions:read'],
-  [ApiKeyPermission.SYNC]: ['subscriptions:read', 'subscriptions:create'],
-  [ApiKeyPermission.FULL_ACCESS]: [
-    'subscriptions:read',
-    'subscriptions:create',
-    'subscriptions:update',
-    'subscriptions:delete',
-  ],
 };
 
 export async function getAuthenticatedUser(): Promise<AuthenticatedUser> {
@@ -43,7 +30,7 @@ export async function getAuthenticatedUser(): Promise<AuthenticatedUser> {
 }
 
 export async function getAuthenticatedUserWithScope(
-  requiredScope: SubscriptionScope
+  requiredScope: ApiScope
 ): Promise<AuthenticatedUser> {
   const user = await getAuthenticatedUser();
 
@@ -51,8 +38,7 @@ export async function getAuthenticatedUserWithScope(
     return user;
   }
 
-  const scopes = SUBSCRIPTION_SCOPES_BY_PERMISSION[user.permission];
-  if (!scopes.includes(requiredScope)) {
+  if (!hasScope(user.permission, requiredScope)) {
     throw new ForbiddenError(`missing scope: ${requiredScope}`);
   }
 

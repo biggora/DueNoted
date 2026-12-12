@@ -6,8 +6,8 @@ import { CategoryEntity } from '@/entities/Category.entity';
 import { UserEntity } from '@/entities/User.entity';
 
 import { apiHandler } from '@/lib/api-wrapper';
-import { headers } from 'next/headers';
-import { AuthError, ValidationError } from '@/lib/errors';
+import { getAuthenticatedUserWithScope } from '@/lib/auth-helpers';
+import { ValidationError } from '@/lib/errors';
 import {
   createSubscriptionSchema,
   createDocumentSchema,
@@ -62,12 +62,8 @@ type ImportSummary = { imported: number; skipped: number };
  *         description: Validation error or invalid file format
  */
 export const POST = apiHandler(async (req: Request) => {
-  const headersList = await headers();
-  const userId = headersList.get('x-user-id');
-
-  if (!userId) {
-    throw new AuthError();
-  }
+  const user = await getAuthenticatedUserWithScope('import:create');
+  const userId = user.id;
 
   const formData = await req.formData();
   const file = formData.get('file') as File;

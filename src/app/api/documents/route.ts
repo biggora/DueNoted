@@ -5,9 +5,7 @@ import { apiHandler } from '@/lib/api-wrapper';
 import { createDocumentSchema, paginationSchema, validateQuery } from '@/lib/validation';
 import { FilterQuery, QueryOrder } from '@mikro-orm/core';
 
-import { getAuthenticatedUser } from '@/lib/auth-helpers';
-import { ApiKeyPermission } from '@/entities/ApiKey.entity';
-import { ForbiddenError } from '@/lib/errors';
+import { getAuthenticatedUserWithScope } from '@/lib/auth-helpers';
 
 /**
  * @swagger
@@ -102,7 +100,7 @@ import { ForbiddenError } from '@/lib/errors';
  *                   type: object
  *  */
 export const GET = apiHandler(async (req: Request) => {
-  const user = await getAuthenticatedUser();
+  const user = await getAuthenticatedUserWithScope('documents:read');
   const userId = user.id;
 
   const { searchParams } = new URL(req.url);
@@ -146,12 +144,8 @@ export const GET = apiHandler(async (req: Request) => {
  * Create a new document
  */
 export const POST = apiHandler(async (req: Request) => {
-  const user = await getAuthenticatedUser();
+  const user = await getAuthenticatedUserWithScope('documents:create');
   const userId = user.id;
-
-  if (user.permission && user.permission === ApiKeyPermission.READ_ONLY) {
-    throw new ForbiddenError('Read-only API key');
-  }
 
   const body = await req.json();
   const validatedData = createDocumentSchema.parse(body);
