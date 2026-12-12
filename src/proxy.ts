@@ -7,6 +7,13 @@ import { getEM } from './lib/db';
 import { RefreshTokenEntity } from './entities/RefreshToken.entity';
 import { hashToken } from './lib/token';
 import { getAccessTokenCookieMaxAge } from './lib/auth-cookies';
+import {
+  checkRateLimit,
+  getApiKeyBucketId,
+  getClientIp,
+  getRateLimitFromEnv,
+  resetRateLimitMap as resetLimiter,
+} from './lib/rate-limit';
 
 const PROTECTED_ROUTES = [
   '/dashboard',
@@ -35,7 +42,6 @@ const PROTECTED_API_ROUTES = [
   '/api/auth/me',
 ];
 
-const rateLimitMap = new Map<string, { count: number; startTime: number }>();
 const STRICT_AUTH_RATE_LIMIT_ROUTES = [
   '/api/auth/login',
   '/api/auth/register',
@@ -43,23 +49,6 @@ const STRICT_AUTH_RATE_LIMIT_ROUTES = [
   '/api/auth/reset-password',
 ];
 const SESSION_AUTH_RATE_LIMIT_ROUTES = ['/api/auth/refresh'];
-
-function checkRateLimit(ip: string, limit: number = 60): boolean {
-  const now = Date.now();
-  const windowMs = 60 * 1000; // 1 minute
-
-  const record = rateLimitMap.get(ip) || { count: 0, startTime: now };
-
-  if (now - record.startTime > windowMs) {
-    record.count = 1;
-    record.startTime = now;
-  } else {
-    record.count += 1;
-  }
-
-  rateLimitMap.set(ip, record);
-  return record.count > limit;
-}
 
 function getAuthRateLimit(pathname: string) {
   if (STRICT_AUTH_RATE_LIMIT_ROUTES.some((route) => pathname.startsWith(route))) {
@@ -74,7 +63,7 @@ function getAuthRateLimit(pathname: string) {
 }
 
 export function resetRateLimitMap() {
-  rateLimitMap.clear();
+  resetLimiter();
 }
 
 async function authenticateWithRefreshToken(refreshToken?: string): Promise<{
@@ -130,8 +119,7 @@ export async function proxy(request: NextRequest) {
     process.env.SKIP_RATE_LIMIT !== 'true' ? getAuthRateLimit(pathname) : null;
 
   if (rateLimitConfig) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const ip = (request as any).ip || request.headers.get('x-forwarded-for') || '127.0.0.1';
+    const ip = getClientIp(request);
 
     if (checkRateLimit(`${rateLimitConfig.key}:${ip}`, rateLimitConfig.limit)) {
       logger.warn({ msg: 'Rate Limit Exceeded', ip, url: pathname });
@@ -159,6 +147,37 @@ export async function proxy(request: NextRequest) {
 
   if (!isProtectedRoute && !isProtectedApiRoute) {
     return NextResponse.next({ request: { headers: requestHeaders } });
+  }
+
+  const apiKey = request.headers.get('x-api-key');
+  if (apiKey && isProtectedApiRoute && process.env.SKIP_RATE_LIMIT !== 'true') {
+    const ip = getClientIp(request);
+    const keyPrefix = getApiKeyBucketId(apiKey);
+    const scope = checkRateLimit(
+      `apikey:ip:${ip}`,
+      getRateLimitFromEnv('API_KEY_RATE_LIMIT_PER_IP', 120)
+    )
+      ? 'ip'
+      : checkRateLimit(
+            `apikey:key:${keyPrefix}`,
+            getRateLimitFromEnv('API_KEY_RATE_LIMIT_PER_KEY', 60)
+          )
+        ? 'key'
+        : null;
+    if (scope) {
+      logger.warn({ msg: 'API Key Rate Limit Exceeded', ip, url: pathname, scope, keyPrefix });
+      await logSecurityEvent(
+        null,
+        AuditAction.RATE_LIMIT_EXCEEDED,
+        `API key rate limit exceeded for ${pathname}`,
+        request as unknown as Request,
+        { metadata: { ip, pathname, scope, keyPrefix } }
+      );
+      return NextResponse.json(
+        { error: 'Too many requests' },
+        { status: 429, headers: { 'Retry-After': '60' } }
+      );
+    }
   }
 
   // Allow API Keys to bypass JWT check (validation happens in API route)

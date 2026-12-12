@@ -17,6 +17,13 @@ import {
   listMcpTools,
 } from '@/lib/mcp/server';
 import { logger } from '@/lib/logger';
+import { AuditAction, logSecurityEvent } from '@/lib/audit-logger';
+import {
+  checkRateLimit,
+  getApiKeyBucketId,
+  getClientIp,
+  getRateLimitFromEnv,
+} from '@/lib/rate-limit';
 
 type JsonRpcId = string | number | null;
 
@@ -91,8 +98,50 @@ function createMissingScopeResponse(
   });
 }
 
+/**
+ * Rate limit by client IP, then by API-key prefix. Runs before validateMcpAuth
+ * so unauthenticated floods never reach the DB lookup or bcrypt.
+ */
+async function enforceMcpRateLimit(req: NextRequest): Promise<NextResponse | null> {
+  if (process.env.SKIP_RATE_LIMIT === 'true') return null;
+
+  const ip = getClientIp(req);
+  let apiKey = req.headers.get('x-api-key');
+  if (!apiKey) {
+    const authHeader = req.headers.get('authorization');
+    if (authHeader?.startsWith('Bearer ')) apiKey = authHeader.slice(7);
+  }
+  const keyPrefix = apiKey ? getApiKeyBucketId(apiKey) : undefined;
+
+  let scope: 'ip' | 'key' | null = null;
+  if (checkRateLimit(`mcp:ip:${ip}`, getRateLimitFromEnv('API_KEY_RATE_LIMIT_PER_IP', 120))) {
+    scope = 'ip';
+  } else if (
+    keyPrefix &&
+    checkRateLimit(`mcp:key:${keyPrefix}`, getRateLimitFromEnv('MCP_RATE_LIMIT', 100))
+  ) {
+    scope = 'key';
+  }
+  if (!scope) return null;
+
+  logger.warn({ msg: 'MCP rate limit exceeded', ip, scope, keyPrefix });
+  await logSecurityEvent(
+    null,
+    AuditAction.RATE_LIMIT_EXCEEDED,
+    'MCP rate limit exceeded',
+    req as unknown as Request,
+    { metadata: { ip, pathname: '/api/mcp', scope, keyPrefix } }
+  );
+  const response = createErrorResponse(undefined, -32029, 'Too many requests', 429);
+  response.headers.set('Retry-After', '60');
+  return response;
+}
+
 export const POST = async function (req: NextRequest) {
   const startTime = Date.now();
+
+  const limited = await enforceMcpRateLimit(req);
+  if (limited) return limited;
 
   const auth = await validateMcpAuth(req);
   if (!auth) {
@@ -232,6 +281,9 @@ export const GET = async function (req: NextRequest) {
     });
   }
 
+  const limited = await enforceMcpRateLimit(req);
+  if (limited) return limited;
+
   const auth = await validateMcpAuth(req);
   if (!auth) {
     return NextResponse.json(
@@ -251,6 +303,9 @@ export const GET = async function (req: NextRequest) {
 };
 
 export const DELETE = async function (req: NextRequest) {
+  const limited = await enforceMcpRateLimit(req);
+  if (limited) return limited;
+
   const auth = await validateMcpAuth(req);
   if (!auth) {
     return createErrorResponse(undefined, -32001, 'Invalid or missing MCP credentials', 401);

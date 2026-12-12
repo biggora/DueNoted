@@ -451,6 +451,128 @@ describe('proxy middleware', () => {
     });
   });
 
+  describe('API Key Rate Limiting', () => {
+    const KEY_A = 'sk_aaaa0000000000000000000000000000000000000000000001';
+    const KEY_B = 'sk_bbbb0000000000000000000000000000000000000000000002';
+    const envBackup = {
+      skip: process.env.SKIP_RATE_LIMIT,
+      perKey: process.env.API_KEY_RATE_LIMIT_PER_KEY,
+      perIp: process.env.API_KEY_RATE_LIMIT_PER_IP,
+    };
+
+    const restoreEnv = (name: string, value: string | undefined) => {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    };
+
+    const send = async (key: string, ip = '10.0.0.1', pathname = '/api/subscriptions') => {
+      mockRequest.nextUrl.pathname = pathname;
+      mockRequest.ip = ip;
+      mockRequest.headers = new Headers({ 'x-api-key': key });
+      vi.mocked(NextResponse.json).mockClear();
+      await proxy(mockRequest);
+      return vi
+        .mocked(NextResponse.json)
+        .mock.calls.some(
+          ([body, init]) =>
+            (body as { error?: string })?.error === 'Too many requests' && init?.status === 429
+        );
+    };
+
+    beforeEach(() => {
+      process.env.SKIP_RATE_LIMIT = 'false';
+      process.env.API_KEY_RATE_LIMIT_PER_KEY = '3';
+      process.env.API_KEY_RATE_LIMIT_PER_IP = '5';
+    });
+
+    afterEach(() => {
+      restoreEnv('SKIP_RATE_LIMIT', envBackup.skip);
+      restoreEnv('API_KEY_RATE_LIMIT_PER_KEY', envBackup.perKey);
+      restoreEnv('API_KEY_RATE_LIMIT_PER_IP', envBackup.perIp);
+    });
+
+    it('allows requests under the limit', async () => {
+      for (let i = 0; i < 3; i++) {
+        expect(await send(KEY_A)).toBe(false);
+      }
+      expect(NextResponse.next).toHaveBeenCalled();
+    });
+
+    it('returns 429 over the per-key limit and audits without the full key', async () => {
+      for (let i = 0; i < 3; i++) await send(KEY_A);
+
+      expect(await send(KEY_A)).toBe(true);
+      expect(NextResponse.json).toHaveBeenCalledWith(
+        { error: 'Too many requests' },
+        { status: 429, headers: { 'Retry-After': '60' } }
+      );
+      expect(logSecurityEvent).toHaveBeenCalledWith(
+        null,
+        AuditAction.RATE_LIMIT_EXCEEDED,
+        'API key rate limit exceeded for /api/subscriptions',
+        mockRequest,
+        {
+          metadata: {
+            ip: '10.0.0.1',
+            pathname: '/api/subscriptions',
+            scope: 'key',
+            keyPrefix: 'sk_aaaa',
+          },
+        }
+      );
+      const serialized = JSON.stringify(vi.mocked(logSecurityEvent).mock.calls);
+      expect(serialized).not.toContain(KEY_A);
+      expect(JSON.stringify(vi.mocked(logger.warn).mock.calls)).not.toContain(KEY_A);
+    });
+
+    it('does not limit a different key prefix from the same IP', async () => {
+      for (let i = 0; i < 4; i++) await send(KEY_A);
+
+      expect(await send(KEY_B)).toBe(false);
+    });
+
+    it('limits the same key from a different IP, but not a different IP with a different key', async () => {
+      for (let i = 0; i < 3; i++) await send(KEY_A, '10.0.0.1');
+
+      expect(await send(KEY_A, '10.0.0.2')).toBe(true);
+      expect(await send(KEY_B, '10.0.0.3')).toBe(false);
+    });
+
+    it('trips the per-IP limit across different keys', async () => {
+      for (let i = 0; i < 5; i++) {
+        expect(await send(`sk_key${i}000000000000`)).toBe(false);
+      }
+
+      expect(await send('sk_key9000000000000')).toBe(true);
+      expect(logSecurityEvent).toHaveBeenCalledWith(
+        null,
+        AuditAction.RATE_LIMIT_EXCEEDED,
+        expect.any(String),
+        mockRequest,
+        { metadata: expect.objectContaining({ scope: 'ip', keyPrefix: 'sk_key9' }) }
+      );
+    });
+
+    it('is disabled when SKIP_RATE_LIMIT is true', async () => {
+      process.env.SKIP_RATE_LIMIT = 'true';
+
+      for (let i = 0; i < 20; i++) {
+        expect(await send(KEY_A)).toBe(false);
+      }
+    });
+
+    it('does not count x-api-key on non-protected paths', async () => {
+      for (let i = 0; i < 10; i++) {
+        expect(await send(KEY_A, '10.0.0.1', '/api/health')).toBe(false);
+      }
+
+      // Counters untouched: protected route still has its full budget
+      for (let i = 0; i < 3; i++) {
+        expect(await send(KEY_A)).toBe(false);
+      }
+    });
+  });
+
   describe('Protected Routes - Valid Token', () => {
     it('should pass through valid token for protected page', async () => {
       mockRequest.nextUrl.pathname = '/dashboard';

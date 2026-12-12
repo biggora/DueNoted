@@ -144,6 +144,23 @@ The MCP Server respects your API key permissions:
 - **Methods:** `GET`, `POST`, `DELETE`
 - **Authentication:** Send your API key in the `x-api-key` header
 
+### Rate limits
+
+API-key requests are rate limited in a fixed 60-second window, before the key is validated. Buckets are kept per client IP and per API-key prefix (the first 7 characters of the key).
+
+| Variable                     | Default | Applies to                                              |
+| ---------------------------- | ------- | ------------------------------------------------------- |
+| `API_KEY_RATE_LIMIT_PER_IP`  | `120`   | Requests per minute per client IP (REST and `/api/mcp`) |
+| `API_KEY_RATE_LIMIT_PER_KEY` | `60`    | Requests per minute per API key on REST routes          |
+| `MCP_RATE_LIMIT`             | `100`   | Requests per minute per API key on `/api/mcp`           |
+
+When a limit is exceeded the response is `429` with a `Retry-After: 60` header:
+
+- REST routes: `{ "error": "Too many requests" }`
+- `/api/mcp`: `{ "jsonrpc": "2.0", "error": { "code": -32029, "message": "Too many requests" } }`
+
+Setting `SKIP_RATE_LIMIT=true` disables these limits (tests and e2e only). The client IP is taken from `x-forwarded-for`, so deploy behind a proxy that overwrites that header.
+
 ---
 
 ## Troubleshooting
