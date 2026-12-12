@@ -94,6 +94,35 @@ describe('POST /api/auth/login', () => {
     );
   });
 
+  it('should not expose passwordHash or webhook targets in the response', async () => {
+    mockEM.findOne.mockResolvedValue({
+      id: '1',
+      email: 'test@example.com',
+      passwordHash: 'hashed-password',
+      notificationWebhook: { url: 'https://hooks.example.com/x', secret: 's3cret' },
+      notificationWebhooks: [{ id: 'a', url: 'https://hooks.example.com/y', secret: 's3cret' }],
+    });
+    (comparePassword as Mock).mockResolvedValue(true);
+    (signAccessToken as Mock).mockResolvedValue('access-token');
+    (signRefreshToken as Mock).mockResolvedValue('refresh-token');
+
+    const request = new Request('http://localhost/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email: 'test@example.com', password: 'password123' }),
+    });
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const response = await POST(request, { params: Promise.resolve({}) } as any);
+    const data = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(data.data.user.id).toBe('1');
+    expect(data.data.user).not.toHaveProperty('passwordHash');
+    expect(data.data.user).not.toHaveProperty('notificationWebhook');
+    expect(data.data.user).not.toHaveProperty('notificationWebhooks');
+    expect(JSON.stringify(data)).not.toContain('s3cret');
+  });
+
   it('should return 401 for invalid email', async () => {
     mockEM.findOne.mockResolvedValue(null);
 

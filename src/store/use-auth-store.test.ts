@@ -150,10 +150,15 @@ describe('useAuthStore', () => {
 
   it('should login successfully', async () => {
     const mockUser = { id: '1', email: 'test@example.com', name: 'Test User' } as unknown as User;
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ success: true, data: { user: mockUser } }),
-    });
+    mockFetch
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ success: true, data: { user: mockUser } }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ success: true, data: mockUser }),
+      });
 
     const credentials = { email: 'test@example.com', password: 'password123' };
     const result = await useAuthStore.getState().login(credentials);
@@ -168,6 +173,45 @@ describe('useAuthStore', () => {
         body: JSON.stringify(credentials),
       })
     );
+  });
+
+  it('should load the sanitized profile from /api/auth/me after login', async () => {
+    const responseUser = { id: '1', email: 'test@example.com' } as unknown as User;
+    const meUser = { ...responseUser, notificationWebhooks: [{ id: 'legacy' }] } as unknown as User;
+    mockFetch
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ success: true, data: { user: responseUser } }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ success: true, data: meUser }),
+      });
+
+    const result = await useAuthStore
+      .getState()
+      .login({ email: 'test@example.com', password: 'password123' });
+
+    expect(mockFetch).toHaveBeenNthCalledWith(2, '/api/auth/me');
+    expect(result).toEqual(meUser);
+    expect(useAuthStore.getState().user).toEqual(meUser);
+  });
+
+  it('should fall back to the login response user when /api/auth/me fails', async () => {
+    const responseUser = { id: '1', email: 'test@example.com' } as unknown as User;
+    mockFetch
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ success: true, data: { user: responseUser } }),
+      })
+      .mockResolvedValueOnce({ ok: false, status: 500 });
+
+    const result = await useAuthStore
+      .getState()
+      .login({ email: 'test@example.com', password: 'password123' });
+
+    expect(result).toEqual(responseUser);
+    expect(useAuthStore.getState().isAuthenticated).toBe(true);
   });
 
   it('should handle login error', async () => {
@@ -261,10 +305,15 @@ describe('useAuthStore', () => {
 
   it('should handle register successfully', async () => {
     const mockUser = { id: '1', email: 'test@example.com' } as User;
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ success: true, data: { user: mockUser } }),
-    });
+    mockFetch
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ success: true, data: { user: mockUser } }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ success: true, data: mockUser }),
+      });
 
     const result = await useAuthStore
       .getState()
@@ -272,6 +321,7 @@ describe('useAuthStore', () => {
         typeof registerSchema
       >);
 
+    expect(mockFetch).toHaveBeenNthCalledWith(2, '/api/auth/me');
     expect(result).toEqual(mockUser);
     expect(useAuthStore.getState().user).toEqual(mockUser);
   });

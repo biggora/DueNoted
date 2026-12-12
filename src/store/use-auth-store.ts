@@ -112,7 +112,10 @@ export const useAuthStore = create<AuthState & AuthActions>((set, get) => ({
       }
 
       const responseData = await res.json();
-      const user = responseData.data.user;
+      const responseUser = responseData.data.user;
+      // Load the sanitized profile (incl. webhook targets) from /api/auth/me.
+      await get().checkAuth();
+      const user = get().user ?? responseUser;
       set({ user, isAuthenticated: true });
       return user;
     } finally {
@@ -135,7 +138,10 @@ export const useAuthStore = create<AuthState & AuthActions>((set, get) => ({
       }
 
       const responseData = await res.json();
-      const user = responseData.data.user;
+      const responseUser = responseData.data.user;
+      // Load the sanitized profile (incl. webhook targets) from /api/auth/me.
+      await get().checkAuth();
+      const user = get().user ?? responseUser;
       set({ user, isAuthenticated: true });
       return user;
     } finally {

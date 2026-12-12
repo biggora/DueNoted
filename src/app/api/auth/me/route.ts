@@ -5,7 +5,11 @@ import { headers } from 'next/headers';
 import { apiHandler } from '@/lib/api-wrapper';
 import { AuthError, NotFoundError } from '@/lib/errors';
 import { updateMeSchema, validateBody } from '@/lib/validation';
-import { sanitizeNotificationWebhook } from '@/lib/webhook';
+import {
+  getUserWebhookTargets,
+  sanitizeNotificationWebhook,
+  sanitizeWebhookTargets,
+} from '@/lib/webhook';
 
 function buildMeResponse(user: UserEntity) {
   return {
@@ -22,7 +26,9 @@ function buildMeResponse(user: UserEntity) {
       repeat: 'once_daily',
     },
     defaultDocumentReminder: user.defaultDocumentReminder || { leadTime: '3m', repeat: 'weekly' },
+    // Deprecated: superseded by `notificationWebhooks`, kept for older API clients.
     notificationWebhook: sanitizeNotificationWebhook(user.notificationWebhook),
+    notificationWebhooks: sanitizeWebhookTargets(getUserWebhookTargets(user)),
   };
 }
 
@@ -160,6 +166,34 @@ export const PATCH = apiHandler(async (request: Request) => {
       ...(nextSecret ? { secret: nextSecret } : {}),
       events: validatedData.notificationWebhook.events,
     };
+  }
+
+  if (validatedData.notificationWebhooks !== undefined) {
+    // Secrets are never sent to clients: keep the stored one for the target with the same id
+    // unless a new one is provided; null clears it.
+    const existingSecrets = new Map(
+      getUserWebhookTargets(user).map((target) => [target.id, target.secret])
+    );
+
+    user.notificationWebhooks = validatedData.notificationWebhooks.map((target) => {
+      const id = target.id || crypto.randomUUID();
+      const secret =
+        target.secret === undefined || target.secret === ''
+          ? existingSecrets.get(id)
+          : target.secret;
+
+      return {
+        id,
+        name: target.name,
+        enabled: target.enabled,
+        url: target.url,
+        ...(secret ? { secret } : {}),
+        format: target.format,
+        events: target.events,
+      };
+    });
+    // The list replaces the legacy single webhook
+    user.notificationWebhook = null;
   }
 
   await em.flush();

@@ -18,6 +18,7 @@ import { UserIdentitySchema } from '@/entities/UserIdentity.entity';
 import { InitialSchema } from './migrations/InitialSchema';
 import { AddSubscriptionAmountUnknown } from './migrations/AddSubscriptionAmountUnknown';
 import { AddUserNotificationWebhook } from './migrations/AddUserNotificationWebhook';
+import { AddUserNotificationWebhooks } from './migrations/AddUserNotificationWebhooks';
 import { AddPerformanceIndexes } from './migrations/AddPerformanceIndexes';
 import { isProd } from '@/lib/env';
 
@@ -48,6 +49,7 @@ export default defineConfig({
       InitialSchema,
       AddSubscriptionAmountUnknown,
       AddUserNotificationWebhook,
+      AddUserNotificationWebhooks,
       AddPerformanceIndexes,
     ],
   },

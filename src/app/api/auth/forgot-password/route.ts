@@ -8,6 +8,7 @@ import { apiHandler } from '@/lib/api-wrapper';
 import { sendEmail, isEmailConfigured } from '@/lib/email';
 import { getPasswordResetEmailTemplate } from '@/app/email-templates/password-reset';
 import { logger } from '@/lib/logger';
+import { getAppUrl } from '@/lib/app-url';
 
 /**
  * @swagger
@@ -78,7 +79,7 @@ export const POST = apiHandler(async (request: Request) => {
 
   await em.persist(resetToken).flush();
 
-  const resetUrl = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/reset-password?token=${token}`;
+  const resetUrl = `${getAppUrl()}/reset-password?token=${token}`;
   const isDev = process.env.NODE_ENV === 'development';
 
   // Send email if configured

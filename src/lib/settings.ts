@@ -1,12 +1,14 @@
 import { getEM } from '@/lib/db';
 import { SettingEntity } from '@/entities/Setting.entity';
 import { EmailConfig } from '@/lib/email';
+import { WebhookFormats, type WebhookFormat } from '@/config';
 
 export interface WebhookConfig {
   enabled: boolean;
   url: string;
   secret: string;
   events: string[];
+  format: WebhookFormat;
 }
 
 export interface SmtpConfig extends EmailConfig {
@@ -165,11 +167,14 @@ export async function getWebhookConfig(): Promise<WebhookConfig | null> {
     return null;
   }
 
+  const format = WebhookFormats.find((f) => f === settings.format) ?? 'auto';
+
   return {
     enabled,
     url,
     secret,
     events,
+    format,
   };
 }
 

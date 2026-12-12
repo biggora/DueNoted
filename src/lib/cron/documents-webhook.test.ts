@@ -3,7 +3,7 @@ import { EntityManager } from '@mikro-orm/core';
 import { processDocuments } from './documents';
 import { DocumentEntity } from '@/entities/Document.entity';
 import { UserEntity } from '@/entities/User.entity';
-import { createDocumentWebhookPayload, resolveWebhookConfig, sendWebhook } from '@/lib/webhook';
+import { createDocumentWebhookPayload, resolveWebhookTargets, sendWebhook } from '@/lib/webhook';
 
 const persistMock = vi.fn();
 const flushMock = vi.fn();
@@ -28,13 +28,15 @@ vi.mock('@/lib/apprise', () => ({
 
 vi.mock('@/lib/webhook', () => ({
   sendWebhook: vi.fn(() => Promise.resolve({ success: true, statusCode: 200, responseTime: 10 })),
-  resolveWebhookConfig: vi.fn(() =>
-    Promise.resolve({
-      enabled: true,
-      url: 'https://hooks.example.com/documents',
-      secret: 'secret',
-      events: ['document'],
-    })
+  resolveWebhookTargets: vi.fn(() =>
+    Promise.resolve([
+      {
+        enabled: true,
+        url: 'https://hooks.example.com/documents',
+        secret: 'secret',
+        events: ['document'],
+      },
+    ])
   ),
   createDocumentWebhookPayload: vi.fn((data) => ({
     event: 'document',
@@ -83,7 +85,7 @@ describe('processDocuments webhook delivery', () => {
     const stats = await processDocuments(mockEm);
 
     expect(stats.sent).toBe(1);
-    expect(resolveWebhookConfig).toHaveBeenCalledWith('document', user.notificationWebhook);
+    expect(resolveWebhookTargets).toHaveBeenCalledWith('document', user);
     expect(createDocumentWebhookPayload).toHaveBeenCalledWith({
       action: 'expiring',
       documentId: 'doc-webhook',
@@ -272,5 +274,63 @@ describe('processDocuments webhook delivery', () => {
 
     expect(stats.sent).toBe(0);
     expect(persistMock).not.toHaveBeenCalled();
+  });
+
+  describe('multiple targets', () => {
+    const targets = [
+      { enabled: true, url: 'https://one.example.com/hook', events: ['document'], name: 'One' },
+      { enabled: true, url: 'https://two.example.com/hook', events: ['document'], name: 'Two' },
+    ];
+
+    const makeDocument = () =>
+      ({
+        id: 'doc-multi',
+        name: 'Passport',
+        type: 'passport',
+        isActive: true,
+        expiryDate: new Date('2026-06-12T10:00:00Z'),
+        reminderLeadTime: '1w',
+        lastReminderSentAt: null,
+        user: { name: 'John Doe', email: 'john@example.com', locale: 'en' } as UserEntity,
+      }) as unknown as DocumentEntity;
+
+    it('sends to every target and is not failed when only one of them fails', async () => {
+      (resolveWebhookTargets as ReturnType<typeof vi.fn>).mockResolvedValue(targets);
+      (sendWebhook as ReturnType<typeof vi.fn>)
+        .mockResolvedValueOnce({ success: false, error: 'HTTP 400: Bad Request' })
+        .mockResolvedValueOnce({ success: true, statusCode: 200 });
+      (createDocumentWebhookPayload as ReturnType<typeof vi.fn>).mockReturnValue({
+        event: 'document',
+        timestamp: '2026-06-10T10:00:00.000Z',
+        data: {},
+      });
+      findMock.mockResolvedValue([makeDocument()]);
+
+      const stats = await processDocuments(mockEm);
+
+      expect(sendWebhook).toHaveBeenCalledTimes(2);
+      expect(stats.sent).toBe(1);
+      expect(stats.errors).toBe(0);
+    });
+
+    it('is failed only when all targets fail', async () => {
+      (resolveWebhookTargets as ReturnType<typeof vi.fn>).mockResolvedValue(targets);
+      (sendWebhook as ReturnType<typeof vi.fn>).mockResolvedValue({
+        success: false,
+        error: 'HTTP 500',
+      });
+      (createDocumentWebhookPayload as ReturnType<typeof vi.fn>).mockReturnValue({
+        event: 'document',
+        timestamp: '2026-06-10T10:00:00.000Z',
+        data: {},
+      });
+      findMock.mockResolvedValue([makeDocument()]);
+
+      const stats = await processDocuments(mockEm);
+
+      expect(sendWebhook).toHaveBeenCalledTimes(2);
+      expect(stats.sent).toBe(0);
+      expect(stats.errors).toBe(1);
+    });
   });
 });

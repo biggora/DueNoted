@@ -530,8 +530,8 @@
     "exportDocs": "Export Documents",
     "exportDocsDesc": "Download documents as a CSV file.",
     "personalWebhook": {
-      "title": "Personal Webhook",
-      "description": "Send your own reminder, subscription, and document events to a private webhook endpoint.",
+      "title": "Personal Webhooks",
+      "description": "Send your own reminder, subscription, and document events to one or more webhook endpoints.",
       "enable": "Enable personal webhook",
       "url": "Webhook URL",
       "urlPlaceholder": "https://hooks.example.com/...",
@@ -548,7 +548,30 @@
       "sendTest": "Send test",
       "testing": "Testing...",
       "testSuccess": "Test webhook sent successfully (HTTP {statusCode})",
-      "testError": "Failed to send test webhook"
+      "testError": "Failed to send test webhook",
+      "add": "Add webhook",
+      "remove": "Remove",
+      "empty": "No webhooks configured",
+      "defaultName": "Webhook",
+      "name": "Name",
+      "enabled": "Enabled",
+      "format": "Format",
+      "formats": {
+        "auto": "Auto",
+        "json": "JSON (signed)",
+        "discord": "Discord",
+        "slack": "Slack",
+        "text": "Text {content}"
+      },
+      "formatHints": {
+        "auto": "Detects Discord and Slack from the URL, otherwise sends JSON.",
+        "json": "Full JSON event payload: {event, timestamp, data}.",
+        "discord": "Discord webhook message.",
+        "slack": "Slack incoming webhook message.",
+        "text": "JSON {content, author} for chat/dashboard channel webhooks."
+      },
+      "secretSavedPlaceholder": "•••• saved",
+      "saveToTest": "Save settings to test this webhook"
     },
     "day": "day",
     "days": "days",
@@ -670,7 +693,9 @@
       "testSuccess": "Test webhook sent successfully (HTTP {statusCode})",
       "testFailed": "Failed: {error}",
       "saveSuccess": "Webhook settings saved successfully",
-      "saveFailed": "Failed to save webhook settings"
+      "saveFailed": "Failed to save webhook settings",
+      "format": "Format",
+      "formatHint": "Body format sent to the global webhook. Auto detects Discord and Slack from the URL."
     },
     "apprise": {
       "title": "Apprise",

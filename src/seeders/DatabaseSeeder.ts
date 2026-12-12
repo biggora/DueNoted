@@ -117,6 +117,12 @@ export class DatabaseSeeder extends Seeder {
         value: 'reminder,subscription,document',
         description: 'Comma-separated list of event types to send',
       },
+      {
+        id: uuidv4(),
+        key: 'webhook_format',
+        value: 'auto',
+        description: 'Global webhook body format (auto, json, discord, slack, text)',
+      },
     ];
 
     for (const setting of settings) {

@@ -530,8 +530,8 @@
     "exportDocs": "Экспорт документов",
     "exportDocsDesc": "Скачать документы в формате CSV.",
     "personalWebhook": {
-      "title": "Личный вебхук",
-      "description": "Отправляйте собственные события напоминаний, подписок и документов на приватный endpoint вебхука.",
+      "title": "Личные вебхуки",
+      "description": "Отправляйте собственные события напоминаний, подписок и документов на один или несколько вебхуков.",
       "enable": "Включить личный вебхук",
       "url": "URL вебхука",
       "urlPlaceholder": "https://hooks.example.com/...",
@@ -548,7 +548,30 @@
       "sendTest": "Отправить тест",
       "testing": "Тестирование...",
       "testSuccess": "Тестовый вебхук успешно отправлен (HTTP {statusCode})",
-      "testError": "Не удалось отправить тестовый вебхук"
+      "testError": "Не удалось отправить тестовый вебхук",
+      "add": "Добавить вебхук",
+      "remove": "Удалить",
+      "empty": "Вебхуки не настроены",
+      "defaultName": "Вебхук",
+      "name": "Название",
+      "enabled": "Включён",
+      "format": "Формат",
+      "formats": {
+        "auto": "Авто",
+        "json": "JSON (с подписью)",
+        "discord": "Discord",
+        "slack": "Slack",
+        "text": "Текст {content}"
+      },
+      "formatHints": {
+        "auto": "Определяет Discord и Slack по URL, иначе отправляет JSON.",
+        "json": "Полный JSON события: {event, timestamp, data}.",
+        "discord": "Сообщение вебхука Discord.",
+        "slack": "Сообщение входящего вебхука Slack.",
+        "text": "JSON {content, author} для вебхуков каналов чатов и дашбордов."
+      },
+      "secretSavedPlaceholder": "•••• сохранён",
+      "saveToTest": "Сохраните настройки, чтобы проверить этот вебхук"
     },
     "day": "день",
     "days": "дней",
@@ -670,7 +693,9 @@
       "testSuccess": "Тестовый вебхук успешно отправлен (HTTP {statusCode})",
       "testFailed": "Ошибка: {error}",
       "saveSuccess": "Настройки вебхука успешно сохранены",
-      "saveFailed": "Не удалось сохранить настройки вебхука"
+      "saveFailed": "Не удалось сохранить настройки вебхука",
+      "format": "Формат",
+      "formatHint": "Формат тела запроса для глобального вебхука. Авто определяет Discord и Slack по URL."
     },
     "apprise": {
       "title": "Apprise",

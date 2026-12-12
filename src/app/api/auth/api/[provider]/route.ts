@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { apiHandler } from '@/lib/api-wrapper';
+import { getAppUrl } from '@/lib/app-url';
 import { getIntegrationConfig } from '@/lib/settings';
 
 export const GET = apiHandler(
@@ -7,26 +8,16 @@ export const GET = apiHandler(
     const { provider } = await context.params;
 
     if (provider !== 'google' && provider !== 'github') {
-      return NextResponse.redirect(
-        new URL(
-          '/login?error=InvalidProvider',
-          process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
-        )
-      );
+      return NextResponse.redirect(new URL('/login?error=InvalidProvider', getAppUrl()));
     }
 
     const config = await getIntegrationConfig(provider);
 
     if (!config.enabled || !config.clientId) {
-      return NextResponse.redirect(
-        new URL(
-          '/login?error=ProviderDisabled',
-          process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
-        )
-      );
+      return NextResponse.redirect(new URL('/login?error=ProviderDisabled', getAppUrl()));
     }
 
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+    const baseUrl = getAppUrl();
     const redirectUri = `${baseUrl}/api/auth/${provider}/callback`;
 
     let url = '';

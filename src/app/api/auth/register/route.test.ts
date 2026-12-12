@@ -66,6 +66,9 @@ describe('POST /api/auth/register', () => {
       email: 'user@example.com',
       name: 'User',
       role: 'user',
+      passwordHash: 'hashed-password',
+      notificationWebhook: { url: 'https://hooks.example.com/x', secret: 's3cret' },
+      notificationWebhooks: [{ id: 'a', url: 'https://hooks.example.com/y', secret: 's3cret' }],
     };
 
     mockEM.count.mockResolvedValue(1);
@@ -92,6 +95,10 @@ describe('POST /api/auth/register', () => {
     expect(data.success).toBe(true);
     expect(data.data.user.email).toBe('user@example.com');
     expect(data.data.user.role).toBe('user');
+    expect(data.data.user).not.toHaveProperty('passwordHash');
+    expect(data.data.user).not.toHaveProperty('notificationWebhook');
+    expect(data.data.user).not.toHaveProperty('notificationWebhooks');
+    expect(JSON.stringify(data)).not.toContain('s3cret');
     expect(data.data.accessToken).toBe('access-token');
     expect(mockEM.persist).toHaveBeenCalled();
     expect(mockEM.flush).toHaveBeenCalled();

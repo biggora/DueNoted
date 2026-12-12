@@ -3,7 +3,7 @@ import { EntityManager } from '@mikro-orm/core';
 import { processReminders } from './reminders';
 import { NotifyVia, ReminderEntity } from '@/entities/Reminder.entity';
 import { UserEntity } from '@/entities/User.entity';
-import { createReminderWebhookPayload, resolveWebhookConfig, sendWebhook } from '@/lib/webhook';
+import { createReminderWebhookPayload, resolveWebhookTargets, sendWebhook } from '@/lib/webhook';
 
 const persistMock = vi.fn();
 const flushMock = vi.fn();
@@ -34,13 +34,15 @@ vi.mock('@/lib/logger', () => ({
 
 vi.mock('@/lib/webhook', () => ({
   sendWebhook: vi.fn(() => Promise.resolve({ success: true, statusCode: 200, responseTime: 10 })),
-  resolveWebhookConfig: vi.fn(() =>
-    Promise.resolve({
-      enabled: true,
-      url: 'https://hooks.example.com/reminders',
-      secret: 'secret',
-      events: ['reminder'],
-    })
+  resolveWebhookTargets: vi.fn(() =>
+    Promise.resolve([
+      {
+        enabled: true,
+        url: 'https://hooks.example.com/reminders',
+        secret: 'secret',
+        events: ['reminder'],
+      },
+    ])
   ),
   createReminderWebhookPayload: vi.fn((data) => ({
     event: 'reminder',
@@ -60,12 +62,14 @@ describe('processReminders webhook delivery', () => {
       statusCode: 200,
       responseTime: 10,
     });
-    (resolveWebhookConfig as ReturnType<typeof vi.fn>).mockResolvedValue({
-      enabled: true,
-      url: 'https://hooks.example.com/reminders',
-      secret: 'secret',
-      events: ['reminder'],
-    });
+    (resolveWebhookTargets as ReturnType<typeof vi.fn>).mockResolvedValue([
+      {
+        enabled: true,
+        url: 'https://hooks.example.com/reminders',
+        secret: 'secret',
+        events: ['reminder'],
+      },
+    ]);
     (createReminderWebhookPayload as ReturnType<typeof vi.fn>).mockImplementation((data) => ({
       event: 'reminder',
       timestamp: '2026-06-10T10:00:00.000Z',
@@ -120,7 +124,7 @@ describe('processReminders webhook delivery', () => {
         events: ['reminder'],
       })
     );
-    expect(resolveWebhookConfig).not.toHaveBeenCalled();
+    expect(resolveWebhookTargets).not.toHaveBeenCalled();
   });
 
   it('should count a failed direct webhook as an error and not mark it sent', async () => {
@@ -185,10 +189,7 @@ describe('processReminders webhook delivery', () => {
     const stats = await processReminders(mockEm);
 
     expect(stats.sent).toBe(1);
-    expect(resolveWebhookConfig).toHaveBeenCalledWith(
-      'reminder',
-      reminder.user.notificationWebhook
-    );
+    expect(resolveWebhookTargets).toHaveBeenCalledWith('reminder', reminder.user);
     expect(createReminderWebhookPayload).toHaveBeenCalledWith({
       title: 'Upcoming Reminder',
       message: 'Renew insurance is due in 0 day(s)',
@@ -205,5 +206,56 @@ describe('processReminders webhook delivery', () => {
         url: 'https://hooks.example.com/reminders',
       })
     );
+  });
+
+  describe('multiple targets', () => {
+    const targets = [
+      { enabled: true, url: 'https://one.example.com/hook', events: ['reminder'], name: 'One' },
+      { enabled: true, url: 'https://two.example.com/hook', events: ['reminder'], name: 'Two' },
+    ];
+
+    const makeReminder = () =>
+      ({
+        id: 'reminder-multi',
+        isActive: true,
+        isCompleted: false,
+        title: 'Renew insurance',
+        dueDate: new Date('2026-06-10T10:00:00Z'),
+        notifyVia: NotifyVia.WEBHOOK,
+        entityType: 'manual',
+        reminderLeadTime: 0,
+        user: { name: 'John Doe', email: 'john@example.com' } as UserEntity,
+        webhookUrl: undefined,
+      }) as ReminderEntity;
+
+    it('sends to every target and is not failed when only one of them fails', async () => {
+      (resolveWebhookTargets as ReturnType<typeof vi.fn>).mockResolvedValue(targets);
+      (sendWebhook as ReturnType<typeof vi.fn>)
+        .mockResolvedValueOnce({ success: false, error: 'HTTP 400: Bad Request' })
+        .mockResolvedValueOnce({ success: true, statusCode: 200 });
+      findMock.mockResolvedValue([makeReminder()]);
+
+      const stats = await processReminders(mockEm);
+
+      expect(sendWebhook).toHaveBeenCalledTimes(2);
+      expect(stats.sent).toBe(1);
+      expect(stats.errors).toBe(0);
+    });
+
+    it('is failed only when all targets fail', async () => {
+      (resolveWebhookTargets as ReturnType<typeof vi.fn>).mockResolvedValue(targets);
+      (sendWebhook as ReturnType<typeof vi.fn>).mockResolvedValue({
+        success: false,
+        error: 'HTTP 500',
+      });
+      const reminder = makeReminder();
+      findMock.mockResolvedValue([reminder]);
+
+      const stats = await processReminders(mockEm);
+
+      expect(sendWebhook).toHaveBeenCalledTimes(2);
+      expect(stats.sent).toBe(0);
+      expect(stats.errors).toBe(1);
+    });
   });
 });
