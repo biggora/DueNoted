@@ -80,6 +80,13 @@ export const getApiDocs = async () => {
             scheme: 'bearer',
             bearerFormat: 'JWT',
           },
+          ApiKeyAuth: {
+            type: 'apiKey',
+            in: 'header',
+            name: 'x-api-key',
+            description:
+              'API key sent in the x-api-key header (create one in Settings > API Keys); read-only keys allow reads, sync keys allow reads and creates, full-access keys allow everything.',
+          },
         },
         schemas: {
           ...entitySchemas,
@@ -89,6 +96,9 @@ export const getApiDocs = async () => {
       security: [
         {
           BearerAuth: [],
+        },
+        {
+          ApiKeyAuth: [],
         },
       ],
     },

@@ -3,8 +3,8 @@ import { getEM } from '@/lib/db';
 import { ReminderEntity } from '@/entities/Reminder.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { updateReminderSchema } from '@/lib/validation';
-import { headers } from 'next/headers';
-import { AuthError, NotFoundError } from '@/lib/errors';
+import { getAuthenticatedUserWithScope } from '@/lib/auth-helpers';
+import { NotFoundError } from '@/lib/errors';
 
 /**
  * @swagger
@@ -40,16 +40,11 @@ import { AuthError, NotFoundError } from '@/lib/errors';
  */
 export const GET = apiHandler(
   async (req: Request, context: { params: Promise<{ id: string }> }) => {
-    const headersList = await headers();
-    const userId = headersList.get('x-user-id');
-
-    if (!userId) {
-      throw new AuthError();
-    }
+    const user = await getAuthenticatedUserWithScope('reminders:read');
 
     const { id } = await context.params;
     const em = await getEM();
-    const reminder = await em.findOne(ReminderEntity, { id, user: userId as string });
+    const reminder = await em.findOne(ReminderEntity, { id, user: user.id });
 
     if (!reminder) {
       throw new NotFoundError('Reminder not found');
@@ -111,19 +106,14 @@ export const GET = apiHandler(
  */
 export const PATCH = apiHandler(
   async (req: Request, context: { params: Promise<{ id: string }> }) => {
-    const headersList = await headers();
-    const userId = headersList.get('x-user-id');
-
-    if (!userId) {
-      throw new AuthError();
-    }
+    const user = await getAuthenticatedUserWithScope('reminders:update');
 
     const { id } = await context.params;
     const body = await req.json();
     const validatedData = updateReminderSchema.parse(body);
 
     const em = await getEM();
-    const reminder = await em.findOne(ReminderEntity, { id, user: userId as string });
+    const reminder = await em.findOne(ReminderEntity, { id, user: user.id });
 
     if (!reminder) {
       throw new NotFoundError('Reminder not found');
@@ -172,16 +162,11 @@ export const PATCH = apiHandler(
  */
 export const DELETE = apiHandler(
   async (req: Request, context: { params: Promise<{ id: string }> }) => {
-    const headersList = await headers();
-    const userId = headersList.get('x-user-id');
-
-    if (!userId) {
-      throw new AuthError();
-    }
+    const user = await getAuthenticatedUserWithScope('reminders:delete');
 
     const { id } = await context.params;
     const em = await getEM();
-    const reminder = await em.findOne(ReminderEntity, { id, user: userId as string });
+    const reminder = await em.findOne(ReminderEntity, { id, user: user.id });
 
     if (!reminder) {
       throw new NotFoundError('Reminder not found');

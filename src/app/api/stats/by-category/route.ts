@@ -3,8 +3,7 @@ import { getEM } from '@/lib/db';
 import { SubscriptionEntity } from '@/entities/Subscription.entity';
 import { CategoryEntity } from '@/entities/Category.entity';
 import { apiHandler } from '@/lib/api-wrapper';
-import { headers } from 'next/headers';
-import { AuthError } from '@/lib/errors';
+import { getAuthenticatedUserWithScope } from '@/lib/auth-helpers';
 
 interface CategoryStats {
   categoryId: string;
@@ -61,12 +60,8 @@ interface CategoryStats {
  *         description: Unauthorized
  */
 export const GET = apiHandler(async () => {
-  const headersList = await headers();
-  const userId = headersList.get('x-user-id');
-
-  if (!userId) {
-    throw new AuthError();
-  }
+  const user = await getAuthenticatedUserWithScope('stats:read');
+  const userId = user.id;
 
   const em = await getEM();
 
@@ -83,8 +78,10 @@ export const GET = apiHandler(async () => {
     }
   );
 
-  // Get all categories
-  const categories = await em.find(CategoryEntity, {});
+  // Get system categories and the user's own categories
+  const categories = await em.find(CategoryEntity, {
+    $or: [{ isSystem: true }, { user: userId }],
+  });
 
   // Create category map
   const categoryMap = new Map<string, CategoryStats>();

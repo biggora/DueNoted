@@ -3,8 +3,7 @@ import { getEM } from '@/lib/db';
 import { ReminderEntity } from '@/entities/Reminder.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { createReminderSchema, paginationSchema, validateQuery } from '@/lib/validation';
-import { headers } from 'next/headers';
-import { AuthError } from '@/lib/errors';
+import { getAuthenticatedUserWithScope } from '@/lib/auth-helpers';
 import { FilterQuery, QueryOrder } from '@mikro-orm/core';
 
 /**
@@ -77,12 +76,7 @@ import { FilterQuery, QueryOrder } from '@mikro-orm/core';
  *         description: Unauthorized
  */
 export const GET = apiHandler(async (req: Request) => {
-  const headersList = await headers();
-  const userId = headersList.get('x-user-id');
-
-  if (!userId) {
-    throw new AuthError();
-  }
+  const user = await getAuthenticatedUserWithScope('reminders:read');
 
   const { searchParams } = new URL(req.url);
   const { page, limit, search } = validateQuery(paginationSchema, searchParams);
@@ -93,7 +87,7 @@ export const GET = apiHandler(async (req: Request) => {
 
   const em = await getEM();
 
-  const filter: FilterQuery<ReminderEntity> = { user: userId as string };
+  const filter: FilterQuery<ReminderEntity> = { user: user.id };
 
   if (search) {
     filter.title = { $like: `%${search}%` };
@@ -179,12 +173,7 @@ export const GET = apiHandler(async (req: Request) => {
  *         description: Validation error
  */
 export const POST = apiHandler(async (req: Request) => {
-  const headersList = await headers();
-  const userId = headersList.get('x-user-id');
-
-  if (!userId) {
-    throw new AuthError();
-  }
+  const user = await getAuthenticatedUserWithScope('reminders:create');
 
   const body = await req.json();
   const validatedData = createReminderSchema.parse(body);
@@ -193,7 +182,7 @@ export const POST = apiHandler(async (req: Request) => {
 
   const reminder = em.create(ReminderEntity, {
     ...validatedData,
-    user: userId,
+    user: user.id,
     createdAt: new Date(),
     updatedAt: new Date(),
   } as unknown as ReminderEntity);

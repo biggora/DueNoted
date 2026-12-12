@@ -256,15 +256,12 @@
   - Run all tests: `npm run test` and `npm run test:e2e`.
 
 - **MCP Integration:**
-  - Model Context Protocol (MCP) server for AI tool interoperability.
-  - MCP endpoints provide tools for:
-    - Documents: Create, read, update, delete, and search documents
-    - Reminders: Create, read, update, delete, and search reminders
-    - Subscriptions: Create, read, update, delete, and search subscriptions
-  - Uses `@modelcontextprotocol/sdk` for protocol implementation.
-  - MCP tools are defined in `src/app/api/mcp/` route handlers.
-  - Enables AI assistants to interact with DueNoted data programmatically.
-  - E2E tests for MCP functionality are in `e2e/mcp/`.
+  - Endpoint `/api/mcp` (`src/app/api/mcp/route.ts`) uses the SDK `WebStandardStreamableHTTPServerTransport`, stateless, JSON response mode. Auth is an API key (`x-api-key` or `Authorization: Bearer sk_...`).
+  - Tools live in `src/lib/mcp/tools/*.ts` and are registered in `src/lib/mcp/server.ts`. Only the `tools` capability is advertised.
+  - Every tool must call `requireMcpScope(extra, '<resource>:<action>')`. The permission matrix is in `src/lib/api-scopes.ts` (read-only: read; sync: read + create; full-access: all; `import:*` is full-access only).
+  - New REST routes must authenticate with `getAuthenticatedUserWithScope('<resource>:<action>')` from `src/lib/auth-helpers.ts`, so API keys get the same scope checks. `/api/admin/**`, `/api/users/**` and `/api/settings/**` reject API keys (`src/proxy.ts`).
+  - E2E tests: `e2e/api/mcp.spec.ts`.
+  - Details: [`docs/MCP_SERVER.md`](docs/MCP_SERVER.md).
 
 ### Security Considerations
 

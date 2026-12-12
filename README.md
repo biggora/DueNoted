@@ -244,6 +244,8 @@ Existing user tokens without these claims continue to work. The system automatic
 
 API Documentation is available at `/docs` when running the application (Swagger UI).
 
+API keys (created in Settings > API Keys) work for both the REST API and the MCP server. Send the key in the `x-api-key` header. The machine-readable OpenAPI spec is at `/api/docs`. See [docs/MCP_SERVER.md](docs/MCP_SERVER.md) for MCP tools and key permissions.
+
 ## Contributing
 
 Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) for details.

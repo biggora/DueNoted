@@ -11,6 +11,9 @@ import { generateApiKey } from '@/lib/api-key';
 import { getEM } from '@/lib/db';
 
 let mcpApiKey = '';
+let readOnlyApiKey = '';
+
+const MCP_ACCEPT = 'application/json, text/event-stream';
 
 test.beforeAll(async () => {
   process.env.DATABASE_URL = 'file:./data/noteme.db';
@@ -39,6 +42,13 @@ test.beforeAll(async () => {
   mcpApiKey = apiKey.plainKey ?? '';
 
   expect(mcpApiKey).toMatch(/^sk_[a-f0-9]{48}$/);
+
+  const readOnlyKey = await generateApiKey(
+    'MCP E2E Read-only Key',
+    ApiKeyPermission.READ_ONLY,
+    user.id
+  );
+  readOnlyApiKey = readOnlyKey.plainKey ?? '';
 });
 
 test.describe('MCP API', () => {
@@ -77,15 +87,13 @@ test.describe('MCP API', () => {
       authenticated: true,
       capabilities: {
         tools: {},
-        resources: {},
-        prompts: {},
       },
     });
     expect(Array.isArray(data.supportedProtocolVersions)).toBe(true);
   });
 
   test('POST /api/mcp supports initialize and discovery methods', async ({ apiClient }) => {
-    const commonHeaders = { 'x-api-key': mcpApiKey };
+    const commonHeaders = { 'x-api-key': mcpApiKey, Accept: MCP_ACCEPT };
 
     const initializeResponse = await apiClient.post('/api/mcp', {
       headers: commonHeaders,
@@ -116,8 +124,6 @@ test.describe('MCP API', () => {
         },
         capabilities: {
           tools: {},
-          resources: {},
-          prompts: {},
         },
       },
     });
@@ -165,34 +171,82 @@ test.describe('MCP API', () => {
       ])
     );
 
-    const resourcesResponse = await apiClient.post('/api/mcp', {
+    const pingResponse = await apiClient.post('/api/mcp', {
       headers: commonHeaders,
-      data: {
-        jsonrpc: '2.0',
-        id: 3,
-        method: 'resources/list',
-      },
+      data: { jsonrpc: '2.0', id: 3, method: 'ping' },
     });
 
-    expect(await resourcesResponse.json()).toMatchObject({
-      jsonrpc: '2.0',
-      id: 3,
-      result: { resources: [] },
-    });
+    expect(await pingResponse.json()).toMatchObject({ jsonrpc: '2.0', id: 3, result: {} });
 
-    const promptsResponse = await apiClient.post('/api/mcp', {
+    const unknownResponse = await apiClient.post('/api/mcp', {
       headers: commonHeaders,
-      data: {
-        jsonrpc: '2.0',
-        id: 4,
-        method: 'prompts/list',
-      },
+      data: { jsonrpc: '2.0', id: 4, method: 'does/not/exist' },
     });
 
-    expect(await promptsResponse.json()).toMatchObject({
+    expect(await unknownResponse.json()).toMatchObject({
       jsonrpc: '2.0',
       id: 4,
-      result: { prompts: [] },
+      error: { code: -32601 },
     });
+  });
+
+  test('POST /api/mcp requires the Streamable HTTP Accept header', async ({ apiClient }) => {
+    const response = await apiClient.post('/api/mcp', {
+      headers: { 'x-api-key': mcpApiKey },
+      data: { jsonrpc: '2.0', id: 1, method: 'ping' },
+    });
+
+    expect(response.status()).toBe(406);
+  });
+
+  test('POST /api/mcp returns 401 without a key', async ({ apiClient }) => {
+    const response = await apiClient.post('/api/mcp', {
+      headers: { Accept: MCP_ACCEPT },
+      data: { jsonrpc: '2.0', id: 1, method: 'ping' },
+    });
+
+    expect(response.status()).toBe(401);
+    expect((await response.json()).error.code).toBe(-32001);
+  });
+
+  test('tools/call enforces scopes inside the tools as isError results', async ({ apiClient }) => {
+    const headers = { 'x-api-key': readOnlyApiKey, Accept: MCP_ACCEPT };
+
+    const readResponse = await apiClient.post('/api/mcp', {
+      headers,
+      data: {
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: { name: 'list_reminders', arguments: {} },
+      },
+    });
+
+    expect((await readResponse.json()).result.isError).toBeFalsy();
+
+    const writeResponse = await apiClient.post('/api/mcp', {
+      headers,
+      data: {
+        jsonrpc: '2.0',
+        id: 2,
+        method: 'tools/call',
+        params: {
+          name: 'create_reminder',
+          arguments: { title: 'Denied', dueDate: '2026-06-30T00:00:00.000Z' },
+        },
+      },
+    });
+
+    const writeBody = await writeResponse.json();
+    expect(writeBody.result.isError).toBe(true);
+    expect(writeBody.result.content[0].text).toContain('missing scope: reminders:create');
+  });
+
+  test('DELETE /api/mcp is a no-op acknowledgement in stateless mode', async ({ apiClient }) => {
+    const response = await apiClient.delete('/api/mcp', {
+      headers: { 'x-api-key': mcpApiKey },
+    });
+
+    expect(response.status()).toBe(200);
   });
 });

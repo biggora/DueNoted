@@ -2,8 +2,7 @@ import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
 import { NotificationEntity } from '@/entities/Notification.entity';
 import { apiHandler } from '@/lib/api-wrapper';
-import { headers } from 'next/headers';
-import { AuthError } from '@/lib/errors';
+import { getAuthenticatedUserWithScope } from '@/lib/auth-helpers';
 
 /**
  * @swagger
@@ -29,12 +28,8 @@ import { AuthError } from '@/lib/errors';
  *         description: Unauthorized
  */
 export const POST = apiHandler(async () => {
-  const headersList = await headers();
-  const userId = headersList.get('x-user-id');
-
-  if (!userId) {
-    throw new AuthError();
-  }
+  const user = await getAuthenticatedUserWithScope('notifications:update');
+  const userId = user.id;
 
   const em = await getEM();
 

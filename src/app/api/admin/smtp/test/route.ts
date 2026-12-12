@@ -14,6 +14,8 @@ const testEmailSchema = z.object({
  * @swagger
  * /api/admin/smtp/test:
  *   post:
+ *     security:
+ *       - BearerAuth: []
  *     tags:
  *       - Admin
  *       - SMTP

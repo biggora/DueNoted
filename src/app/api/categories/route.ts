@@ -4,7 +4,7 @@ import { CategoryEntity } from '@/entities/Category.entity';
 import { SubscriptionEntity } from '@/entities/Subscription.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { createCategorySchema } from '@/lib/validation';
-import { getAuthenticatedUser } from '@/lib/auth-helpers';
+import { getAuthenticatedUserWithScope } from '@/lib/auth-helpers';
 
 /**
  * @swagger
@@ -40,7 +40,7 @@ import { getAuthenticatedUser } from '@/lib/auth-helpers';
  *         description: Unauthorized
  */
 export const GET = apiHandler(async () => {
-  const user = await getAuthenticatedUser();
+  const user = await getAuthenticatedUserWithScope('categories:read');
   const userId = user.id;
 
   const em = await getEM();
@@ -120,16 +120,9 @@ export const GET = apiHandler(async () => {
  *       400:
  *         description: Validation error
  */
-import { ApiKeyPermission } from '@/entities/ApiKey.entity';
-import { ForbiddenError } from '@/lib/errors';
-
 export const POST = apiHandler(async (req: Request) => {
-  const user = await getAuthenticatedUser();
+  const user = await getAuthenticatedUserWithScope('categories:create');
   const userId = user.id;
-
-  if (user.permission && user.permission === ApiKeyPermission.READ_ONLY) {
-    throw new ForbiddenError('Read-only API key');
-  }
 
   const body = await req.json();
   const validatedData = createCategorySchema.parse(body);

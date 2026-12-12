@@ -3,8 +3,8 @@ import { getEM } from '@/lib/db';
 import { DocumentTypeEntity } from '@/entities/DocumentType.entity';
 import { UserEntity } from '@/entities/User.entity';
 import { apiHandler } from '@/lib/api-wrapper';
-import { headers } from 'next/headers';
-import { AuthError, ValidationError } from '@/lib/errors';
+import { getAuthenticatedUserWithScope } from '@/lib/auth-helpers';
+import { ValidationError } from '@/lib/errors';
 
 /**
  * @swagger
@@ -32,12 +32,8 @@ import { AuthError, ValidationError } from '@/lib/errors';
  *         description: Unauthorized
  */
 export const GET = apiHandler(async () => {
-  const headersList = await headers();
-  const userId = headersList.get('x-user-id');
-
-  if (!userId) {
-    throw new AuthError();
-  }
+  const user = await getAuthenticatedUserWithScope('document-types:read');
+  const userId = user.id;
 
   const em = await getEM();
 
@@ -91,12 +87,8 @@ export const GET = apiHandler(async () => {
  *         description: Validation error
  */
 export const POST = apiHandler(async (req: Request) => {
-  const headersList = await headers();
-  const userId = headersList.get('x-user-id');
-
-  if (!userId) {
-    throw new AuthError();
-  }
+  const user = await getAuthenticatedUserWithScope('document-types:create');
+  const userId = user.id;
 
   const body = await req.json();
   const { name } = body;

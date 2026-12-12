@@ -9,6 +9,8 @@ import { AuthError } from '@/lib/errors';
  * @swagger
  * /api/settings:
  *   get:
+ *     security:
+ *       - BearerAuth: []
  *     tags:
  *       - Admin
  *       - Settings

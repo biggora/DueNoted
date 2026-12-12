@@ -4,8 +4,8 @@ import { DocumentEntity } from '@/entities/Document.entity';
 import { ReminderEntity } from '@/entities/Reminder.entity';
 import { apiHandler } from '@/lib/api-wrapper';
 import { updateDocumentSchema } from '@/lib/validation';
-import { headers } from 'next/headers';
-import { AuthError, NotFoundError } from '@/lib/errors';
+import { getAuthenticatedUserWithScope } from '@/lib/auth-helpers';
+import { NotFoundError } from '@/lib/errors';
 
 /**
  * @swagger
@@ -41,16 +41,12 @@ import { AuthError, NotFoundError } from '@/lib/errors';
  */
 export const GET = apiHandler(
   async (req: Request, context: { params: Promise<{ id: string }> }) => {
-    const headersList = await headers();
-    const userId = headersList.get('x-user-id');
-
-    if (!userId) {
-      throw new AuthError();
-    }
+    const user = await getAuthenticatedUserWithScope('documents:read');
+    const userId = user.id;
 
     const { id } = await context.params;
     const em = await getEM();
-    const document = await em.findOne(DocumentEntity, { id, user: userId as string });
+    const document = await em.findOne(DocumentEntity, { id, user: userId });
 
     if (!document) {
       throw new NotFoundError('Document not found');
@@ -117,19 +113,15 @@ export const GET = apiHandler(
  */
 export const PATCH = apiHandler(
   async (req: Request, context: { params: Promise<{ id: string }> }) => {
-    const headersList = await headers();
-    const userId = headersList.get('x-user-id');
-
-    if (!userId) {
-      throw new AuthError();
-    }
+    const user = await getAuthenticatedUserWithScope('documents:update');
+    const userId = user.id;
 
     const { id } = await context.params;
     const body = await req.json();
     const validatedData = updateDocumentSchema.parse(body);
 
     const em = await getEM();
-    const document = await em.findOne(DocumentEntity, { id, user: userId as string });
+    const document = await em.findOne(DocumentEntity, { id, user: userId });
 
     if (!document) {
       throw new NotFoundError('Document not found');
@@ -178,16 +170,12 @@ export const PATCH = apiHandler(
  */
 export const DELETE = apiHandler(
   async (req: Request, context: { params: Promise<{ id: string }> }) => {
-    const headersList = await headers();
-    const userId = headersList.get('x-user-id');
-
-    if (!userId) {
-      throw new AuthError();
-    }
+    const user = await getAuthenticatedUserWithScope('documents:delete');
+    const userId = user.id;
 
     const { id } = await context.params;
     const em = await getEM();
-    const document = await em.findOne(DocumentEntity, { id, user: userId as string });
+    const document = await em.findOne(DocumentEntity, { id, user: userId });
 
     if (!document) {
       throw new NotFoundError('Document not found');
@@ -196,7 +184,7 @@ export const DELETE = apiHandler(
     await em.nativeDelete(ReminderEntity, {
       entityType: 'document',
       entityId: id,
-      user: userId as string,
+      user: userId,
     });
     await em.remove(document).flush();
 

@@ -10,6 +10,8 @@ import { updateCategorySchema, validateBody } from '@/lib/validation';
  * @swagger
  * /api/admin/categories/{id}:
  *   patch:
+ *     security:
+ *       - BearerAuth: []
  *     tags:
  *       - Admin
  *       - Categories
@@ -94,6 +96,8 @@ export const PATCH = apiHandler(
  * @swagger
  * /api/admin/categories/{id}:
  *   delete:
+ *     security:
+ *       - BearerAuth: []
  *     tags:
  *       - Admin
  *       - Categories

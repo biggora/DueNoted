@@ -3,13 +3,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import {
-  validateMcpAuth,
-  canWrite,
-  canRead,
-  hasMcpScope,
-  mcpScopesForPermission,
-} from '@/lib/mcp/auth';
+import { validateMcpAuth, mcpScopesForPermission } from '@/lib/mcp/auth';
 import { validateApiKey } from '@/lib/api-key';
 import { ApiKeyPermission } from '@/entities/ApiKey.entity';
 import { NextRequest } from 'next/server';
@@ -163,74 +157,11 @@ describe('MCP Authentication', () => {
     expect(mockValidateApiKey).toHaveBeenCalledWith('bearer-key');
   });
 
-  describe('canWrite', () => {
-    it('should return true for FULL_ACCESS permission', () => {
-      const auth = {
-        userId: 'user-123',
-        role: 'user',
-        permission: ApiKeyPermission.FULL_ACCESS,
-      };
-
-      expect(canWrite(auth)).toBe(true);
-    });
-
-    it('should return false for SYNC permission', () => {
-      const auth = {
-        userId: 'user-123',
-        role: 'user',
-        permission: ApiKeyPermission.SYNC,
-      };
-
-      expect(canWrite(auth)).toBe(false);
-    });
-  });
-
-  describe('canRead', () => {
-    it('should return true for READ_ONLY permission', () => {
-      const auth = {
-        userId: 'user-123',
-        role: 'user',
-        permission: ApiKeyPermission.READ_ONLY,
-      };
-
-      expect(canRead(auth)).toBe(true);
-    });
-
-    it('should return true for SYNC permission', () => {
-      const auth = {
-        userId: 'user-123',
-        role: 'user',
-        permission: ApiKeyPermission.SYNC,
-      };
-
-      expect(canRead(auth)).toBe(true);
-    });
-
-    it('should return true for FULL_ACCESS permission', () => {
-      const auth = {
-        userId: 'user-123',
-        role: 'user',
-        permission: ApiKeyPermission.FULL_ACCESS,
-      };
-
-      expect(canRead(auth)).toBe(true);
-    });
-  });
-
   describe('MCP scopes', () => {
-    it('maps READ_ONLY to subscription read scope only', () => {
-      expect(mcpScopesForPermission(ApiKeyPermission.READ_ONLY)).toEqual(['subscriptions:read']);
-    });
-
-    it('allows scope checks against authenticated MCP users', () => {
-      const auth = {
-        userId: 'user-123',
-        role: 'user',
-        permission: ApiKeyPermission.SYNC,
-      };
-
-      expect(hasMcpScope(auth, 'subscriptions:create')).toBe(true);
-      expect(hasMcpScope(auth, 'subscriptions:update')).toBe(false);
+    it('maps READ_ONLY to read scopes only, including subscriptions:read', () => {
+      const scopes = mcpScopesForPermission(ApiKeyPermission.READ_ONLY);
+      expect(scopes).toContain('subscriptions:read');
+      expect(scopes.every((scope) => scope.endsWith(':read'))).toBe(true);
     });
   });
 });

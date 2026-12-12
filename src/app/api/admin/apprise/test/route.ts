@@ -14,6 +14,8 @@ const testAppriseSchema = z.object({
  * @swagger
  * /api/admin/apprise/test:
  *   post:
+ *     security:
+ *       - BearerAuth: []
  *     tags:
  *       - Admin
  *       - Apprise

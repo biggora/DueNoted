@@ -2,8 +2,8 @@ import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
 import { DocumentTypeEntity } from '@/entities/DocumentType.entity';
 import { apiHandler } from '@/lib/api-wrapper';
-import { headers } from 'next/headers';
-import { AuthError, ValidationError, NotFoundError } from '@/lib/errors';
+import { getAuthenticatedUserWithScope } from '@/lib/auth-helpers';
+import { ValidationError, NotFoundError } from '@/lib/errors';
 
 /**
  * @swagger
@@ -42,12 +42,8 @@ import { AuthError, ValidationError, NotFoundError } from '@/lib/errors';
 export const DELETE = apiHandler(
   async (req: Request, context: { params: Promise<{ id: string }> }) => {
     const { id } = await context.params;
-    const headersList = await headers();
-    const userId = headersList.get('x-user-id');
-
-    if (!userId) {
-      throw new AuthError();
-    }
+    const user = await getAuthenticatedUserWithScope('document-types:delete');
+    const userId = user.id;
 
     const em = await getEM();
 

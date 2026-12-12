@@ -5,8 +5,7 @@ import { DocumentEntity } from '@/entities/Document.entity';
 import { CategoryEntity } from '@/entities/Category.entity';
 import { ReminderEntity } from '@/entities/Reminder.entity';
 import { apiHandler } from '@/lib/api-wrapper';
-import { headers } from 'next/headers';
-import { AuthError } from '@/lib/errors';
+import { getAuthenticatedUserWithScope } from '@/lib/auth-helpers';
 import { APP_NAME } from '@/lib/constants';
 
 /**
@@ -28,12 +27,8 @@ import { APP_NAME } from '@/lib/constants';
  *         description: Unauthorized
  */
 export const GET = apiHandler(async () => {
-  const headersList = await headers();
-  const userId = headersList.get('x-user-id');
-
-  if (!userId) {
-    throw new AuthError();
-  }
+  const user = await getAuthenticatedUserWithScope('export:read');
+  const userId = user.id;
 
   const em = await getEM();
 

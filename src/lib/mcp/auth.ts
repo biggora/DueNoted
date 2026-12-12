@@ -7,20 +7,9 @@ import type { NextRequest } from 'next/server';
 import { validateApiKey } from '@/lib/api-key';
 import { ApiKeyPermission } from '@/entities/ApiKey.entity';
 import { logger } from '@/lib/logger';
+import { scopesForPermission, type ApiScope } from '@/lib/api-scopes';
 
-export type McpScope =
-  'subscriptions:read' | 'subscriptions:create' | 'subscriptions:update' | 'subscriptions:delete';
-
-const MCP_SCOPES_BY_PERMISSION: Record<ApiKeyPermission, McpScope[]> = {
-  [ApiKeyPermission.READ_ONLY]: ['subscriptions:read'],
-  [ApiKeyPermission.SYNC]: ['subscriptions:read', 'subscriptions:create'],
-  [ApiKeyPermission.FULL_ACCESS]: [
-    'subscriptions:read',
-    'subscriptions:create',
-    'subscriptions:update',
-    'subscriptions:delete',
-  ],
-};
+export type McpScope = ApiScope;
 
 /**
  * Result of MCP authentication
@@ -78,34 +67,6 @@ export async function validateMcpAuth(req: NextRequest): Promise<McpAuthResult |
   };
 }
 
-/**
- * Check if the authenticated user has permission for write operations
- *
- * @param auth - The auth result from validateMcpAuth
- * @returns true if user can write (create/update/delete)
- */
-export function canWrite(auth: McpAuthResult): boolean {
-  return auth.permission === ApiKeyPermission.FULL_ACCESS;
-}
-
-/**
- * Check if the authenticated user has permission for read operations
- *
- * @param auth - The auth result from validateMcpAuth
- * @returns true if user can read
- */
-export function canRead(auth: McpAuthResult): boolean {
-  return (
-    auth.permission === ApiKeyPermission.READ_ONLY ||
-    auth.permission === ApiKeyPermission.SYNC ||
-    auth.permission === ApiKeyPermission.FULL_ACCESS
-  );
-}
-
 export function mcpScopesForPermission(permission: ApiKeyPermission): McpScope[] {
-  return MCP_SCOPES_BY_PERMISSION[permission];
-}
-
-export function hasMcpScope(auth: McpAuthResult, scope: McpScope): boolean {
-  return mcpScopesForPermission(auth.permission).includes(scope);
+  return scopesForPermission(permission);
 }

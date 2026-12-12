@@ -4,8 +4,11 @@ import { getEM } from '@/lib/db';
 import { headers } from 'next/headers';
 import { SubscriptionEntity } from '@/entities/Subscription.entity';
 import { calculateNextBillingDate } from '@/lib/billing';
+import { validateApiKey } from '@/lib/api-key';
+import { ApiKeyPermission } from '@/entities/ApiKey.entity';
 
 vi.mock('@/lib/db');
+vi.mock('@/lib/api-key');
 vi.mock('next/headers', () => ({
   headers: vi.fn(),
 }));
@@ -209,6 +212,95 @@ describe('/api/subscriptions', () => {
       });
       expect(mockEM.persist).not.toHaveBeenCalled();
       expect(mockEM.flush).toHaveBeenCalled();
+    });
+
+    describe('upsert scope enforcement', () => {
+      const existing = () => ({
+        id: 'sub-1',
+        name: 'spotify',
+        amount: 5,
+        amountUnknown: false,
+        currency: 'USD',
+        billingCycle: 'monthly',
+        startDate: new Date('2026-01-01T00:00:00.000Z'),
+        nextBillingDate: new Date('2026-02-01T00:00:00.000Z'),
+        isActive: true,
+        isArchived: false,
+      });
+
+      const useApiKey = (permission: ApiKeyPermission) => {
+        (headers as Mock).mockResolvedValue({
+          get: vi.fn((name: string) => (name === 'x-api-key' ? 'sk_testkey' : null)),
+        });
+        (validateApiKey as Mock).mockResolvedValue({ userId: 'user-1', role: 'user', permission });
+      };
+
+      const upsertRequest = () =>
+        new Request('http://localhost/api/subscriptions', {
+          method: 'POST',
+          body: JSON.stringify({
+            name: 'Spotify',
+            amount: 12.99,
+            currency: 'USD',
+            billingCycle: 'monthly',
+            startDate: '2027-01-01T00:00:00.000Z',
+            upsert: true,
+          }),
+        });
+
+      it('rejects a sync key upserting over an existing subscription', async () => {
+        useApiKey(ApiKeyPermission.SYNC);
+        const row = existing();
+        mockEM.find.mockResolvedValue([row]);
+
+        const response = await POST(upsertRequest(), { params: Promise.resolve({}) });
+        const data = await response.json();
+
+        expect(response.status).toBe(403);
+        expect(data.message).toContain('missing scope: subscriptions:update');
+        expect(mockEM.flush).not.toHaveBeenCalled();
+        expect(row.amount).toBe(5);
+      });
+
+      it('lets a sync key upsert when nothing matches (create)', async () => {
+        useApiKey(ApiKeyPermission.SYNC);
+        mockEM.find.mockResolvedValue([]);
+        mockEM.create.mockImplementation((_entity, data) => ({ id: 'sub-new', ...data }));
+
+        const response = await POST(upsertRequest(), { params: Promise.resolve({}) });
+        const data = await response.json();
+
+        expect(response.status).toBe(201);
+        expect(data.created).toBe(true);
+        expect(mockEM.flush).toHaveBeenCalled();
+      });
+
+      it('lets a full-access key upsert over an existing subscription', async () => {
+        useApiKey(ApiKeyPermission.FULL_ACCESS);
+        mockEM.find.mockResolvedValue([existing()]);
+
+        const response = await POST(upsertRequest(), { params: Promise.resolve({}) });
+        const data = await response.json();
+
+        expect(response.status).toBe(200);
+        expect(data.created).toBe(false);
+        expect(data.data.amount).toBe(12.99);
+        expect(mockEM.flush).toHaveBeenCalled();
+      });
+
+      it('lets a JWT user upsert over an existing subscription', async () => {
+        (headers as Mock).mockResolvedValue({
+          get: vi.fn((name: string) => (name === 'x-user-id' ? 'user-1' : null)),
+        });
+        mockEM.find.mockResolvedValue([existing()]);
+
+        const response = await POST(upsertRequest(), { params: Promise.resolve({}) });
+        const data = await response.json();
+
+        expect(response.status).toBe(200);
+        expect(data.created).toBe(false);
+        expect(mockEM.flush).toHaveBeenCalled();
+      });
     });
 
     it('should reject a categoryId owned by another user (IDOR)', async () => {

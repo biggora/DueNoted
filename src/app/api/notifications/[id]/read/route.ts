@@ -2,8 +2,8 @@ import { NextResponse } from 'next/server';
 import { getEM } from '@/lib/db';
 import { NotificationEntity } from '@/entities/Notification.entity';
 import { apiHandler } from '@/lib/api-wrapper';
-import { headers } from 'next/headers';
-import { AuthError, NotFoundError } from '@/lib/errors';
+import { getAuthenticatedUserWithScope } from '@/lib/auth-helpers';
+import { NotFoundError } from '@/lib/errors';
 import { markNotificationReadSchema, validateBody } from '@/lib/validation';
 
 /**
@@ -40,12 +40,8 @@ import { markNotificationReadSchema, validateBody } from '@/lib/validation';
  */
 export const PATCH = apiHandler(
   async (req: Request, { params }: { params: Promise<{ id: string }> }) => {
-    const headersList = await headers();
-    const userId = headersList.get('x-user-id');
-
-    if (!userId) {
-      throw new AuthError();
-    }
+    const user = await getAuthenticatedUserWithScope('notifications:update');
+    const userId = user.id;
 
     const { id } = await params;
     const body = await req.json().catch(() => ({}));

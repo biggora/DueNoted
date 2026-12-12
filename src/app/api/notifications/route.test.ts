@@ -2,8 +2,11 @@ import { describe, it, expect, vi, beforeEach, Mock } from 'vitest';
 import { GET, POST } from './route';
 import { getEM } from '@/lib/db';
 import { headers } from 'next/headers';
+import { validateApiKey } from '@/lib/api-key';
+import { ApiKeyPermission } from '@/entities/ApiKey.entity';
 
 vi.mock('@/lib/db');
+vi.mock('@/lib/api-key');
 vi.mock('next/headers');
 
 describe('/api/notifications', () => {
@@ -103,6 +106,66 @@ describe('/api/notifications', () => {
       });
 
       const response = await POST(request, { params: Promise.resolve({}) });
+
+      expect(response.status).toBe(401);
+    });
+  });
+
+  describe('API key authentication', () => {
+    const useApiKey = (permission: ApiKeyPermission) => {
+      mockHeaders.get.mockImplementation((name: string) =>
+        name === 'x-api-key' ? 'sk_testkey' : null
+      );
+      (validateApiKey as Mock).mockResolvedValue({ userId: 'user-1', role: 'user', permission });
+    };
+
+    it('allows a read-only key to list notifications', async () => {
+      useApiKey(ApiKeyPermission.READ_ONLY);
+      mockEM.findAndCount.mockResolvedValue([[], 0]);
+
+      const response = await GET(new Request('http://localhost/api/notifications'), {
+        params: Promise.resolve({}),
+      });
+
+      expect(response.status).toBe(200);
+      expect(mockEM.findAndCount).toHaveBeenCalled();
+    });
+
+    it.each([ApiKeyPermission.READ_ONLY, ApiKeyPermission.SYNC])(
+      'returns 403 when a %s key marks all as read',
+      async (permission) => {
+        useApiKey(permission);
+
+        const response = await POST(
+          new Request('http://localhost/api/notifications', { method: 'POST' }),
+          { params: Promise.resolve({}) }
+        );
+
+        expect(response.status).toBe(403);
+        expect(mockEM.nativeUpdate).not.toHaveBeenCalled();
+      }
+    );
+
+    it('allows a full-access key to mark all as read', async () => {
+      useApiKey(ApiKeyPermission.FULL_ACCESS);
+      mockEM.nativeUpdate.mockResolvedValue(1);
+
+      const response = await POST(
+        new Request('http://localhost/api/notifications', { method: 'POST' }),
+        { params: Promise.resolve({}) }
+      );
+
+      expect(response.status).toBe(200);
+      expect(mockEM.nativeUpdate).toHaveBeenCalled();
+    });
+
+    it('returns 401 when the API key is invalid', async () => {
+      useApiKey(ApiKeyPermission.FULL_ACCESS);
+      (validateApiKey as Mock).mockResolvedValue(null);
+
+      const response = await GET(new Request('http://localhost/api/notifications'), {
+        params: Promise.resolve({}),
+      });
 
       expect(response.status).toBe(401);
     });

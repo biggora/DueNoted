@@ -10,6 +10,8 @@ import { createCategorySchema, reorderCategoriesSchema, validateBody } from '@/l
  * @swagger
  * /api/admin/categories:
  *   post:
+ *     security:
+ *       - BearerAuth: []
  *     tags:
  *       - Admin
  *       - Categories
