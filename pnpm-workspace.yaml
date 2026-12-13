@@ -9,3 +9,13 @@ allowBuilds:
   tree-sitter: true
   tree-sitter-json: true
   unrs-resolver: true
+
+# Transitive dependencies that a parent pins to a vulnerable version, so they cannot be
+# updated within the parent's range. Drop an entry once its parent ships a patched version.
+overrides:
+  # GHSA-rgwj-5xj2-c3m3: @mikro-orm/mysql pins 3.22.5 (fixed in 3.23.1)
+  mysql2: ^3.26.6
+  # GHSA-c6wh-w8c3-cv3g: swagger-jsdoc pins 7.1.6 (fixed in 14.0.6)
+  glob: ^14.0.6
+  # GHSA-52cp-r559-cp3m, GHSA-5p4m-2wfm-xmqj, GHSA-2883-xcg3-v3hh: swagger-ui-react pins 4.2.0 (fixed in 4.3.2)
+  js-yaml: ^4.3.2

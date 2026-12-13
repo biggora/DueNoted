@@ -8,6 +8,8 @@ on:
     branches: ['master']
   pull_request:
     branches: ['master']
+permissions:
+  contents: read
 env:
   JWT_SECRET: 'ci-build-secret-not-for-production-use-32chars'
   JWT_EXPIRES_IN: '1h'
